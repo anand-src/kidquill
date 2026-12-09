@@ -1,0 +1,56 @@
+/* Shared standalone layout for authentication screens (callback, reset). */
+.auth-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 5vw, 56px);
+  background:
+    radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 70%),
+    var(--bg);
+}
+.auth-card {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: clamp(22px, 4vw, 34px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.auth-card h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+.auth-card p { margin: 0; color: var(--subtle); }
+.auth-form { display: grid; gap: 12px; }
+.auth-form label { display: grid; gap: 6px; font-weight: 600; font-size: 13px; }
+.auth-input { position: relative; display: flex; align-items: center; }
+.auth-input input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 44px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--small-radius);
+  background: var(--bg);
+  color: var(--text);
+}
+.auth-input input:focus-visible,
+.auth-card :is(button, a):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 2px;
+}
+.auth-reveal {
+  position: absolute;
+  right: 4px;
+  min-width: 40px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--small-radius);
+  background: transparent;
+  color: var(--subtle);
+  cursor: pointer;
+}
+.auth-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; color: var(--subtle); }
+.auth-checks li[data-met='true'] { color: var(--success); }
+.auth-actions, .auth-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.auth-links { font-size: 13px; }

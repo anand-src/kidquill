@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Cloud, UserRound } from 'lucide-react'
 import { Modal } from '../../components/ui'
 import { googleEnabled } from '../../services/cloud/config'
+import { friendlyAuthError, type AuthErrorLike } from '../auth/errors'
 import { deleteAccount, emailAction, googleSignIn, initializeCloud, retrySync, signOut, updatePassword, useAccount, type EmailMode } from '../../services/cloud/account'
 import { db, readAdaptiveRecords, readLearning, workspaceDatabase } from '../../services/database'
 import { evidenceEnabled } from '../../services/database/evidence'
@@ -38,11 +39,7 @@ export default function Account() {
     if (busy) return
     setError(''); setStatus(''); setBusy(true)
     try { await action() }
-    catch (cause) {
-      setError(cause instanceof Error && 'status' in cause && cause.status === 429
-        ? 'Too many requests. Wait a little before trying again.'
-        : message)
-    }
+    catch (cause) { setError(friendlyAuthError(cause as AuthErrorLike, message)) }
     finally { setBusy(false) }
   }
   function submit(event: FormEvent<HTMLFormElement>) {

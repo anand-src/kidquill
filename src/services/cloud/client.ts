@@ -1,12 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
+import { authRedirectTarget, type AuthMode } from '../../features/auth/routing'
 import { authStorageKey, cloudConfig } from './config'
 import type { Database } from './database.types'
 
-export function authRedirect(mode: 'confirm' | 'recovery' | 'oauth') {
-  // OAuth returns to the dedicated callback path that Vercel rewrites to the SPA.
-  const target = mode === 'oauth' ? new URL('/auth/callback', location.origin) : new URL(location.pathname, location.origin)
-  target.searchParams.set('kidquill_auth', mode)
-  return target.href
+export function authRedirect(mode: AuthMode) {
+  // Every flow returns through the rewritten /auth/callback route, which
+  // preserves the Supabase code/token before the app routes onward.
+  return new URL(authRedirectTarget(mode), location.origin).href
 }
 
 let client: ReturnType<typeof createClient<Database>> | undefined

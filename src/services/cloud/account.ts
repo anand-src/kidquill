@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import type { Session } from '@supabase/supabase-js'
 import { setWorkspaceScope } from '../database/workspace'
 import { workspaceDatabase } from '../database'
+import { readAuthFragment } from '../../features/auth/routing'
+import { friendlyAuthError, type AuthErrorLike } from '../../features/auth/errors'
 import { authRedirect, cloudClient } from './client'
 import { authStorageKey, cloudConfig } from './config'
 import { startSync, type SyncState } from './sync'
@@ -45,13 +47,31 @@ export function initializeCloud() {
       if (event === 'PASSWORD_RECOVERY') useAccount.setState({ recovery: true })
     })
     const url = new URL(location.href)
+    const fragment = readAuthFragment(url.hash)
+    if (fragment.accessToken && fragment.refreshToken) {
+      // Implicit-flow credentials (recovery/confirmation) arrive in the fragment.
+      // Consume them with Supabase before the router treats the hash as a route.
+      url.hash = ''
+      history.replaceState(history.state, '', url)
+      try {
+        const response = await auth.setSession({ access_token: fragment.accessToken, refresh_token: fragment.refreshToken })
+        if (response.error) throw response.error
+        acceptSession(response.data.session)
+        if (fragment.type === 'recovery' && response.data.session) useAccount.setState({ recovery: true })
+      } catch (cause) {
+        useAccount.setState({ ready: true, notice: friendlyAuthError(cause as AuthErrorLike, 'This sign-in link could not be used. Request a new link.') })
+      } finally { processingCallback = false }
+      return
+    }
     const callback = url.searchParams.get('kidquill_auth')
     const code = url.searchParams.get('code')
     const token = url.searchParams.get('token_hash')
     const providerError = url.searchParams.has('error') || url.searchParams.has('error_code')
     if (callback || code || token || providerError) {
       for (const parameter of ['kidquill_auth', 'code', 'token_hash', 'type', 'error', 'error_code', 'error_description']) url.searchParams.delete(parameter)
-      url.hash = '/account'
+      // Legacy hash routing lands on the account page. Clean /auth routes keep
+      // their path so the callback screen can route onward without a loop.
+      url.hash = url.pathname === '/' ? '/account' : ''
       history.replaceState(history.state, '', url)
       window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
     }
@@ -66,8 +86,8 @@ export function initializeCloud() {
       acceptSession(response.data.session)
       if (callback === 'recovery' && (code || token) && response.data.session) useAccount.setState({ recovery: true })
       if (callback === 'confirm' && (code || token) && response.data.session) useAccount.setState({ notice: 'Email verified. Your account is ready.' })
-    } catch {
-      useAccount.setState({ ready: true, notice: callback ? 'This sign-in link could not be used. Request a new link or sign in again.' : 'The account could not be restored. Guest practice is available.' })
+    } catch (cause) {
+      useAccount.setState({ ready: true, notice: callback ? friendlyAuthError(cause as AuthErrorLike, 'This sign-in link could not be used. Request a new link or sign in again.') : 'The account could not be restored. Guest practice is available.' })
     } finally { processingCallback = false }
   })()
 }
@@ -98,7 +118,10 @@ export async function googleSignIn() {
   if (error) throw error
 }
 export async function updatePassword(password: string) {
-  if (!useAccount.getState().recovery) throw new Error('Request a fresh password reset link.')
+  const state = useAccount.getState()
+  // Supabase also enforces the session server-side; this guard only prevents
+  // a password update from a screen that has neither recovery nor a session.
+  if (!state.recovery && !state.user) throw new Error('Request a fresh password reset link.')
   const { error } = await cloudClient().auth.updateUser({ password })
   if (error) throw error
   useAccount.setState({ recovery: false, notice: 'Password updated.' })

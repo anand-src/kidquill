@@ -7,7 +7,9 @@
   "rewrites": [
     { "source": "/admin", "destination": "/index.html" },
     { "source": "/admin/:path*", "destination": "/index.html" },
-    { "source": "/auth/callback", "destination": "/index.html" }
+    { "source": "/auth", "destination": "/index.html" },
+    { "source": "/auth/:path*", "destination": "/index.html" },
+    { "source": "/account", "destination": "/index.html" }
   ],
   "headers": [
     {

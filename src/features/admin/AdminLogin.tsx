@@ -6,6 +6,7 @@ import { googleEnabled } from '../../services/cloud/config'
 import { cloudConfig } from '../../services/cloud/config'
 import { emailAction, googleSignIn, initializeCloud, signOut, useAccount } from '../../services/cloud/account'
 import { cloudClient } from '../../services/cloud/client'
+import { friendlyAuthError, type AuthErrorLike } from '../auth/errors'
 import './admin.css'
 
 type Access = { state: 'idle' | 'checking' | 'allowed' | 'denied' | 'failed' }
@@ -22,6 +23,8 @@ export default function AdminLogin() {
   const [access, setAccess] = useState<Access>({ state: 'idle' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<'signin' | 'recover'>('signin')
+  const [status, setStatus] = useState('')
 
   useEffect(() => {
     if (cloudConfig.state !== 'configured') return
@@ -47,7 +50,7 @@ export default function AdminLogin() {
     if (busy) return
     setError('')
     setBusy(true)
-    try { await action() } catch { setError(message) } finally { setBusy(false) }
+    try { await action() } catch (cause) { setError(friendlyAuthError(cause as AuthErrorLike, message)) } finally { setBusy(false) }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -55,6 +58,11 @@ export default function AdminLogin() {
     const form = new FormData(event.currentTarget)
     const email = String(form.get('email') ?? '').trim()
     const password = String(form.get('password') ?? '')
+    if (mode === 'recover') {
+      void perform(async () => setStatus(await emailAction('recover', email, '')),
+        'Could not send the reset link. Check the connection and try again.')
+      return
+    }
     void perform(() => emailAction('signin', email, password),
       'Could not sign in. Check the administrator email, password, email verification and connection.')
   }
@@ -84,17 +92,21 @@ export default function AdminLogin() {
     </section>
     return <section className="admin-login-card">
       <ShieldCheck className="admin-login-icon" aria-hidden="true" />
-      <h2>Administrator sign in</h2>
-      <p>Provisioned administrators only. There is no public administrator registration.</p>
+      <h2>{mode === 'recover' ? 'Reset administrator password' : 'Administrator sign in'}</h2>
+      <p>{mode === 'recover'
+        ? 'Enter the administrator email. If it has an account, a reset link will arrive by email.'
+        : 'Provisioned administrators only. There is no public administrator registration.'}</p>
       <form className="admin-login-form" onSubmit={submit}>
         <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
-        <label>Password<input type="password" name="password" autoComplete="current-password" required maxLength={128} /></label>
-        <button className="button primary" disabled={busy || !ready}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        {mode === 'signin' && <label>Password<input type="password" name="password" autoComplete="current-password" required maxLength={128} /></label>}
+        <button className="button primary" disabled={busy || !ready}>{busy ? 'Working…' : mode === 'recover' ? 'Send reset link' : 'Sign in'}</button>
       </form>
+      {status && <p role="status">{status}</p>}
       <div className="admin-login-actions">
-        {googleEnabled && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn,
+        {googleEnabled && mode === 'signin' && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn,
           'Google sign-in could not start. You can still sign in with email.')}>Continue with Google</button>}
-        <Link className="text-link" to="/account">Forgot password?</Link>
+        <button className="text-link" type="button" onClick={() => { setMode(mode === 'recover' ? 'signin' : 'recover'); setError(''); setStatus('') }}>
+          {mode === 'recover' ? 'Back to sign in' : 'Forgot password?'}</button>
         <Link className="text-link" to="/">Student workspace</Link>
       </div>
     </section>

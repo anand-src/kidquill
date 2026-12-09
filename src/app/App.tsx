@@ -7,6 +7,7 @@ import { readLearning } from '../services/database'
 import { useWorkspace } from '../services/database/workspace'
 import { authStorageKey } from '../services/cloud/config'
 import { isAdminPath } from '../features/admin/routes'
+import { isAuthPath, readAuthFragment } from '../features/auth/routing'
 
 const Learn = lazy(() => import('../features/learn/Learn'))
 const LessonPage = lazy(() => import('../features/learn/LessonPage'))
@@ -19,6 +20,8 @@ const Account = lazy(() => import('../features/account/AccountGate'))
 const AdaptivePage = lazy(() => import('../features/adaptive/AdaptivePage'))
 const PublishedLibrary = lazy(() => import('../features/learn/PublishedLibrary'))
 const AdminLogin = lazy(() => import('../features/admin/AdminLogin'))
+const AuthCallback = lazy(() => import('../features/auth/AuthCallback'))
+const ResetPassword = lazy(() => import('../features/auth/ResetPassword'))
 const Studio = lazy(() => import('../features/studio/Studio').catch(() => ({
   default: () => <main className="quiz-main"><h1>Studio requires a connection</h1><Link to="/">Back to Kidquill</Link></main>,
 })))
@@ -31,7 +34,8 @@ export function App() {
     const initialize = () => void import('../services/cloud/account')
       .then(module => module.initializeCloud()).catch(() => {})
     const parameters = new URLSearchParams(window.location.search)
-    const callback = ['kidquill_auth', 'code', 'token_hash', 'error', 'error_code'].some(key => parameters.has(key))
+    const callback = ['kidquill_auth', 'code', 'token_hash', 'error', 'error_code'].some(key => parameters.has(key)) ||
+      Boolean(readAuthFragment(window.location.hash).accessToken)
     const onStorage = (event: StorageEvent) => {
       if (event.key === authStorageKey && event.newValue) initialize()
     }
@@ -55,11 +59,15 @@ function Workspace() {
     }
   }, [pathname])
   const data = useLiveQuery(() => readLearning().then(data => ({ data })).catch(() => ({ data: null })), [])
-  // The administrator portal is independent of learner storage: it must open
-  // even when learning data is unavailable, and it never renders the student shell.
-  if (isAdminPath(pathname)) return <Suspense fallback={status}><Routes>
+  // The administrator and authentication portals are independent of learner
+  // storage: they must open even when learning data is unavailable, and they
+  // never render the student shell.
+  if (isAdminPath(pathname) || isAuthPath(pathname)) return <Suspense fallback={status}><Routes>
     <Route path="admin/login" element={<AdminLogin />} />
     <Route path="admin/:section?" element={<Studio />} />
+    <Route path="auth/callback" element={<AuthCallback />} />
+    <Route path="auth/reset-password" element={<ResetPassword />} />
+    <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
   </Routes></Suspense>
   if (!data) return status
   if (!data.data) return <main className="quiz-main">
@@ -86,6 +94,8 @@ function Workspace() {
       <Route path="quiz/:sessionId" element={<Quiz sessions={sessions} saved={saved} />} />
       <Route path="admin/login" element={<AdminLogin />} />
       <Route path="admin/:section?" element={<Studio />} />
+      <Route path="auth/callback" element={<AuthCallback />} />
+      <Route path="auth/reset-password" element={<ResetPassword />} />
       <Route path="results/:sessionId" element={<Results sessions={sessions} />} />
     </Routes></Suspense>
   </>
