@@ -11,6 +11,9 @@ describe('authentication error messages', () => {
     expect(friendlyAuthError({ status: 429 })).toMatch(/Too many attempts/)
     expect(friendlyAuthError({ code: 'weak_password' })).toMatch(/stronger password/)
     expect(friendlyAuthError({ message: 'Failed to fetch' })).toMatch(/connection failed/)
+    const smtp = friendlyAuthError({ status: 500, message: 'Error sending magic link email: 535 5.7.8 Username and Password not accepted' })
+    expect(smtp).toBe('The email could not be delivered right now. Wait a moment and try again.')
+    expect(smtp).not.toMatch(/535|smtp|gmail|password/i)
   })
 
   it('stays enumeration-safe and never leaks internals', () => {

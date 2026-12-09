@@ -4,18 +4,16 @@ import { Cloud, UserRound } from 'lucide-react'
 import { Modal } from '../../components/ui'
 import { googleEnabled } from '../../services/cloud/config'
 import { friendlyAuthError, type AuthErrorLike } from '../auth/errors'
-import { deleteAccount, emailAction, googleSignIn, initializeCloud, retrySync, signOut, updatePassword, useAccount, type EmailMode } from '../../services/cloud/account'
+import { deleteAccount, googleSignIn, initializeCloud, retrySync, sendEmailOtp, signOut, updatePassword, useAccount } from '../../services/cloud/account'
 import { db, readAdaptiveRecords, readLearning, workspaceDatabase } from '../../services/database'
 import { evidenceEnabled } from '../../services/database/evidence'
 import { stageGuestLearning } from '../../services/cloud/replica'
 import { workspaceScope } from '../../services/database/workspace'
 
-const labels = { signin: 'Sign in', signup: 'Create account', recover: 'Send reset link', resend: 'Send confirmation link' }
 const syncLabels = { connecting: 'Connecting', syncing: 'Syncing', synced: 'Up to date', offline: 'Offline', retrying: 'Connection needs attention' }
 
 export default function Account() {
   const { ready, user, recovery, notice, sync, verification } = useAccount()
-  const [mode, setMode] = useState<EmailMode>('signin')
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,13 +43,15 @@ export default function Account() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    if (recovery) {
+      const password = String(form.get('password') ?? '')
+      void perform(() => updatePassword(password),
+        'Could not update the password. Try a stronger password or request a new reset link.')
+      return
+    }
     const email = String(form.get('email') ?? '').trim()
-    const password = String(form.get('password') ?? '')
-    void perform(async () => {
-      if (recovery) await updatePassword(password)
-      else setStatus(await emailAction(mode, email, password))
-    }, recovery ? 'Could not update the password. Try a stronger password or request a new reset link.' :
-      mode === 'signin' ? 'Could not sign in. Check your credentials, email verification and connection.' : 'Could not send the request. Check your connection and try again.')
+    void perform(async () => setStatus(await sendEmailOtp(email)),
+      'The code could not be sent. Check your connection and try again.')
   }
   function transfer() {
     if (!scope || workspaceScope() !== scope) return
@@ -70,25 +70,26 @@ export default function Account() {
   </div>
   return <div className="page-enter account-page">
     <header className="page-heading"><span className="eyebrow accent-text">YOUR WORKSPACE</span><h1>Account</h1><p>Practice as a guest or sign in to keep learning across devices.</p></header>
-    {recovery || !user ? <section className="card settings-card">
-      <h2>{recovery ? 'Set a new password' : mode === 'recover' ? 'Reset your password' : mode === 'resend' ? 'Resend confirmation' : labels[mode]}</h2>
-      <form className="account-form" onSubmit={submit} key={recovery ? 'new' : mode}>
-        {!recovery && <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>}
-        {(recovery || mode === 'signin' || mode === 'signup') && <label>{recovery ? 'New password' : 'Password'}
-          <input type="password" name="password" required minLength={mode === 'signin' && !recovery ? undefined : 8} maxLength={128}
-            autoComplete={recovery || mode === 'signup' ? 'new-password' : 'current-password'} /></label>}
-        <button className="button primary" disabled={busy}>{recovery ? 'Save new password' : labels[mode]}</button>
+    {recovery ? <section className="card settings-card">
+      <h2>Set a new password</h2>
+      <p>Your recovery link is valid. Choose a new password for this account.</p>
+      <form className="account-form" onSubmit={submit} key="new">
+        <label>New password<input type="password" name="password" required minLength={8} maxLength={128} autoComplete="new-password" /></label>
+        <button className="button primary" disabled={busy}>Save new password</button>
       </form>
-      {!recovery && <div className="account-actions">
-        {mode !== 'signin' && <button className="button quiet" disabled={busy} onClick={() => { setError(''); setStatus(''); setMode('signin') }}>Sign in instead</button>}
-        {(mode === 'signin' || mode === 'signup') && <button className="button quiet" disabled={busy} onClick={() => { setError(''); setStatus(''); setMode('resend') }}>Resend confirmation</button>}
-        {mode === 'signin' && <>
-          <button className="button quiet" onClick={() => { setError(''); setMode('signup') }}>Create account</button>
-          <button className="button quiet" onClick={() => { setError(''); setMode('recover') }}>Forgot password?</button>
-          {googleEnabled && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn, 'Google sign-in could not start. You can still use email or practice as a guest.')}>Continue with Google</button>}
-        </>}
-      </div>}
       <Link className="text-link" to="/learn">Continue learning</Link>
+    </section> : !user ? <section className="card settings-card">
+      <h2>Continue with email</h2>
+      <p>Enter your email and we will send a six-digit code. New and returning students use the same step, and no password is needed.</p>
+      <form className="account-form" onSubmit={submit}>
+        <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
+        <button className="button primary" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</button>
+      </form>
+      <div className="account-actions">
+        {googleEnabled && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn, 'Google sign-in could not start. You can still use email or practice as a guest.')}>Continue with Google</button>}
+        <Link className="text-link" to="/admin/login">Administrator sign in</Link>
+      </div>
+      <Link className="text-link" to="/learn">Continue as guest</Link>
     </section> : <>
       <section className="card settings-card">
         <h2 className="account-heading"><UserRound size={20} aria-hidden="true" /> Signed in</h2>

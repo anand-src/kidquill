@@ -35,6 +35,10 @@ export function friendlyAuthError(error: AuthErrorLike, fallback = 'The request 
   if (code === 'provider_disabled') {
     return 'This sign-in provider is unavailable. Use email and password.'
   }
+  // SMTP delivery failures surface as server errors; never expose their details.
+  if ((error.status ?? 0) >= 500 || /error sending|smtp|email.*(failed|not sent)/i.test(message)) {
+    return 'The email could not be delivered right now. Wait a moment and try again.'
+  }
   if (/failed to fetch|network|load failed|timeout/i.test(message)) {
     return 'The connection failed. Check your network and try again.'
   }

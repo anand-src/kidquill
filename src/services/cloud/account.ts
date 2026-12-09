@@ -8,7 +8,7 @@ import { authRedirect, cloudClient } from './client'
 import { authStorageKey, cloudConfig } from './config'
 import { startSync, type SyncState } from './sync'
 
-export type VerificationPurpose = 'signup' | 'recovery'
+export type VerificationPurpose = 'signup' | 'recovery' | 'email'
 export interface PendingVerification { email: string; purpose: VerificationPurpose }
 
 interface AccountState {
@@ -36,7 +36,7 @@ export function restoreVerification() {
   if (!verificationKey || useAccount.getState().verification) return
   try {
     const parsed = JSON.parse(sessionStorage.getItem(verificationKey) ?? 'null') as PendingVerification | null
-    if (parsed?.email && (parsed.purpose === 'signup' || parsed.purpose === 'recovery')) useAccount.setState({ verification: parsed })
+    if (parsed?.email && (parsed.purpose === 'signup' || parsed.purpose === 'recovery' || parsed.purpose === 'email')) useAccount.setState({ verification: parsed })
   } catch { /* ignore malformed state */ }
 }
 
@@ -148,17 +148,28 @@ export async function emailAction(mode: EmailMode, email: string, password: stri
   return 'Signed in.'
 }
 
-/** Confirms a signup or recovery code using Supabase's own OTP engine. */
+/** Confirms a signup, email or recovery code using Supabase's own OTP engine. */
 export async function verifyEmailOtp(token: string): Promise<VerificationPurpose> {
   const pending = useAccount.getState().verification
   if (!pending) throw new Error('Start again from sign in.')
-  const type = pending.purpose === 'recovery' ? 'recovery' : 'signup'
+  const type = pending.purpose === 'recovery' ? 'recovery' : pending.purpose === 'signup' ? 'signup' : 'email'
   const { data, error } = await cloudClient().auth.verifyOtp({ email: pending.email, token, type })
   if (error) throw error
   acceptSession(data.session)
   if (pending.purpose === 'recovery' && data.session) useAccount.setState({ recovery: true })
   persistVerification(null)
   return pending.purpose
+}
+
+/**
+ * Passwordless student entry. Supabase creates the account when the address is
+ * new and signs an existing student into their original account and progress.
+ */
+export async function sendEmailOtp(email: string) {
+  const { error } = await cloudClient().auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+  if (error) throw error
+  persistVerification({ email, purpose: 'email' })
+  return 'If the address is valid, a six-digit code will arrive shortly.'
 }
 
 /** Sends a fresh code for the pending verification using native Supabase limits. */
@@ -168,7 +179,9 @@ export async function resendVerification() {
   const auth = cloudClient().auth
   const { error } = pending.purpose === 'recovery'
     ? await auth.resetPasswordForEmail(pending.email, { redirectTo: authRedirect('recovery') })
-    : await auth.resend({ type: 'signup', email: pending.email })
+    : pending.purpose === 'email'
+      ? await auth.signInWithOtp({ email: pending.email, options: { shouldCreateUser: true } })
+      : await auth.resend({ type: 'signup', email: pending.email })
   if (error) throw error
 }
 export async function googleSignIn() {
