@@ -54,3 +54,34 @@
 .auth-checks li[data-met='true'] { color: var(--success); }
 .auth-actions, .auth-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .auth-links { font-size: 13px; }
+
+/* Email OTP verification */
+.verify-card {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 460px;
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.verify-card h2 { margin: 0; font-size: 20px; }
+.verify-card p { margin: 0; color: var(--subtle); }
+.verify-card form { display: grid; gap: 12px; }
+.verify-icon { color: var(--primary); }
+.otp-input { display: flex; gap: 8px; flex-wrap: nowrap; }
+.otp-input input {
+  width: clamp(38px, 12vw, 52px);
+  min-height: 56px;
+  padding: 0;
+  text-align: center;
+  font: 650 22px var(--mono);
+  border: 1px solid var(--border);
+  border-radius: var(--small-radius);
+  background: var(--bg);
+  color: var(--text);
+}
+.otp-input input:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); outline-offset: 2px; }
+@media (max-width: 380px) { .otp-input { gap: 5px; } }

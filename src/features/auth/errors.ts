@@ -18,10 +18,10 @@ export function friendlyAuthError(error: AuthErrorLike, fallback = 'The request 
     return 'Email or password is not correct. Check both, or reset your password.'
   }
   if (code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
-    return 'Confirm your email address first. Use “Resend confirmation” on the sign-in page.'
+    return 'Confirm your email address first. Enter the verification code sent to your email.'
   }
-  if (code === 'otp_expired' || /expired/i.test(message)) {
-    return 'This link has expired. Request a new one.'
+  if (code === 'otp_expired' || /token has expired or is invalid|invalid otp|otp.*expired/i.test(message)) {
+    return 'This code is invalid or has expired. Request a new code.'
   }
   if (code === 'session_not_found' || code === 'session_expired') {
     return 'This link is no longer valid. Request a new one.'

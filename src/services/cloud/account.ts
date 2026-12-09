@@ -8,14 +8,37 @@ import { authRedirect, cloudClient } from './client'
 import { authStorageKey, cloudConfig } from './config'
 import { startSync, type SyncState } from './sync'
 
+export type VerificationPurpose = 'signup' | 'recovery'
+export interface PendingVerification { email: string; purpose: VerificationPurpose }
+
 interface AccountState {
   ready: boolean
   user: { id: string; email?: string; scope: string } | null
   recovery: boolean
   notice: string
   sync?: SyncState
+  verification: PendingVerification | null
 }
-export const useAccount = create<AccountState>(() => ({ ready: cloudConfig.state !== 'configured', user: null, recovery: false, notice: '' }))
+export const useAccount = create<AccountState>(() => ({ ready: cloudConfig.state !== 'configured', user: null, recovery: false, notice: '', verification: null }))
+
+// Only the pending email and purpose are kept across refreshes (never a code,
+// password or token). sessionStorage clears when the tab closes.
+const verificationKey = cloudConfig.state === 'configured' ? `kidquill.verify.${new URL(cloudConfig.url).host}` : ''
+export function persistVerification(value: PendingVerification | null) {
+  try {
+    if (!verificationKey) return
+    if (value) sessionStorage.setItem(verificationKey, JSON.stringify(value))
+    else sessionStorage.removeItem(verificationKey)
+  } catch { /* storage can be unavailable; the in-memory state still works */ }
+  useAccount.setState({ verification: value })
+}
+export function restoreVerification() {
+  if (!verificationKey || useAccount.getState().verification) return
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(verificationKey) ?? 'null') as PendingVerification | null
+    if (parsed?.email && (parsed.purpose === 'signup' || parsed.purpose === 'recovery')) useAccount.setState({ verification: parsed })
+  } catch { /* ignore malformed state */ }
+}
 
 let initialization: Promise<void> | undefined
 let sync: ReturnType<typeof startSync> | undefined
@@ -38,6 +61,7 @@ function acceptSession(session: Session | null) {
 
 export function initializeCloud() {
   if (cloudConfig.state !== 'configured') return Promise.resolve()
+  restoreVerification()
   return initialization ??= (async () => {
     const auth = cloudClient().auth
     let processingCallback = true
@@ -97,21 +121,55 @@ export type EmailMode = 'signin' | 'signup' | 'recover' | 'resend'
 export async function emailAction(mode: EmailMode, email: string, password: string) {
   const auth = cloudClient().auth
   if (mode === 'resend') {
-    const { error } = await auth.resend({ type: 'signup', email, options: { emailRedirectTo: authRedirect('confirm') } })
+    const { error } = await auth.resend({ type: 'signup', email })
     if (error) throw error
-    return 'If this address is awaiting confirmation, a new link will arrive by email.'
+    return 'If this address is awaiting confirmation, a new code will arrive by email.'
   }
   if (mode === 'recover') {
     const { error } = await auth.resetPasswordForEmail(email, { redirectTo: authRedirect('recovery') })
     if (error) throw error
-    return 'If the address has an account, a reset link will arrive by email.'
+    persistVerification({ email, purpose: 'recovery' })
+    return 'If the address has an account, a recovery code will arrive by email.'
   }
-  const response = mode === 'signup'
-    ? await auth.signUp({ email, password, options: { emailRedirectTo: authRedirect('confirm') } })
-    : await auth.signInWithPassword({ email, password })
-  if (response.error) throw response.error
-  if (response.data.session) acceptSession(response.data.session)
-  return mode === 'signup' && !response.data.session ? 'Check your email for a verification link.' : 'Signed in.'
+  if (mode === 'signup') {
+    const response = await auth.signUp({ email, password })
+    if (response.error) throw response.error
+    if (response.data.session) { acceptSession(response.data.session); return 'Signed in.' }
+    persistVerification({ email, purpose: 'signup' })
+    return 'Enter the verification code sent to your email.'
+  }
+  const response = await auth.signInWithPassword({ email, password })
+  if (response.error) {
+    // Unconfirmed accounts get the OTP screen instead of a dead end.
+    if (response.error.code === 'email_not_confirmed') persistVerification({ email, purpose: 'signup' })
+    throw response.error
+  }
+  acceptSession(response.data.session)
+  return 'Signed in.'
+}
+
+/** Confirms a signup or recovery code using Supabase's own OTP engine. */
+export async function verifyEmailOtp(token: string): Promise<VerificationPurpose> {
+  const pending = useAccount.getState().verification
+  if (!pending) throw new Error('Start again from sign in.')
+  const type = pending.purpose === 'recovery' ? 'recovery' : 'signup'
+  const { data, error } = await cloudClient().auth.verifyOtp({ email: pending.email, token, type })
+  if (error) throw error
+  acceptSession(data.session)
+  if (pending.purpose === 'recovery' && data.session) useAccount.setState({ recovery: true })
+  persistVerification(null)
+  return pending.purpose
+}
+
+/** Sends a fresh code for the pending verification using native Supabase limits. */
+export async function resendVerification() {
+  const pending = useAccount.getState().verification
+  if (!pending) throw new Error('Start again from sign in.')
+  const auth = cloudClient().auth
+  const { error } = pending.purpose === 'recovery'
+    ? await auth.resetPasswordForEmail(pending.email, { redirectTo: authRedirect('recovery') })
+    : await auth.resend({ type: 'signup', email: pending.email })
+  if (error) throw error
 }
 export async function googleSignIn() {
   const { error } = await cloudClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirect('oauth') } })

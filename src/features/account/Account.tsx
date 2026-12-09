@@ -14,7 +14,7 @@ const labels = { signin: 'Sign in', signup: 'Create account', recover: 'Send res
 const syncLabels = { connecting: 'Connecting', syncing: 'Syncing', synced: 'Up to date', offline: 'Offline', retrying: 'Connection needs attention' }
 
 export default function Account() {
-  const { ready, user, recovery, notice, sync } = useAccount()
+  const { ready, user, recovery, notice, sync, verification } = useAccount()
   const [mode, setMode] = useState<EmailMode>('signin')
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -64,6 +64,10 @@ export default function Account() {
     }, 'Could not prepare the transfer. Guest records were not changed.')
   }
   if (!ready) return <p role="status">Opening the account connection. <Link className="text-link" to="/learn">Continue to Learn</Link></p>
+  if (!user && verification) return <div className="page-enter account-page">
+    <header className="page-heading"><span className="eyebrow accent-text">YOUR WORKSPACE</span><h1>Account</h1></header>
+    <VerifyEmail />
+  </div>
   return <div className="page-enter account-page">
     <header className="page-heading"><span className="eyebrow accent-text">YOUR WORKSPACE</span><h1>Account</h1><p>Practice as a guest or sign in to keep learning across devices.</p></header>
     {recovery || !user ? <section className="card settings-card">
@@ -118,3 +122,4 @@ export default function Account() {
   </div>
 }
 import { isHostedBookmark, isHostedPractice } from '../../data/curriculum'
+import VerifyEmail from '../auth/VerifyEmail'

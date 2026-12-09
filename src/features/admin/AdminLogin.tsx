@@ -7,9 +7,10 @@ import { cloudConfig } from '../../services/cloud/config'
 import { emailAction, googleSignIn, initializeCloud, signOut, useAccount } from '../../services/cloud/account'
 import { cloudClient } from '../../services/cloud/client'
 import { friendlyAuthError, type AuthErrorLike } from '../auth/errors'
+import VerifyEmail from '../auth/VerifyEmail'
 import './admin.css'
 
-type Access = { state: 'idle' | 'checking' | 'allowed' | 'denied' | 'failed' }
+type Access = { state: 'idle' | 'checking' | 'allowed' | 'denied' | 'failed' | 'expired' }
 
 /**
  * Dedicated administrator sign-in. It is intentionally outside the student
@@ -20,6 +21,7 @@ export default function AdminLogin() {
   const navigate = useNavigate()
   const ready = useAccount(state => state.ready)
   const user = useAccount(state => state.user)
+  const verification = useAccount(state => state.verification)
   const [access, setAccess] = useState<Access>({ state: 'idle' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,16 +36,24 @@ export default function AdminLogin() {
   useEffect(() => {
     if (!user || !ready) return
     const controller = new AbortController()
+    let active = true
+    // Never leave the operator on an indefinite loading indicator.
+    const timer = setTimeout(() => { if (active) { setAccess({ state: 'failed' }); controller.abort() } }, 20_000)
     setAccess({ state: 'checking' })
     void cloudClient().rpc('kidquill_is_admin').abortSignal(controller.signal).then(({ data, error }) => {
-      if (controller.signal.aborted) return
-      if (error) { setAccess({ state: 'failed' }); return }
+      if (!active) return
+      if (error) {
+        // A rejected JWT is a session problem, not a permission decision.
+        const expired = error.code === 'PGRST301' || error.code === '401' || /jwt|token|session/i.test(error.message)
+        setAccess({ state: expired ? 'expired' : 'failed' })
+        return
+      }
       if (data === true) {
         setAccess({ state: 'allowed' })
         navigate('/admin', { replace: true })
       } else setAccess({ state: 'denied' })
-    }, () => { if (!controller.signal.aborted) setAccess({ state: 'failed' }) })
-    return () => controller.abort()
+    }, () => { if (active) setAccess({ state: 'failed' }) })
+    return () => { active = false; clearTimeout(timer); controller.abort() }
   }, [user, ready, navigate])
 
   async function perform(action: () => Promise<unknown>, message: string) {
@@ -74,17 +84,20 @@ export default function AdminLogin() {
       <p>Cloud accounts are not configured for this installation. The administrator portal needs the Supabase connection.</p>
       <Link className="button secondary" to="/">Open the student app</Link>
     </section>
-    if (user && access.state !== 'denied' && access.state !== 'failed') return <section className="admin-login-card" role="status">
+    if (!user && verification?.purpose === 'recovery') return <VerifyEmail onVerified={() => navigate('/auth/reset-password')} />
+    if (user && access.state !== 'denied' && access.state !== 'failed' && access.state !== 'expired') return <section className="admin-login-card" role="status">
       <Loader2 className="admin-login-icon admin-spin" aria-hidden="true" />
       <h2>Checking administrator access…</h2>
       <p>Verifying your role with the Kidquill backend.</p>
     </section>
-    if (user && (access.state === 'denied' || access.state === 'failed')) return <section className="admin-login-card" role="alert">
+    if (user && (access.state === 'denied' || access.state === 'failed' || access.state === 'expired')) return <section className="admin-login-card" role="alert">
       <ShieldAlert className="admin-login-icon" aria-hidden="true" />
-      <h2>{access.state === 'failed' ? 'Access could not be verified' : 'Not an administrator'}</h2>
-      <p>{access.state === 'failed'
-        ? 'The administrator check did not complete. Confirm the connection and try again.'
-        : 'This account is signed in but has not been provisioned as an administrator. Ask the project owner for access.'}</p>
+      <h2>{access.state === 'expired' ? 'Session expired' : access.state === 'failed' ? 'Access could not be verified' : 'Not an administrator'}</h2>
+      <p>{access.state === 'expired'
+        ? 'Your sign-in session is no longer valid. Sign in again to continue.'
+        : access.state === 'failed'
+          ? 'The administrator check did not complete. Confirm your connection and try again.'
+          : 'This account is signed in but has not been provisioned as an administrator. Ask the project owner for access.'}</p>
       <div className="admin-login-actions">
         <button className="button secondary" disabled={busy} onClick={() => void perform(signOut, 'Sign-out could not complete. Reload the page.')}>Sign out</button>
         <Link className="button quiet" to="/">Student workspace</Link>
