@@ -1,0 +1,63 @@
+/* Dedicated administrator sign-in. Deliberately its own layout, not the
+   student shell or dashboard. */
+.admin-login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: clamp(20px, 5vw, 56px);
+  background:
+    radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 70%),
+    var(--bg);
+}
+.admin-login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.admin-login-brand .brand { font-size: 20px; }
+.admin-login-card {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: clamp(22px, 4vw, 34px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.admin-login-card h2 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+.admin-login-card p { margin: 0; color: var(--subtle); }
+.admin-login-icon { width: 30px; height: 30px; color: var(--primary); }
+.admin-login-form { display: grid; gap: 12px; }
+.admin-login-form label { display: grid; gap: 6px; font-weight: 600; font-size: 13px; }
+.admin-login-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--small-radius);
+  background: var(--bg);
+  color: var(--text);
+}
+.admin-login-form input:focus-visible,
+.admin-login :is(button, a):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 2px;
+}
+.admin-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.admin-login-footer { color: var(--subtle); font-size: 12px; text-align: center; }
+.admin-spin { animation: admin-spin 900ms linear infinite; }
+@keyframes admin-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-spin { animation: none; }
+}

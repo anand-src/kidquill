@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Brand, Modal } from '../../components/ui'
 import { initializeCloud, useAccount } from '../../services/cloud/account'
@@ -12,6 +12,7 @@ import { documentSchema, identity, parseImport, validateDocument, type Catalog, 
 import { exportQuestionsCsv, parseQuestionCsv, questionCsvTemplate, questionJsonTemplate, summarizeImport, type ImportRow } from './engine/import'
 import { changeVersion, importDocuments, loadStudio, resolveReport } from './repository'
 import StudioEditor, { StudioPreview } from './StudioEditor'
+import { adminSection } from '../admin/routes'
 import './studio.css'
 
 const sections = [
@@ -34,7 +35,7 @@ function decode(row: StudioRow) {
 }
 
 export default function Studio() {
-  const { section = 'overview' } = useParams()
+  const section = adminSection(useParams().section)
   const user = useAccount(state => state.user)
   const ready = useAccount(state => state.ready)
   const [access, setAccess] = useState<{ owner: string; allowed: boolean; failed: boolean }>()
@@ -48,10 +49,11 @@ export default function Studio() {
     return () => controller.abort()
   }, [user, ready])
   if (!ready || (user && access?.owner !== user.id)) return <main className="quiz-main"><p role="status">Checking Studio access…</p></main>
-  if (!user || !access?.allowed) return <main className="quiz-main"><section className="card reading-card">
+  if (!user) return <Navigate to="/admin/login" replace />
+  if (!access?.allowed) return <main className="quiz-main"><section className="card reading-card">
     <Brand /><h1>Studio access unavailable</h1>
     <p>{access?.failed ? 'Administrator access could not be verified online.' : 'Sign in with an account provisioned by the project owner to use Kidquill Studio.'}</p>
-    <Link className="button secondary" to={user ? '/' : '/account'}>{user ? 'Back to Kidquill' : 'Open Account'}</Link>
+    <Link className="button secondary" to="/admin/login">Use an administrator account</Link>
   </section></main>
   return <Workspace key={user.id} owner={user.id} section={section} />
 }

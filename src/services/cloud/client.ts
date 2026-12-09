@@ -3,7 +3,8 @@ import { authStorageKey, cloudConfig } from './config'
 import type { Database } from './database.types'
 
 export function authRedirect(mode: 'confirm' | 'recovery' | 'oauth') {
-  const target = new URL(location.pathname, location.origin)
+  // OAuth returns to the dedicated callback path that Vercel rewrites to the SPA.
+  const target = mode === 'oauth' ? new URL('/auth/callback', location.origin) : new URL(location.pathname, location.origin)
   target.searchParams.set('kidquill_auth', mode)
   return target.href
 }

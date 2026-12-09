@@ -1,0 +1,112 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ShieldCheck, ShieldAlert, Loader2 } from 'lucide-react'
+import { Brand } from '../../components/ui'
+import { googleEnabled } from '../../services/cloud/config'
+import { cloudConfig } from '../../services/cloud/config'
+import { emailAction, googleSignIn, initializeCloud, signOut, useAccount } from '../../services/cloud/account'
+import { cloudClient } from '../../services/cloud/client'
+import './admin.css'
+
+type Access = { state: 'idle' | 'checking' | 'allowed' | 'denied' | 'failed' }
+
+/**
+ * Dedicated administrator sign-in. It is intentionally outside the student
+ * shell: no learner navigation, no dashboard layout. Authorization is decided
+ * only by the backend kidquill_is_admin RPC for the real authenticated session.
+ */
+export default function AdminLogin() {
+  const navigate = useNavigate()
+  const ready = useAccount(state => state.ready)
+  const user = useAccount(state => state.user)
+  const [access, setAccess] = useState<Access>({ state: 'idle' })
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (cloudConfig.state !== 'configured') return
+    void initializeCloud().catch(() => setError('The account connection could not open. Check your network and try again.'))
+  }, [])
+
+  useEffect(() => {
+    if (!user || !ready) return
+    const controller = new AbortController()
+    setAccess({ state: 'checking' })
+    void cloudClient().rpc('kidquill_is_admin').abortSignal(controller.signal).then(({ data, error }) => {
+      if (controller.signal.aborted) return
+      if (error) { setAccess({ state: 'failed' }); return }
+      if (data === true) {
+        setAccess({ state: 'allowed' })
+        navigate('/admin', { replace: true })
+      } else setAccess({ state: 'denied' })
+    }, () => { if (!controller.signal.aborted) setAccess({ state: 'failed' }) })
+    return () => controller.abort()
+  }, [user, ready, navigate])
+
+  async function perform(action: () => Promise<unknown>, message: string) {
+    if (busy) return
+    setError('')
+    setBusy(true)
+    try { await action() } catch { setError(message) } finally { setBusy(false) }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const email = String(form.get('email') ?? '').trim()
+    const password = String(form.get('password') ?? '')
+    void perform(() => emailAction('signin', email, password),
+      'Could not sign in. Check the administrator email, password, email verification and connection.')
+  }
+
+  const body = (() => {
+    if (cloudConfig.state !== 'configured') return <section className="admin-login-card">
+      <ShieldAlert className="admin-login-icon" aria-hidden="true" />
+      <h2>Sign-in unavailable</h2>
+      <p>Cloud accounts are not configured for this installation. The administrator portal needs the Supabase connection.</p>
+      <Link className="button secondary" to="/">Open the student app</Link>
+    </section>
+    if (user && access.state !== 'denied' && access.state !== 'failed') return <section className="admin-login-card" role="status">
+      <Loader2 className="admin-login-icon admin-spin" aria-hidden="true" />
+      <h2>Checking administrator access…</h2>
+      <p>Verifying your role with the Kidquill backend.</p>
+    </section>
+    if (user && (access.state === 'denied' || access.state === 'failed')) return <section className="admin-login-card" role="alert">
+      <ShieldAlert className="admin-login-icon" aria-hidden="true" />
+      <h2>{access.state === 'failed' ? 'Access could not be verified' : 'Not an administrator'}</h2>
+      <p>{access.state === 'failed'
+        ? 'The administrator check did not complete. Confirm the connection and try again.'
+        : 'This account is signed in but has not been provisioned as an administrator. Ask the project owner for access.'}</p>
+      <div className="admin-login-actions">
+        <button className="button secondary" disabled={busy} onClick={() => void perform(signOut, 'Sign-out could not complete. Reload the page.')}>Sign out</button>
+        <Link className="button quiet" to="/">Student workspace</Link>
+      </div>
+    </section>
+    return <section className="admin-login-card">
+      <ShieldCheck className="admin-login-icon" aria-hidden="true" />
+      <h2>Administrator sign in</h2>
+      <p>Provisioned administrators only. There is no public administrator registration.</p>
+      <form className="admin-login-form" onSubmit={submit}>
+        <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
+        <label>Password<input type="password" name="password" autoComplete="current-password" required maxLength={128} /></label>
+        <button className="button primary" disabled={busy || !ready}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+      <div className="admin-login-actions">
+        {googleEnabled && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn,
+          'Google sign-in could not start. You can still sign in with email.')}>Continue with Google</button>}
+        <Link className="text-link" to="/account">Forgot password?</Link>
+        <Link className="text-link" to="/">Student workspace</Link>
+      </div>
+    </section>
+  })()
+
+  return <main className="admin-login" aria-labelledby="admin-login-title">
+    <header className="admin-login-brand">
+      <Brand />
+      <span className="eyebrow accent-text" id="admin-login-title">KIDQUILL STUDIO · ADMINISTRATOR</span>
+    </header>
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {body}
+    <footer className="admin-login-footer"><span>Protected area · authorization enforced by the database</span></footer>
+  </main>
+}

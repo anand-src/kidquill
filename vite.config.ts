@@ -13,7 +13,7 @@ export default defineConfig({
     async writeBundle({ dir = 'dist' }) {
       const files = [
         'index.html', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-        ...(await readdir(join(dir, 'assets'))).filter(file => !/^Studio-.*\.(js|css)$/.test(file)).map(file => `assets/${file}`),
+        ...(await readdir(join(dir, 'assets'))).filter(file => !/^(Studio|AdminLogin)-.*\.(js|css)$/.test(file)).map(file => `assets/${file}`),
       ].sort()
       const hash = createHash('sha256')
       for (const file of files) hash.update(await readFile(join(dir, file)))

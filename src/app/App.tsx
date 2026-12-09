@@ -6,6 +6,7 @@ import { Dashboard } from '../features/dashboard/Dashboard'
 import { readLearning } from '../services/database'
 import { useWorkspace } from '../services/database/workspace'
 import { authStorageKey } from '../services/cloud/config'
+import { isAdminPath } from '../features/admin/routes'
 
 const Learn = lazy(() => import('../features/learn/Learn'))
 const LessonPage = lazy(() => import('../features/learn/LessonPage'))
@@ -17,6 +18,7 @@ const Bookmarks = lazy(() => import('../features/bookmarks/Bookmarks'))
 const Account = lazy(() => import('../features/account/AccountGate'))
 const AdaptivePage = lazy(() => import('../features/adaptive/AdaptivePage'))
 const PublishedLibrary = lazy(() => import('../features/learn/PublishedLibrary'))
+const AdminLogin = lazy(() => import('../features/admin/AdminLogin'))
 const Studio = lazy(() => import('../features/studio/Studio').catch(() => ({
   default: () => <main className="quiz-main"><h1>Studio requires a connection</h1><Link to="/">Back to Kidquill</Link></main>,
 })))
@@ -53,6 +55,12 @@ function Workspace() {
     }
   }, [pathname])
   const data = useLiveQuery(() => readLearning().then(data => ({ data })).catch(() => ({ data: null })), [])
+  // The administrator portal is independent of learner storage: it must open
+  // even when learning data is unavailable, and it never renders the student shell.
+  if (isAdminPath(pathname)) return <Suspense fallback={status}><Routes>
+    <Route path="admin/login" element={<AdminLogin />} />
+    <Route path="admin/:section?" element={<Studio />} />
+  </Routes></Suspense>
   if (!data) return status
   if (!data.data) return <main className="quiz-main">
     {pathname === '/settings' || pathname === '/account' ? <Suspense fallback={status}>{pathname === '/settings' ? <Settings /> : <Account />}</Suspense> :
@@ -76,6 +84,7 @@ function Workspace() {
         <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
       </Route>
       <Route path="quiz/:sessionId" element={<Quiz sessions={sessions} saved={saved} />} />
+      <Route path="admin/login" element={<AdminLogin />} />
       <Route path="admin/:section?" element={<Studio />} />
       <Route path="results/:sessionId" element={<Results sessions={sessions} />} />
     </Routes></Suspense>
