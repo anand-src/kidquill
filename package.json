@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Kidquill — a local-first C programming learning platform.",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
