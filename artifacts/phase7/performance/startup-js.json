@@ -1,0 +1,47 @@
+{
+  "browser": "158.0.8127.108",
+  "url": "http://127.0.0.1:4174",
+  "method": "Configured production preview, cold guest and fixture sign-in through the first mocked learning-data pull; service workers blocked",
+  "profiles": {
+    "guest": {
+      "assets": [
+        {
+          "path": "/assets/index-D3X35ZXS.js",
+          "gzipBytes": 131014
+        }
+      ],
+      "mockedLearningPulls": 0,
+      "totalJavaScriptGzipBytes": 131014
+    },
+    "signedIn": {
+      "assets": [
+        {
+          "path": "/assets/account-Cl7v1R8T.js",
+          "gzipBytes": 3814
+        },
+        {
+          "path": "/assets/client-Dh00oIkd.js",
+          "gzipBytes": 60455
+        },
+        {
+          "path": "/assets/engine-CfsGfao4.js",
+          "gzipBytes": 1148
+        },
+        {
+          "path": "/assets/index-D3X35ZXS.js",
+          "gzipBytes": 131014
+        },
+        {
+          "path": "/assets/modes-SQU8qyQk.js",
+          "gzipBytes": 231
+        },
+        {
+          "path": "/assets/types-DvUJCKbD.js",
+          "gzipBytes": 12656
+        }
+      ],
+      "mockedLearningPulls": 1,
+      "totalJavaScriptGzipBytes": 209318
+    }
+  }
+}

@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { ArrowRight, Check, Clock3, RotateCcw, Trophy, X } from 'lucide-react'
+import { animate } from 'motion/mini'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { languages } from '../../data/curriculum'
+import { play } from '../../services/audio'
+import { startAdaptiveSession, startSession } from '../../services/database'
+import type { Session } from '../quiz/engine'
+import { practiceLabels } from '../adaptive/modes'
+
+export default function Results({ sessions }: { sessions: Session[] }) {
+  const { sessionId } = useParams()
+  const navigate = useNavigate()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const emblem = useRef<HTMLDivElement>(null)
+  const session = sessions.find(s => s.id === sessionId)
+  const language = languages.find(l => l.id === session?.language)
+  const topic = language?.topics.find(t => t.id === session?.topic)
+  useEffect(() => {
+    if (!emblem.current || document.documentElement.dataset.motion === 'reduced') return
+    const animation = animate(emblem.current, { opacity: [0.35, 1], transform: ['scale(.78)', 'scale(1)'] }, { duration: 0.28, ease: [0.2, 0.7, 0.3, 1.25] })
+    return () => animation.stop()
+  }, [sessionId])
+  if (!session || (!session.quiz && (!language || (!topic && !session.mode)))) return <div className="quiz-main"><h1>Results unavailable</h1><Link to="/">Back to overview</Link></div>
+  if (session.status !== 'complete') return <Navigate to={`/quiz/${session.id}`} replace />
+  const correct = session.attempts.filter(a => a.correct).length
+  const wrong = session.attempts.filter(a => !a.correct)
+  const elapsed = Math.floor((session.updatedAt - session.startedAt) / 1000)
+  const next = topic && language?.topics.find(t => t.level === topic.level + 1)
+  async function review() {
+    if (!session || pending) return
+    play('click')
+    setPending(true)
+    try {
+      const ids = wrong.map(a => a.questionId)
+      const result = session.mode ? await startAdaptiveSession(ids, 'mistakes') : await startSession(session.language, session.topic, ids, 'review')
+      navigate(`/quiz/${result.id}`)
+    } catch { setError('Could not start review. Please try again.') }
+    finally { setPending(false) }
+  }
+  return <main className="quiz-main results page-enter">
+    <div ref={emblem} className="result-emblem"><Trophy size={32} /></div>
+    <span className="eyebrow accent-text">{session.quiz ? 'QUIZ COMPLETE' : session.mode === 'revision' ? 'REVISION COMPLETE' : session.kind !== 'lesson' ? 'REVIEW COMPLETE' : 'LESSON COMPLETE'}</span>
+    <h1>{correct === session.attempts.length ? 'Perfect practice.' : 'Great work!'}</h1>
+    <p>{session.quiz ? `${session.quiz.title} · v${session.quiz.version}` : `${topic?.title ?? (session.mode && practiceLabels[session.mode])} · ${language?.name}`}</p>
+    <div className="stats-grid result-stats" aria-label="Session results">
+      <div className="stat"><span className="stat-icon green"><Check size={20} /></span><div><strong><span className="accessible-text">{correct}</span><span className="result-count" aria-hidden="true" style={{ '--total-count': correct } as CSSProperties} /></strong><small>Correct</small></div></div>
+      <div className="stat"><span className="stat-icon red"><X size={20} /></span><div><strong><span className="accessible-text">{wrong.length}</span><span className="result-count" aria-hidden="true" style={{ '--total-count': wrong.length } as CSSProperties} /></strong><small>Incorrect</small></div></div>
+      <div className="stat"><span className="stat-icon violet"><Clock3 size={20} /></span><div><strong>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</strong><small>Elapsed</small></div></div>
+    </div>
+    <p>+{correct * 10} XP earned · {Math.round(correct / session.attempts.length * 100)}% accuracy</p>
+    <div className="result-actions">
+      {session.quiz ? <Link className="button primary" to="/library">Back to published library <ArrowRight size={18} /></Link> :
+        session.mode ? <Link className="button primary" to={`/adaptive?mode=${session.mode}`}>Back to personalized practice <ArrowRight size={18} /></Link> :
+        next ? <Link className="button primary" to={`/learn/${session.language}/${next.id}`} onClick={() => play('click')}>Continue to next level <ArrowRight size={18} /></Link> :
+        <Link className="button primary" to={`/learn/${session.language}`}>Back to roadmap <ArrowRight size={18} /></Link>}
+      {!session.quiz && wrong.length > 0 && <button className="button secondary" disabled={pending} onClick={() => void review()}><RotateCcw size={17} /> Review mistakes</button>}
+      {!session.quiz && topic && <Link className="button secondary" to={`/learn/${session.language}/${topic.id}`} onClick={() => play('click')}>More practice in this topic</Link>}
+      <Link className="button quiet" to="/">Back to overview</Link>
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </main>
+}

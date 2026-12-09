@@ -1,0 +1,120 @@
+# Deployment and release configuration
+
+Kidquill v1.0 is a C-only, local-first web app. It is a static Vite build. Supabase supplies optional accounts and the Phase 7 published-content backend. No server-side application process is deployed.
+
+Nothing in this document has been published. The proposed repository and Vercel project do not exist yet.
+
+## Proposed GitHub repository
+
+| Setting | Proposed value |
+| --- | --- |
+| Repository | `kidquill` |
+| Visibility | Private |
+| Default branch | `main` |
+| Release tag | `v1.0.0` |
+| Framework | Vite |
+| Package manager | npm with `package-lock.json` |
+| Node | 22 LTS (`.nvmrc`, `engines >=22.12.0`) |
+
+The first commit must be created only after the release owner reviews the staged file list and the repository secret scan. Do not push until separate approval.
+
+### Before the first commit
+
+```sh
+git init
+git add .
+npm run release:repo-secrets
+git status --short
+git commit -m "Kidquill v1.0.0 release candidate"
+```
+
+`npm run release:repo-secrets` scans tracked and untracked non-ignored files. It fails on private environment files, Supabase secret keys, privileged JWTs, private key blocks, database URLs with passwords, SMTP passwords and email-provider API keys. The pre-Phase 7 checkpoint archive, database dumps, encrypted backups, browser traces and test output are excluded by `.gitignore`.
+
+## Vercel project
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | Vite |
+| Install command | `npm ci` |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Production branch | `main` |
+| Node version | 22.x |
+
+`vercel.json` sets the framework, install/build/output settings and response headers. No rewrite is required because the app uses hash routing. Do not add a catch-all rewrite that hides missing static assets.
+
+### Environment variables
+
+Vite inlines every `VITE_*` value into the browser bundle. These values are public. Never add a service-role key, secret key, database password, SMTP password or GitHub token to a `VITE_*` variable.
+
+| Variable | Production value | Notes |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | `https://xjnjusihusezvrkskvle.supabase.co` | Required for accounts and dynamic publishing. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | The project publishable key (`sb_publishable_…`) | Public by design. Never use a secret key. |
+| `VITE_SUPABASE_GOOGLE_ENABLED` | `false` | Set `true` only after Google OAuth is configured and verified for the production redirect URLs. |
+| `VITE_KIDQUILL_EVIDENCE_SYNC` | `false` until Phase 5 hosted acceptance; then `true` | Enables signed-in evidence sync. Do not enable before acceptance. |
+| `VITE_KIDQUILL_PUBLICATION_TIMEZONE` | `Asia/Kolkata` | IANA timezone used for daily-quiz eligibility. |
+
+Preview deployments must not silently write to production. For previews, either leave both Supabase variables blank (guest-only preview) or use a separate staging project and add its origin to the `connect-src` policy. Production must include both values. A guest-only production build would remove dynamic publishing and account access, so verify the deployed bundle after the build.
+
+### Build verification
+
+```sh
+npm run build
+npm run release:headers
+npm run release:repo-secrets
+```
+
+`release:headers` serves `dist/` with the exact `vercel.json` headers, checks the CSP and cache headers, loads the main student routes in Chrome, verifies the C-only Learn page and the Settings privacy guidance, and fails on browser console or request errors. It is a local header check, not a Vercel deployment.
+
+Confirm the expected public Supabase configuration in the built bundle. The project URL and publishable key may appear; a `service_role` JWT, `sb_secret_…` key or database URL must not.
+
+## Security headers
+
+`vercel.json` sets:
+
+- `Content-Security-Policy`: self-hosted scripts, self-hosted fonts, inline styles required by the rendered code highlighter, Supabase HTTPS/WSS connections, no frames, no objects, no form posts off-origin.
+- `Strict-Transport-Security`: one year, subdomains, preload. Only enable preload after the final domain is confirmed.
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY` and `frame-ancestors 'none'`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy`: camera, microphone, geolocation, payment and USB disabled.
+
+If the Supabase project changes, update the `connect-src` host in `vercel.json`. If Google OAuth is enabled, no extra `connect-src` entry is needed for the top-level redirect, but the Supabase redirect allowlist must be updated.
+
+## Authentication redirects
+
+The app redirects Auth emails and OAuth back to the current origin and path with `?kidquill_auth=confirm`, `recovery` or `oauth`.
+
+In Supabase Auth URL Configuration, set:
+
+- Site URL: the final production origin, for example `https://kidquill.example`.
+- Additional redirect URLs: `https://kidquill.example/**`, the exact Vercel production URL, and `http://localhost:5173/**` for local development.
+- Add Vercel preview origins only if preview authentication is intentionally enabled. Prefer guest-only previews.
+
+Do not disable email confirmation to work around SMTP problems. Do not add a wildcard redirect to an unrelated domain.
+
+## PWA update and rollback
+
+The build writes `sw.js` with a content-derived cache name (`codequiz-<hash>`). The worker:
+
+- Pre-caches the shell, CSS, fonts and student assets. Studio chunks are excluded from student pre-cache.
+- Uses network-first navigation with the cached `index.html` as the offline fallback.
+- Serves precached assets cache-first.
+- Deletes older `codequiz-*` caches on activation.
+
+`/sw.js` and `/index.html` are served `no-cache, no-store, must-revalidate`; hashed `/assets/*` are immutable. Deploying a new build changes the worker hash and cache name.
+
+To roll back a frontend release, redeploy the previous reviewed build. Do not restore the database to roll back frontend code. If a backend change must be disabled, roll back the frontend first, then use the reviewed forward-disable SQL in `supabase/operations/phase7-disable.sql`; preserve learning, version, run and audit rows. Never reset production.
+
+## Release checklist
+
+1. Owner approves the repository, Vercel project and production domain.
+2. Hosted migration, backup and first-administrator runbooks in [Studio security](STUDIO_SECURITY.md) are complete.
+3. Hosted publishing and authentication acceptance pass with disposable accounts.
+4. `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`, `npm run e2e`, `npm run e2e:study`, `npm run e2e:cloud` and `npm run e2e:studio` pass on the release candidate.
+5. Lighthouse and startup budgets pass on the final build.
+6. `npm run release:repo-secrets` and `npm run release:headers` pass.
+7. `.env.local` is not committed; Vercel production variables contain only public values.
+8. The deployed bundle includes the Supabase URL and publishable key, and dynamic publishing is verified.
+9. The owner approves the tag, push and production deployment.

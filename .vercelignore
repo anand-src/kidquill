@@ -1,0 +1,14 @@
+artifacts
+docs
+test-results
+playwright-report
+supabase
+*.zip
+*.dump
+*.backup
+*.sql.gz
+*.age
+*.gpg
+.env
+.env.*
+!.env.example

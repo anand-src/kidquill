@@ -1,0 +1,44 @@
+# Kidquill Phase 2 final acceptance
+
+**Status: open.** The loopback application is configured for the owner-approved Kidquill acceptance project (`xjnjusihusezvrkskvle`). Hosted migrations, sign-in with disposable confirmed identities, synchronization, RLS, and authenticated deletion passed in [Phase 2.3](PHASE_2_3_HOSTED_ACCEPTANCE.md). The mandatory email lifecycle remains unverified against real inboxes. Phase 3 is [planned only](PHASE_3_IMPLEMENTATION_PLAN.md).
+
+## Email registration, confirmation, and recovery
+
+The Dashboard still shows custom SMTP **off**, a default email quota of **2 per hour**, and a configured email OTP lifetime of **3,600 seconds**. No owner-controlled inboxes were supplied. The approved Site URL and exact confirmation and recovery redirects were configured in Phase 2.3. The live Auth settings confirmed that email signups remain enabled, autoconfirm stays off, and Google is disabled.
+
+| Requirement | Evidence and status |
+| --- | --- |
+| Register from Account and reject sign-in before confirmation | The isolated browser sends a signup request using the confirmation callback. Hosted registration and pre-confirmation sign-in are pending. |
+| Receive the confirmation email, follow its link, sign in after confirmation | Fixture coverage verifies the confirmation callback and URL cleanup. The earlier hosted run signed in to already-confirmed disposable accounts; delivery and verification from the inbox are pending. |
+| Reject invalid and expired confirmation links | The app sent a deliberately invalid value to the [hosted verification endpoint](../artifacts/phase2.4/hosted-invalid-confirmation.json), received `403 otp_expired`, displayed a neutral error, and removed the callback parameter. The equivalent expired-token and provider-error paths pass in fixtures. A real issued link allowed to expire is pending. |
+| Resend and handle rate limits | Account can request another signup confirmation, with the exact redirect, and displays an actionable message for HTTP 429. The isolated browser covers both requests. Hosted resend delivery and throttling are pending. |
+| Receive recovery email, reset password, sign in with the new password and reject the old one | The isolated browser covers the recovery request, PKCE callback, and update form. Hosted delivery, reset, and old/new password behavior are pending. |
+
+To finish, provide two controlled disposable inboxes and access to their confirmation and reset emails. For non-team addresses, configure a verified sender and SMTP host, port, and credentials in the [Kidquill Auth Dashboard](https://supabase.com/dashboard/project/xjnjusihusezvrkskvle/auth/smtp); keep credentials there. Test registration and recovery in the browser that initiated the PKCE request. Record only outcomes and status codes; keep real callback URLs, OTPs, and passwords out of screenshots, request logs, and traces. Delete those disposable users and verify their records are gone after the run.
+
+## Hosted security and advisor dispositions
+
+Read-only inspection matched the deployed function body hashes to the reviewed [migration](../supabase/migrations/20261205000100_kidquill_learning.sql). Both functions run as their owner with `search_path = ''`. Of the API roles, only `authenticated` has explicit `EXECUTE`; `anon`, `service_role`, and `PUBLIC` do not.
+
+- **`kidquill_write_learning`:** the elevated execution context is required for the current design: client roles cannot write the learning table or read private grading data. The function rejects null or mismatched `auth.uid()` before looking up records. Each read, lock, write, and revision query is constrained to that owner; no user input becomes SQL text. It validates record kinds and IDs, payload size, revision inputs, known questions, lesson sequences and answer options, and recomputes correctness. It rejects divergent prior attempts and conflicting revision writes. The [real-identity regression](../artifacts/phase2.3/final/hosted-acceptance.json) verified cross-account rejection, owner-only reads, direct-write denial and concurrent replay handling.
+- **`kidquill_is_admin`:** elevated access permits the existing role check to read the private role table without granting students access to it. The function accepts no input and returns only whether the caller's own `auth.uid()` has an assignment; it cannot insert or change one. The Phase 2 frontend does not call this RPC. Retain the reviewed contract during acceptance; reconsider the unused grant as a separately approved change before shipping a role-dependent feature.
+- **Private tables:** `admin_roles`, `question_keys` and `lesson_sets` have RLS enabled without client policies by design. Hosted checks found no `USAGE`, table read, or direct write grants for any of the three API roles. A live API profile request was rejected, and real students could not assign roles. Keep the default-deny policies.
+- **Advisor snapshot:** the security check completed with two [authenticated definer warnings](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) and three [private RLS notices](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy). The performance and health checks completed without findings. The previous issue scan also flagged disabled [leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection); despite its absence from the latest issue response, the Dashboard still shows it off and restricted to Pro or higher. The acceptance project is on Free, and no plan change was made.
+
+Known boundaries: server grading protects stored correctness, while offline practice necessarily exposes answer material to the learner. Session deletion revokes Auth lookup and refresh; an already issued JWT can reach PostgREST until expiry, where the deleted user's learning rows are gone. These results are for the approved acceptance project and loopback application.
+
+## Startup JavaScript investigation
+
+The final signed-in profile requested 127,320 bytes gzip of initial entry, 63,643 for the lazy account/SDK chunk, 12,525 for Zod and 955 for the session validator: **204,443 bytes gzip total**, versus 204,412 in Phase 2.3. Account UI, backup controls, results motion, syntax highlighting and the C bank were absent from the startup requests. The SDK restores the cached session, while the validators handle existing local and synced records. Deferring validation until after an empty pull would not reduce startup for learners with existing records. The signed-in total remains 4.4 KB over the 200 KB target; no provider or validation architecture was replaced for this increment.
+
+See the [Phase 2.4 benchmark results](PERFORMANCE.md#phase-24-regression) and the [Phase 2.3 baseline](PERFORMANCE.md#phase-23-guest-and-hosted-build).
+
+## Regression and cleanup
+
+Read-only hosted inventory confirmed **320 grading keys**, **61 lesson sequences**, and **zero Auth users, identities, sessions, learning records or admin assignments** at the start of Phase 2.4. The two previously deployed migrations and deletion function remain recorded. See [Phase 2.3](PHASE_2_3_HOSTED_ACCEPTANCE.md#hosted-test-results-and-cleanup) for the live suite covering guest transfer, offline and concurrent sync, account isolation, and deletion with disposable accounts.
+
+Type checking, lint, the production build, and all **52 automated tests** passed: [20 Vitest](../artifacts/phase2.4/final/vitest.json), [29 production browser tests](../artifacts/phase2.4/final/playwright.json), and [3 cloud-fixture tests](../artifacts/phase2.4/final/cloud-browser.json). The 37 C17 output checks passed. The [Phase 2.4 browser matrix](../artifacts/phase2.4/matrix.json) passed for both themes at the required widths, including keyboard, touch and zoom checks. The [final configured bundle scan](../artifacts/phase2.4/final/frontend-secret-scan.json) found no privileged Supabase credential patterns.
+
+The first Phase 2.4 hosted rerun reproduced an intermittent account-switch timeout. Supabase's local logout emits `SIGNED_OUT` before its revocation request finishes; the app used to make the sign-in form ready on that event while it was still ignoring new sessions. The app now waits for logout to settle before rendering the form. The fixture suite holds the logout response to exercise that window.
+
+The [final hosted rerun](../artifacts/phase2.4/final/hosted-acceptance.json) passed password sign-in, logout and restoration, guest transfer, separate-profile sync, offline and concurrent writes, account switching, cross-account and privilege isolation, account deletion, and cleanup. After deletion, hosted SQL again counted **0 users, identities, sessions, learning rows and admin rows**, with **320 question keys and 61 lesson sets** preserved.

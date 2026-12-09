@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "kind": "question",
+      "id": "c-example-return-type",
+      "title": "In int main(void), which word gives the return type?",
+      "provenance": { "source": "import", "reference": "sample-question.json" },
+      "data": {
+        "objective": "entry",
+        "references": [],
+        "misconceptions": {},
+        "question": {
+          "id": "c-example-return-type",
+          "language": "c",
+          "topic": "fundamentals",
+          "level": 1,
+          "difficulty": "beginner",
+          "type": "single_choice",
+          "question": "In int main(void), which word gives the return type?",
+          "code": null,
+          "options": [{ "id": "a", "text": "int" }, { "id": "b", "text": "main" }, { "id": "c", "text": "void" }],
+          "correctOptionIds": ["a"],
+          "explanation": "The int before main is the return type. The void inside the parentheses means this form takes no arguments.",
+          "hint": "Look at the word before the function name.",
+          "tags": [],
+          "version": 1
+        }
+      }
+    }
+  ]
+}

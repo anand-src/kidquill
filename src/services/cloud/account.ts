@@ -1,0 +1,140 @@
+import { create } from 'zustand'
+import type { Session } from '@supabase/supabase-js'
+import { setWorkspaceScope } from '../database/workspace'
+import { workspaceDatabase } from '../database'
+import { authRedirect, cloudClient } from './client'
+import { authStorageKey, cloudConfig } from './config'
+import { startSync, type SyncState } from './sync'
+
+interface AccountState {
+  ready: boolean
+  user: { id: string; email?: string; scope: string } | null
+  recovery: boolean
+  notice: string
+  sync?: SyncState
+}
+export const useAccount = create<AccountState>(() => ({ ready: cloudConfig.state !== 'configured', user: null, recovery: false, notice: '' }))
+
+let initialization: Promise<void> | undefined
+let sync: ReturnType<typeof startSync> | undefined
+let signingOut = false
+function acceptSession(session: Session | null) {
+  if (signingOut && session) return
+  const previous = useAccount.getState().user?.scope ?? null
+  const scope = session && cloudConfig.state === 'configured' ? `${new URL(cloudConfig.url).host}.${session.user.id}` : null
+  const user = session && scope ? { id: session.user.id, email: session.user.email, scope } : null
+  if (previous !== scope) {
+    sync?.stop()
+    sync = undefined
+    setWorkspaceScope(scope)
+    useAccount.setState({ user, ready: true, sync: undefined, recovery: false, notice: '' })
+    if (user) sync = startSync(user.id, user.scope, value => useAccount.setState({ sync: value }))
+  } else {
+    useAccount.setState({ user, ready: true })
+  }
+}
+
+export function initializeCloud() {
+  if (cloudConfig.state !== 'configured') return Promise.resolve()
+  return initialization ??= (async () => {
+    const auth = cloudClient().auth
+    let processingCallback = true
+    auth.onAuthStateChange((event, session) => {
+      if (processingCallback || signingOut) return
+      acceptSession(session)
+      if (event === 'PASSWORD_RECOVERY') useAccount.setState({ recovery: true })
+    })
+    const url = new URL(location.href)
+    const callback = url.searchParams.get('kidquill_auth')
+    const code = url.searchParams.get('code')
+    const token = url.searchParams.get('token_hash')
+    const providerError = url.searchParams.has('error') || url.searchParams.has('error_code')
+    if (callback || code || token || providerError) {
+      for (const parameter of ['kidquill_auth', 'code', 'token_hash', 'type', 'error', 'error_code', 'error_description']) url.searchParams.delete(parameter)
+      url.hash = '/account'
+      history.replaceState(history.state, '', url)
+      window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+    }
+    try {
+      if (providerError) throw new Error('Callback failed')
+      const response = code && ['oauth', 'confirm', 'recovery'].includes(callback ?? '')
+        ? await auth.exchangeCodeForSession(code)
+        : token && (callback === 'recovery' || callback === 'confirm')
+          ? await auth.verifyOtp({ token_hash: token, type: callback === 'recovery' ? 'recovery' : 'email' })
+          : await auth.getSession()
+      if (response.error) throw response.error
+      acceptSession(response.data.session)
+      if (callback === 'recovery' && (code || token) && response.data.session) useAccount.setState({ recovery: true })
+      if (callback === 'confirm' && (code || token) && response.data.session) useAccount.setState({ notice: 'Email verified. Your account is ready.' })
+    } catch {
+      useAccount.setState({ ready: true, notice: callback ? 'This sign-in link could not be used. Request a new link or sign in again.' : 'The account could not be restored. Guest practice is available.' })
+    } finally { processingCallback = false }
+  })()
+}
+
+export type EmailMode = 'signin' | 'signup' | 'recover' | 'resend'
+
+export async function emailAction(mode: EmailMode, email: string, password: string) {
+  const auth = cloudClient().auth
+  if (mode === 'resend') {
+    const { error } = await auth.resend({ type: 'signup', email, options: { emailRedirectTo: authRedirect('confirm') } })
+    if (error) throw error
+    return 'If this address is awaiting confirmation, a new link will arrive by email.'
+  }
+  if (mode === 'recover') {
+    const { error } = await auth.resetPasswordForEmail(email, { redirectTo: authRedirect('recovery') })
+    if (error) throw error
+    return 'If the address has an account, a reset link will arrive by email.'
+  }
+  const response = mode === 'signup'
+    ? await auth.signUp({ email, password, options: { emailRedirectTo: authRedirect('confirm') } })
+    : await auth.signInWithPassword({ email, password })
+  if (response.error) throw response.error
+  if (response.data.session) acceptSession(response.data.session)
+  return mode === 'signup' && !response.data.session ? 'Check your email for a verification link.' : 'Signed in.'
+}
+export async function googleSignIn() {
+  const { error } = await cloudClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirect('oauth') } })
+  if (error) throw error
+}
+export async function updatePassword(password: string) {
+  if (!useAccount.getState().recovery) throw new Error('Request a fresh password reset link.')
+  const { error } = await cloudClient().auth.updateUser({ password })
+  if (error) throw error
+  useAccount.setState({ recovery: false, notice: 'Password updated.' })
+}
+export function retrySync() { sync?.retry() }
+export async function signOut() {
+  const auth = cloudClient().auth
+  signingOut = true
+  acceptSession(null)
+  useAccount.setState({ ready: false })
+  try {
+    const { error } = await auth.signOut({ scope: 'local' })
+    if (error) throw error
+    signingOut = false
+    useAccount.setState({ ready: true })
+  } catch {
+    await auth.stopAutoRefresh()
+    // End access on this device even if the server cannot revoke the refresh token now.
+    try {
+      localStorage.removeItem(authStorageKey)
+      localStorage.removeItem(`${authStorageKey}-code-verifier`)
+    } finally { location.reload() }
+  }
+}
+export async function deleteAccount() {
+  const user = useAccount.getState().user
+  if (!user) throw new Error('Sign in again before deleting your account.')
+  const { data, error } = await cloudClient().functions.invoke<{ deleted: boolean }>('delete-account', { body: { owner_id: user.id, confirmation: 'DELETE' } })
+  if (error || data?.deleted !== true) throw new Error('Account deletion was not confirmed. Try again when online.')
+  const sameAccount = useAccount.getState().user?.scope === user.scope
+  if (sameAccount) acceptSession(null)
+  try {
+    await workspaceDatabase(user.scope).delete()
+    localStorage.removeItem(`codequiz.preferences.v1.account.${user.scope}`)
+  } finally {
+    if (sameAccount && !useAccount.getState().user) await signOut()
+  }
+  useAccount.setState({ notice: 'Your account was deleted. Guest learning data is unchanged.' })
+}

@@ -1,0 +1,83 @@
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { AppShell } from '../components/layout/AppShell'
+import { Dashboard } from '../features/dashboard/Dashboard'
+import { readLearning } from '../services/database'
+import { useWorkspace } from '../services/database/workspace'
+import { authStorageKey } from '../services/cloud/config'
+
+const Learn = lazy(() => import('../features/learn/Learn'))
+const LessonPage = lazy(() => import('../features/learn/LessonPage'))
+const Quiz = lazy(() => import('../features/quiz/Quiz'))
+const Results = lazy(() => import('../features/results/Results'))
+const Progress = lazy(() => import('../features/progress/Progress'))
+const Settings = lazy(() => import('../features/settings/Settings'))
+const Bookmarks = lazy(() => import('../features/bookmarks/Bookmarks'))
+const Account = lazy(() => import('../features/account/AccountGate'))
+const AdaptivePage = lazy(() => import('../features/adaptive/AdaptivePage'))
+const PublishedLibrary = lazy(() => import('../features/learn/PublishedLibrary'))
+const Studio = lazy(() => import('../features/studio/Studio').catch(() => ({
+  default: () => <main className="quiz-main"><h1>Studio requires a connection</h1><Link to="/">Back to Kidquill</Link></main>,
+})))
+const status = <p className="route-status" role="status">Opening Kidquill…</p>
+
+export function App() {
+  const scope = useWorkspace(state => state.scope)
+  useEffect(() => {
+    if (!authStorageKey) return
+    const initialize = () => void import('../services/cloud/account')
+      .then(module => module.initializeCloud()).catch(() => {})
+    const parameters = new URLSearchParams(window.location.search)
+    const callback = ['kidquill_auth', 'code', 'token_hash', 'error', 'error_code'].some(key => parameters.has(key))
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === authStorageKey && event.newValue) initialize()
+    }
+    window.addEventListener('storage', onStorage)
+    try {
+      if (callback || window.localStorage.getItem(authStorageKey)) initialize()
+    } catch {
+      initialize()
+    }
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+  return <Workspace key={scope ?? 'guest'} />
+}
+function Workspace() {
+  const { pathname } = useLocation()
+  const previous = useRef(pathname)
+  useEffect(() => {
+    if (previous.current !== pathname) {
+      window.scrollTo(0, 0)
+      previous.current = pathname
+    }
+  }, [pathname])
+  const data = useLiveQuery(() => readLearning().then(data => ({ data })).catch(() => ({ data: null })), [])
+  if (!data) return status
+  if (!data.data) return <main className="quiz-main">
+    {pathname === '/settings' || pathname === '/account' ? <Suspense fallback={status}>{pathname === '/settings' ? <Settings /> : <Account />}</Suspense> :
+      <><h1>Learning data could not be opened</h1><p>Check that browser storage is available, then reload. If you have a backup, you can try restoring it from Settings.</p>
+        <div className="quiz-actions"><button className="button primary" onClick={() => location.reload()}>Reload</button><Link className="button secondary" to="/settings">Open recovery settings</Link></div></>}
+  </main>
+  const { sessions, bookmarks, lessons } = data.data
+  const saved = new Set(bookmarks.map(b => b.questionId))
+  return <>
+    <Suspense fallback={status}><Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Dashboard sessions={sessions} lessons={lessons} />} />
+        <Route path="learn/c/lesson/:lessonId" element={<LessonPage progress={lessons} />} />
+        <Route path="learn/:language?/:topic?" element={<Learn sessions={sessions} progress={lessons} />} />
+        <Route path="library" element={<PublishedLibrary sessions={sessions} />} />
+        <Route path="progress" element={<Progress sessions={sessions} lessons={lessons} />} />
+        <Route path="adaptive" element={<AdaptivePage sessions={sessions} lessons={lessons} />} />
+        <Route path="bookmarks" element={<Bookmarks saved={saved} />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="account" element={<Account />} />
+        <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
+      </Route>
+      <Route path="quiz/:sessionId" element={<Quiz sessions={sessions} saved={saved} />} />
+      <Route path="admin/:section?" element={<Studio />} />
+      <Route path="results/:sessionId" element={<Results sessions={sessions} />} />
+    </Routes></Suspense>
+  </>
+}

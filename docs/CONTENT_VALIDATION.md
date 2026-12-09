@@ -1,0 +1,7 @@
+# Content validation
+
+The Studio validator checks identifier and enum syntax, required explanations, structured objectives, language/topic association, unique options and correct choices, concept tags, misconception distractors, lesson/set references and prerequisite cycles. Exact prompt-plus-code duplication blocks validation; high normalized-word overlap warns editors to review. Answer normalization preserves case and punctuation because C tokens and output can depend on both.
+
+Imports take a `{ "version": 1, "documents": [...] }` envelope of up to 100 records and 512 KB. Preview shows proposed additions, versions, unchanged entries, warnings and rejected items. Accepting the import creates drafts only. A repeated identity inside a batch is rejected, and retries of the same working document do not create another version. It is safe to split a larger draft export into bounded import batches. Student progress backups use their existing separate schema.
+
+Prose and code are text. HTTPS references cannot include credentials. The production backend does not compile or execute code. For C output, inspect the source first in a controlled development environment and use the existing GCC C17 workflow (`tests/unit/c-output.test.ts`), including expected output and warnings. Record the toolchain, test artifact and editorial sign-off. Client-supplied evidence is an editor assertion subject to review, not cryptographic proof of execution.

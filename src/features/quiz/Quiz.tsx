@@ -1,0 +1,210 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ArrowRight, Bookmark, Check, CircleHelp, CircleX, Lightbulb, X } from 'lucide-react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Modal, ProgressBar, SoundButton } from '../../components/ui'
+import { languages } from '../../data/curriculum'
+import type { Question } from '../../data/schema'
+import { practiceSets, sameQuestions } from '../../data/practice'
+import { play } from '../../services/audio'
+import { nextQuestion, recordHintOpened, saveAnswer, toggleBookmark } from '../../services/database'
+import { advance, type Session, shuffleOptions, submit } from './engine'
+import { CodeBlock } from '../../components/CodeBlock'
+import { practiceLabels } from '../adaptive/modes'
+import { evidenceEnabled } from '../../services/database/evidence'
+
+const QuestionReport = lazy(() => import('./QuestionReport'))
+const AssistancePanel = lazy(() => import('../assistance/AssistancePanel'))
+const PublishedQuizRun = lazy(() => import('./PublishedQuizRun'))
+
+export function useBank(languageId: string | undefined) {
+  const [result, setResult] = useState<{ languageId: string; bank?: Question[]; error?: boolean }>()
+  useEffect(() => {
+    if (!languageId) return
+    let active = true
+    const language = languages.find(l => l.id === languageId)
+    void (language?.load() ?? Promise.reject()).then(bank => { if (active) setResult({ languageId, bank }) })
+      .catch(() => { if (active) setResult({ languageId, error: true }) })
+    return () => { active = false }
+  }, [languageId])
+  return result?.languageId === languageId ? result : undefined
+}
+
+export default function Quiz({ sessions, saved }: { sessions: Session[]; saved: Set<string> }) {
+  const { sessionId } = useParams()
+  const session = sessions.find(s => s.id === sessionId)
+  const content = useBank(session?.kind === 'quiz' ? undefined : session?.language)
+  if (!session) return <main className="quiz-main"><section className="card empty">
+    <CircleHelp size={26} aria-hidden="true" /><h1 className="question-title">Session unavailable</h1>
+    <p>This session may belong to a different browser or may have been removed. Open the roadmap to find your practice sets.</p>
+    <Link className="button primary" to="/learn">Back to Learn <ArrowRight size={17} aria-hidden="true" /></Link>
+  </section></main>
+  if (session.status === 'complete') return <Navigate to={`/results/${session.id}`} replace />
+  if (session.quiz) return <Suspense fallback={<p role="status">Loading quiz version…</p>}>
+    <PublishedQuizRun key={session.id} session={session} />
+  </Suspense>
+  if (content?.error) return <div className="quiz-main" role="alert">Could not load the question bank. <button className="button secondary" onClick={() => location.reload()}>Reload</button></div>
+  if (!content?.bank) return <p className="quiz-main" role="status">Loading questions…</p>
+  const question = content.bank.find(q => q.id === session.questionIds[session.index])
+  if (!question) return <div className="quiz-main"><h1>Question unavailable</h1><Link to="/learn">Back to Learn</Link></div>
+  const finalQuestion = session.index + 1 === session.questionIds.length
+  const completed = sessions.filter(s => s.language === session.language && s.topic === session.topic && s.kind === 'lesson' && s.status === 'complete')
+  const remaining = finalQuestion && session.kind === 'lesson'
+    ? practiceSets(content.bank.filter(q => q.topic === session.topic)).filter(set => !completed.some(s => sameQuestions(s.questionIds, set.ids)))
+    : []
+  const finishesTopic = remaining.length === 1 && sameQuestions(remaining[0].ids, session.questionIds)
+  return <QuestionScreen key={`${session.id}/${question.id}`} session={session} question={question} saved={saved.has(question.id)} finishesTopic={finishesTopic}
+    recent={sessions.flatMap(item => item.attempts.map(attempt => attempt.questionId))} />
+}
+
+export function QuestionScreen({ session, question, saved, finishesTopic, local, recent, published }: {
+  session: Session; question: Question; saved: boolean; finishesTopic: boolean
+  local?: { label: string; commit: (session: Session) => void; leave: () => void }
+  recent?: string[]
+  published?: { grade?: (ids: string[]) => Promise<Session>; seconds?: number }
+}) {
+  const navigate = useNavigate()
+  const [selected, setSelected] = useState<string[]>([])
+  const [preview, setPreview] = useState<Session['attempts'][number]>()
+  const [hint, setHint] = useState(false)
+  const hintUsed = useRef(false)
+  const [exit, setExit] = useState(false)
+  const [report, setReport] = useState(false)
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const writing = useRef(false)
+  const bookmarking = useRef(false)
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { title.current?.focus() }, [])
+  const attempt = session.attempts[session.index] ?? preview
+  const options = shuffleOptions(question, session.id)
+  const multiple = question.type === 'multiple'
+  const language = languages.find(l => l.id === session.language)
+  const topic = language?.topics.find(t => t.id === question.topic)
+  const last = session.index + 1 === session.questionIds.length
+  const timeLeft = published?.seconds
+  const expired = timeLeft === 0
+
+  async function answer(ids: string[]) {
+    if (attempt || expired || writing.current || ids.length === 0) return
+    writing.current = true
+    setPending(true)
+    setError('')
+    try {
+      let committed: Session
+      if (published?.grade) {
+        committed = await published.grade(ids)
+        play(committed.attempts[session.index]?.correct ? 'correct' : 'wrong')
+      } else {
+        const answered = submit(session, question, ids)
+        const optimistic = answered.attempts[session.index]
+        setPreview(optimistic)
+        if (!local) play(optimistic.correct ? 'correct' : 'wrong')
+        committed = local ? answered : await saveAnswer(session.id, question, ids, hintUsed.current)
+      }
+      local?.commit(committed)
+      setPreview(committed.attempts[session.index])
+    } catch {
+      setPreview(undefined)
+      setError(published?.grade ? 'Your answer could not be verified. Reconnect and try again.' : 'Your answer could not be saved. Please try again.')
+    } finally {
+      writing.current = false
+      setPending(false)
+    }
+  }
+  async function continueQuiz() {
+    if (writing.current || !attempt) return
+    if (local) {
+      local.commit(advance(session, question.id))
+      return
+    }
+    writing.current = true
+    setPending(true)
+    setError('')
+    try {
+      const next = await nextQuestion(session.id, question.id)
+      if (next !== session && (next.status === 'complete' || next.index !== session.index)) {
+        play(next.status === 'complete' ? (finishesTopic ? 'level' : 'complete') : 'continue')
+      }
+      if (next.status === 'complete') navigate(`/results/${session.id}`, { replace: true })
+    } catch { setError('Could not continue. Your saved answer is still available.') }
+    finally { writing.current = false; setPending(false) }
+  }
+  async function bookmark() {
+    if (bookmarking.current) return
+    bookmarking.current = true
+    play('click')
+    try { await toggleBookmark(question.id) }
+    catch { setError('Could not update saved questions.') }
+    finally { bookmarking.current = false }
+  }
+  return <div className="focused">
+    <header className="quiz-top"><div className="quiz-top-inner">
+      <button className="icon-button" aria-label="Exit quiz" onClick={() => { if (!local) play('click'); setExit(true) }}><X size={22} aria-hidden="true" /></button>
+      <div className="quiz-meter"><ProgressBar value={Math.round((session.index + Number(Boolean(attempt))) / session.questionIds.length * 100)} label="Quiz completion" /><span>{session.index + 1}/{session.questionIds.length}</span></div>
+      {!local && <SoundButton />}
+    </div></header>
+    <main className="quiz-main">
+      <section className="quiz-question" aria-labelledby="question-title">
+        <div className="question-meta"><span className="eyebrow accent-text">{language?.name ?? session.language} · {session.quiz?.title ?? local?.label ?? (session.mode ? practiceLabels[session.mode] : session.kind === 'review' ? 'Review' : `Level ${topic?.level ?? question.level}`)}</span><span className="difficulty-chip">{question.difficulty}</span></div>
+        {timeLeft !== undefined && <p>{expired ? 'Time is up. Your answers are saved.' :
+          `Time remaining: ${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, '0')}`}</p>}
+        <h1 className="question-title" id="question-title" ref={title} tabIndex={-1}>{question.question}</h1>
+        <p className="question-instruction">{multiple ? 'Select all answers that apply, then check your answer.' : 'Choose one answer.'}</p>
+        {question.code && <CodeBlock code={question.code} language={question.language} />}
+        <div className="option-list" role="group" aria-label="Answer choices">
+          {options.map((option, index) => {
+            const picked = (attempt?.selected ?? selected).includes(option.id)
+            const right = attempt && question.correctOptionIds.includes(option.id)
+            const wrong = attempt && picked && !right
+            return <button key={option.id} type="button" className={`answer ${right ? 'answer-right' : ''} ${wrong ? 'answer-wrong' : ''}`}
+              aria-disabled={Boolean(attempt) || pending || expired} aria-pressed={multiple ? picked : undefined}
+              onClick={() => {
+                if (attempt || pending || expired) return
+                if (!multiple) { void answer([option.id]); return }
+                if (!local) play('select')
+                setSelected(previous => picked ? previous.filter(id => id !== option.id) : [...previous, option.id])
+              }}><span aria-hidden="true" className="answer-key">{String.fromCharCode(65 + index)}</span><span>{option.text}</span>
+              {right ? <span className="answer-state" role="img" aria-label="Correct option"><Check size={16} aria-hidden="true" /></span> : wrong ? <span className="answer-state" role="img" aria-label="Incorrect option"><X size={16} aria-hidden="true" /></span> : picked ? <span className="answer-state" aria-hidden="true"><Check size={16} /></span> : null}
+            </button>
+          })}
+        </div>
+        <div className="feedback-slot" aria-live="polite" aria-atomic="true">
+          {attempt && <section className={`feedback ${attempt.correct ? 'correct' : 'incorrect'}`}>
+            <h2>{attempt.correct ? <Check size={19} aria-hidden="true" /> : <CircleX size={19} aria-hidden="true" />}{attempt.correct ? 'Correct!' : 'Not quite'}</h2>
+            <p>{question.explanation.split('`').map((text, i) => i % 2 ? <code key={i}>{text}</code> : text)}</p>
+          </section>}
+          {hint && !attempt && <p className="hint-box">{question.hint}</p>}
+        </div>
+        {error && <p className="error-text" role="alert">{error}</p>}
+        {!local && !published && evidenceEnabled && <button className="button quiet" type="button" onClick={() => setReport(true)}>Report question</button>}
+        <div className="quiz-actions">
+          <div className="toolbar">
+            {question.hint && !attempt && <button className="button quiet" aria-expanded={hint} onClick={() => {
+              if (!local) play('click')
+              if (!local && !published && !hintUsed.current) {
+                hintUsed.current = true
+                void recordHintOpened(session.id, question.id).catch(() => {})
+              }
+              setHint(!hint)
+            }}><Lightbulb size={17} aria-hidden="true" /> Hint</button>}
+            {!local && !published && <button className="button quiet" aria-pressed={saved} onClick={() => void bookmark()}><Bookmark size={17} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved' : 'Save'}</button>}
+          </div>
+          <button className="button primary" disabled={pending || (!attempt && (expired || !multiple || !selected.length))}
+            onClick={() => void (attempt ? continueQuiz() : answer(selected))}>
+            {!attempt && multiple ? 'Check answer' : last ? 'See results' : 'Continue'} <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+        {!local && !published && <Suspense fallback={null}><AssistancePanel question={question} attempt={attempt}
+          seen={recent ?? []} onHint={() => {
+            if (hintUsed.current) return
+            hintUsed.current = true
+            void recordHintOpened(session.id, question.id).catch(() => {})
+          }} /></Suspense>}
+      </section>
+    </main>
+    {exit && <Modal title="Leave this quiz?" close={() => setExit(false)}><p>Your saved answers are here when you return.</p><div className="dialog-actions"><button className="button secondary" onClick={() => setExit(false)}>Keep practicing</button>{local
+      ? <button className="button primary" onClick={local.leave}>Save and exit</button>
+      : <Link className="button primary" to={published ? '/library' : '/'} onClick={() => play('click')}>Save and exit</Link>}</div></Modal>}
+    {report && <Suspense fallback={<p role="status">Opening report…</p>}><QuestionReport id={question.id} version={question.version} close={() => setReport(false)} /></Suspense>}
+  </div>
+}

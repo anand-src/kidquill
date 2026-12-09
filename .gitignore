@@ -1,0 +1,50 @@
+node_modules/
+*.tsbuildinfo
+test-results/
+playwright-report/
+coverage/
+dist/
+
+# Local environment files. Only the documented example is tracked.
+.env
+.env.*
+!.env.example
+
+# Supabase CLI local state and secrets.
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+
+# Vercel local project metadata.
+.vercel/
+
+# Evidence stays outside version control by default. Keep the reviewed
+# screenshots, reports and Phase 7 / 7.1 captures that the documentation links to.
+artifacts/*
+!artifacts/screenshots/
+!artifacts/test-reports/
+!artifacts/phase7/
+artifacts/phase7/*
+!artifacts/phase7/studio/
+!artifacts/phase7/performance/
+!artifacts/phase7/browser.json
+!artifacts/phase7/studio-browser.json
+!artifacts/phase7.1/
+artifacts/phase7.1/*
+!artifacts/phase7.1/performance/
+!artifacts/phase7.1/startup/
+
+# Never commit private database backups, encryption material or the
+# pre-Phase 7 checkpoint archive.
+artifacts/phase7/checkpoint/
+artifacts/phase7/backup/
+*.zip
+*.dump
+*.backup
+*.sql.gz
+*.age
+*.gpg
+
+# Browser traces and recordings can contain learner data.
+*.trace
+*.har

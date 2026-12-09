@@ -1,0 +1,149 @@
+{
+  "url": "http://127.0.0.1:4174/",
+  "browser": "158.0.8127.108",
+  "viewport": "390×844",
+  "cpuThrottle": "4× CDP",
+  "network": "local preview, no network throttling; cold isolated contexts; service workers blocked",
+  "timingsUnit": "milliseconds except unitless CLS",
+  "runs": [
+    {
+      "lcp": 1040,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 15.099999994039536,
+      "feedbackPaintProxy": 61.70000001788139
+    },
+    {
+      "lcp": 932,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 12.199999988079071,
+      "feedbackPaintProxy": 31.899999976158142
+    },
+    {
+      "lcp": 832,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 28.5,
+      "feedbackPaintProxy": 60.599999994039536
+    },
+    {
+      "lcp": 828,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 12.700000017881393,
+      "feedbackPaintProxy": 35
+    },
+    {
+      "lcp": 688,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 8,
+      "feedbackPaintProxy": 30.30000001192093
+    },
+    {
+      "lcp": 568,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 16.5,
+      "feedbackPaintProxy": 46.400000005960464
+    },
+    {
+      "lcp": 588,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 8.099999994039536,
+      "feedbackPaintProxy": 26.099999994039536
+    },
+    {
+      "lcp": 536,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 8.700000017881393,
+      "feedbackPaintProxy": 28.900000005960464
+    },
+    {
+      "lcp": 540,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 10,
+      "feedbackPaintProxy": 31.299999982118607
+    },
+    {
+      "lcp": 520,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 13.099999994039536,
+      "feedbackPaintProxy": 45.599999994039536
+    },
+    {
+      "lcp": 536,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 10.800000011920929,
+      "feedbackPaintProxy": 29.599999994039536
+    },
+    {
+      "lcp": 508,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 9.199999988079071,
+      "feedbackPaintProxy": 27.69999998807907
+    },
+    {
+      "lcp": 596,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 11.199999988079071,
+      "feedbackPaintProxy": 31.299999982118607
+    },
+    {
+      "lcp": 476,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 8.299999982118607,
+      "feedbackPaintProxy": 22.299999982118607
+    },
+    {
+      "lcp": 480,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 8,
+      "feedbackPaintProxy": 25.099999994039536
+    },
+    {
+      "lcp": 532,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 10.900000005960464,
+      "feedbackPaintProxy": 30.69999998807907
+    },
+    {
+      "lcp": 628,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 13.199999988079071,
+      "feedbackPaintProxy": 31.5
+    },
+    {
+      "lcp": 532,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 11.400000005960464,
+      "feedbackPaintProxy": 40.599999994039536
+    },
+    {
+      "lcp": 632,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 9.300000011920929,
+      "feedbackPaintProxy": 28.80000001192093
+    },
+    {
+      "lcp": 524,
+      "cls": 0.037914691943127965,
+      "feedbackCommit": 21.599999994039536,
+      "feedbackPaintProxy": 47.5
+    }
+  ],
+  "initialBuildSizes": [
+    {
+      "asset": "assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+      "rawBytes": 48256,
+      "gzipBytes": 48254
+    },
+    {
+      "asset": "assets/index-D3X35ZXS.js",
+      "rawBytes": 404354,
+      "gzipBytes": 131014
+    },
+    {
+      "asset": "assets/index-CttvLjsd.css",
+      "rawBytes": 29658,
+      "gzipBytes": 7501
+    }
+  ],
+  "trace": false,
+  "practice": "published fundamentals"
+}

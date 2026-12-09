@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext", "moduleResolution": "Bundler", "jsx": "react-jsx",
+    "strict": true, "noEmit": true, "skipLibCheck": true, "isolatedModules": true,
+    "types": ["vite/client", "node"], "verbatimModuleSyntax": true
+  },
+  "include": ["src", "tests", "*.config.ts", "scripts/verify-phase5-grading.ts", "scripts/generate-cloud-types.ts", "scripts/check-migrations.ts"]
+}

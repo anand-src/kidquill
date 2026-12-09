@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "delivery": "dynamic",
+  "documents": [
+    {
+      "id": "program-structure",
+      "data": {
+        "topic": "fundamentals",
+        "output": "Observatory open",
+        "syntax": "#include <stdio.h>\n\nint main(void) {\n    /* statements */\n    return 0;\n}",
+        "example": "#include <stdio.h>\n\nint main(void) {\n    puts(\"Observatory open\");\n    return 0;\n}",
+        "language": "c",
+        "mistakes": [
+          "Omitting the semicolon after a call or return statement.",
+          "Assuming execution starts in the first function written in the file."
+        ],
+        "takeaway": "Start with a valid main, include declarations you use, and return zero to indicate success.",
+        "definition": "A C program is source text that a compiler translates and a linker helps turn into an executable.",
+        "objectives": [
+          {
+            "id": "entry",
+            "text": "Locate the entry point and identify its return value."
+          },
+          {
+            "id": "statements",
+            "text": "Distinguish a header, a function body, and a statement."
+          }
+        ],
+        "references": [
+          {
+            "url": "https://www.w3schools.com/c/c_intro.php",
+            "label": "C introduction"
+          },
+          {
+            "url": "https://www.w3schools.com/c/c_syntax.php",
+            "label": "C syntax"
+          }
+        ],
+        "description": "Fixture revision: write your first program.",
+        "explanation": "In a hosted program, the runtime calls main. Braces group its body; statements inside run in order unless control flow changes that order. Include a header to make declarations such as puts available to the compiler.",
+        "relatedSets": [
+          "set-c-fundamentals-sum",
+          "set-c-fundamentals-practice-extension",
+          "set-c-fundamentals-practice-identifier",
+          "set-c-fundamentals-practice-header-role"
+        ]
+      },
+      "kind": "lesson",
+      "title": "Introduction and syntax",
+      "provenance": {
+        "source": "manual"
+      }
+    }
+  ]
+}
