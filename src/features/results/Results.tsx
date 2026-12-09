@@ -27,6 +27,7 @@ export default function Results({ sessions }: { sessions: Session[] }) {
   if (session.status !== 'complete') return <Navigate to={`/quiz/${session.id}`} replace />
   const correct = session.attempts.filter(a => a.correct).length
   const wrong = session.attempts.filter(a => !a.correct)
+  const accuracy = session.attempts.length ? Math.round(correct / session.attempts.length * 100) : 0
   const elapsed = Math.floor((session.updatedAt - session.startedAt) / 1000)
   const next = topic && language?.topics.find(t => t.level === topic.level + 1)
   async function review() {
@@ -41,7 +42,7 @@ export default function Results({ sessions }: { sessions: Session[] }) {
     finally { setPending(false) }
   }
   return <main className="quiz-main results page-enter">
-    <div ref={emblem} className="result-emblem"><Trophy size={32} /></div>
+    <div ref={emblem} className="result-emblem" style={{ '--score': accuracy } as CSSProperties}><Trophy size={32} /></div>
     <span className="eyebrow accent-text">{session.quiz ? 'QUIZ COMPLETE' : session.mode === 'revision' ? 'REVISION COMPLETE' : session.kind !== 'lesson' ? 'REVIEW COMPLETE' : 'LESSON COMPLETE'}</span>
     <h1>{correct === session.attempts.length ? 'Perfect practice.' : 'Great work!'}</h1>
     <p>{session.quiz ? `${session.quiz.title} · v${session.quiz.version}` : `${topic?.title ?? (session.mode && practiceLabels[session.mode])} · ${language?.name}`}</p>
@@ -50,7 +51,7 @@ export default function Results({ sessions }: { sessions: Session[] }) {
       <div className="stat"><span className="stat-icon red"><X size={20} /></span><div><strong><span className="accessible-text">{wrong.length}</span><span className="result-count" aria-hidden="true" style={{ '--total-count': wrong.length } as CSSProperties} /></strong><small>Incorrect</small></div></div>
       <div className="stat"><span className="stat-icon violet"><Clock3 size={20} /></span><div><strong>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</strong><small>Elapsed</small></div></div>
     </div>
-    <p>+{correct * 10} XP earned · {Math.round(correct / session.attempts.length * 100)}% accuracy</p>
+    <p>+{correct * 10} XP earned · {accuracy}% accuracy</p>
     <div className="result-actions">
       {session.quiz ? <Link className="button primary" to="/library">Back to published library <ArrowRight size={18} /></Link> :
         session.mode ? <Link className="button primary" to={`/adaptive?mode=${session.mode}`}>Back to personalized practice <ArrowRight size={18} /></Link> :

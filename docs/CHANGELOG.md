@@ -1,5 +1,15 @@
 # Changelog
 
+## Kidquill v1.1.0 — Premium UI/UX redesign
+
+- Adopted the **Quiet Focus** direction after comparing it with a playful learning path and an editorial reading layout: low-noise chrome, one indigo accent reserved for action and status, hairline borders and a monochrome surface ladder informed by Linear and Vercel Geist, with Brilliant's single-submission quiz flow and Duolingo's bite-sized path structure kept in a restrained form.
+- Rebuilt the token layer (`tokens.css`): a three-step surface ladder, soft elevation scale, focus ring, overlay, skeleton colours and progress gradient for light and dark themes. No component introduces an ad-hoc colour.
+- Upgraded the shared UI layer (`global.css`): tighter display tracking, 48 px navigation targets, active-route indicator, sticky translucent top bar, layered card elevation, refined answer/feedback states, scrollbars, selection colour, dialog backdrop blur, skeleton loaders, `prefers-contrast`, `forced-colors` support and a single reduced-motion switch that honours both the OS setting and the in-app preference.
+- Added keyboard fast paths to the quiz (number keys answer, Enter checks or continues) with a visible shortcut hint, and an accuracy ring on the results emblem.
+- Admin Studio: Linear-shaped sidebar with active indicator, denser tables, consistent form controls and focus rings, plus a guided five-step quiz builder (information, questions, rules, preview, review) that keeps the existing validation and publication lifecycle. The question bank is searchable, supports multi-select addition, inline question editing and keyboard-accessible reordering; raw JSON moved under Advanced settings.
+- Replaced text-only route loading with shape-stable skeleton states.
+- Verified `npm run typecheck`, `npm run lint`, **71 Vitest** and **35 student Playwright** scenarios (320, 360, 390, 430, 768, 1024, 1366, 1440 and 1920 px in both themes), a production build and the repository secret scan (**0** findings). Lighthouse in isolated headless Chromium: **mobile 99/100/100/100**, LCP **2.265 s**, CLS **0.039**, TBT **46 ms**; **desktop 100/100/100/100**, LCP **0.54 s**, CLS **0.024**. Lighthouse TBT is an INP proxy, not field INP. Studio browser suites (`e2e:studio`) were not run because they require the hosted fixture.
+
 ## Phase 7.1 — Production backend readiness and release preparation
 
 - Removed the student-facing “Beyond these lessons … Not yet available” coming-soon block and corrected Learn copy from “All languages” to “All courses”, keeping the v1.0 interface C-only while preserving the extensible course model.

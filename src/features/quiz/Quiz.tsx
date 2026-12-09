@@ -75,6 +75,27 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
   const bookmarking = useRef(false)
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => { title.current?.focus() }, [])
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (event.key === 'Enter') {
+        if (target.closest('button, a, summary')) return
+        if (attempt) { event.preventDefault(); void continueQuiz() }
+        else if (multiple && selected.length) { event.preventDefault(); void answer(selected) }
+        return
+      }
+      if (attempt || multiple || pending || expired) return
+      const index = Number(event.key) - 1
+      if (Number.isInteger(index) && index >= 0 && options[index]) {
+        event.preventDefault()
+        void answer([options[index].id])
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
   const attempt = session.attempts[session.index] ?? preview
   const options = shuffleOptions(question, session.id)
   const multiple = question.type === 'multiple'
@@ -149,7 +170,9 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
         {timeLeft !== undefined && <p>{expired ? 'Time is up. Your answers are saved.' :
           `Time remaining: ${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, '0')}`}</p>}
         <h1 className="question-title" id="question-title" ref={title} tabIndex={-1}>{question.question}</h1>
-        <p className="question-instruction">{multiple ? 'Select all answers that apply, then check your answer.' : 'Choose one answer.'}</p>
+        <p className="question-instruction">{multiple ? 'Select all answers that apply, then check your answer.' : 'Choose one answer.'}
+          {!attempt && <span className="quiz-shortcuts" aria-hidden="true">{multiple ? 'Enter to check' : 'Press 1–4 to answer'}</span>}
+        </p>
         {question.code && <CodeBlock code={question.code} language={question.language} />}
         <div className="option-list" role="group" aria-label="Answer choices">
           {options.map((option, index) => {

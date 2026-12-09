@@ -71,6 +71,8 @@ function QuizBuilder({ value, language, topic, format, catalog, change }: {
   const all = catalog.filter(item => item.kind === 'question' && item.data.question.language === language &&
     (format !== 'topic' || item.data.question.topic === topic))
   const [inlineDraft, setInlineDraft] = useState({ question: '', correct: '', distractor: '', explanation: '', code: '' })
+  const [query, setQuery] = useState('')
+  const [chosen, setChosen] = useState<Set<string>>(new Set())
   let current: Question[]
   try {
     const parsed: unknown = JSON.parse(value)
@@ -78,11 +80,26 @@ function QuizBuilder({ value, language, topic, format, catalog, change }: {
     current = parsed.map(item => questionSchema.parse(item))
   } catch { return <p role="alert">Question snapshots must be a valid JSON array.</p> }
   const available = all.filter(item => !current.some(question => question.id === item.id))
+  const needle = query.trim().toLowerCase()
+  const filtered = available.filter(item => !needle ||
+    `${item.title} ${item.kind === 'question' ? item.data.question.tags.join(' ') : ''}`.toLowerCase().includes(needle))
+  function write(next: Question[]) { change(JSON.stringify(next, null, 2)) }
   function move(index: number, by: number) {
     const next = [...current]
     const [question] = next.splice(index, 1)
     next.splice(index + by, 0, question)
-    change(JSON.stringify(next, null, 2))
+    write(next)
+  }
+  function add(ids: string[]) {
+    const picks = ids.map(id => all.find(item => item.id === id))
+      .filter((item): item is Extract<(typeof all)[number], { kind: 'question' }> => item?.kind === 'question')
+      .map(item => item.data.question)
+    if (!picks.length) return
+    write([...current, ...picks])
+    setChosen(new Set())
+  }
+  function patch(index: number, fields: Partial<Question>) {
+    write(current.map((question, position) => position === index ? { ...question, ...fields } : question))
   }
   function inline() {
     const { question: prompt, correct, distractor, explanation, code } = inlineDraft
@@ -92,28 +109,65 @@ function QuizBuilder({ value, language, topic, format, catalog, change }: {
       options: [{ id: 'a', text: correct.trim() }, { id: 'b', text: distractor.trim() }], correctOptionIds: ['a'],
       explanation: explanation.trim(), tags: [], version: 1,
     }
-    change(JSON.stringify([...current, question], null, 2))
+    write([...current, question])
     setInlineDraft({ question: '', correct: '', distractor: '', explanation: '', code: '' })
   }
-  return <div className="studio-set-order">
-    <h3>Ordered quiz questions</h3>
-    {current.length === 0 && <p>Add existing questions from this topic or create an inline snapshot below.</p>}
-    <ol className="reading-list">{current.map((question, index) => <li key={`${question.id}/${index}`}>
-      <strong>{question.question || question.id}</strong> <small>v{question.version} · {question.difficulty}</small>
+  return <div className="studio-set-order studio-builder">
+    <div className="studio-builder-head">
+      <h3>Questions</h3>
+      <span className="studio-badge" aria-label={`${current.length} of 50 questions`}>{current.length} / 50</span>
+    </div>
+    {current.length === 0
+      ? <div className="studio-builder-empty"><p>No questions yet. Add existing questions from the bank or write one inline.</p></div>
+      : <ol className="studio-question-list" aria-label="Ordered quiz questions">
+        {current.map((question, index) => <li key={`${question.id}/${index}`} className="studio-question-item">
+          <div className="studio-question-head">
+            <span className="studio-order" aria-hidden="true">{index + 1}</span>
+            <strong>{question.question || question.id}</strong>
+            <small>v{question.version} · {question.difficulty}</small>
+          </div>
+          <div className="studio-actions">
+            <button className="button secondary" disabled={index === 0} type="button" aria-label={`Move question ${index + 1} up`} onClick={() => move(index, -1)}>Move up</button>
+            <button className="button secondary" disabled={index === current.length - 1} type="button" aria-label={`Move question ${index + 1} down`} onClick={() => move(index, 1)}>Move down</button>
+            <button className="button quiet" type="button" aria-label={`Remove question ${index + 1}`} onClick={() => write(current.filter((_, position) => position !== index))}>Remove</button>
+          </div>
+          <details className="studio-inline-edit">
+            <summary>Edit question {index + 1}</summary>
+            <div className="studio-fields">
+              <label>Question text<textarea rows={2} value={question.question} onChange={event => patch(index, { question: event.target.value })} /></label>
+              <label>Explanation<textarea rows={2} value={question.explanation} onChange={event => patch(index, { explanation: event.target.value })} /></label>
+              <label>Hint<textarea rows={2} value={question.hint ?? ''} onChange={event => patch(index, { hint: event.target.value || undefined })} /></label>
+              <label>Difficulty<select value={question.difficulty} onChange={event => patch(index, { difficulty: event.target.value as Question['difficulty'] })}>
+                {['beginner', 'intermediate', 'advanced'].map(level => <option key={level} value={level}>{level}</option>)}
+              </select></label>
+            </div>
+          </details>
+        </li>)}
+      </ol>}
+    <div className="studio-bank" aria-label="Question bank picker">
+      <label className="studio-bank-search">Search question bank
+        <input type="search" value={query} placeholder="Filter by title or tag" onChange={event => setQuery(event.target.value)} />
+      </label>
+      {filtered.length > 0 && <ul className="studio-bank-list" aria-label="Matching questions">
+        {filtered.slice(0, 30).map(item => <li key={item.id}>
+          <label><input type="checkbox" checked={chosen.has(item.id)} onChange={event => {
+            const next = new Set(chosen)
+            if (event.target.checked) next.add(item.id); else next.delete(item.id)
+            setChosen(next)
+          }} /> <span>{item.title}</span></label>
+        </li>)}
+      </ul>}
       <div className="studio-actions">
-        <button className="button secondary" disabled={index === 0} type="button" onClick={() => move(index, -1)}>Move question {index + 1} up</button>
-        <button className="button secondary" disabled={index === current.length - 1} type="button" onClick={() => move(index, 1)}>Move question {index + 1} down</button>
-        <button className="button quiet" type="button" onClick={() => change(JSON.stringify(current.filter((_, position) => position !== index), null, 2))}>Remove question {index + 1}</button>
+        <button className="button secondary" type="button" disabled={!chosen.size || current.length + chosen.size > 50}
+          onClick={() => add([...chosen])}>Add {chosen.size || ''} selected</button>
+        {chosen.size > 0 && <button className="button quiet" type="button" onClick={() => setChosen(new Set())}>Clear selection</button>}
       </div>
-    </li>)}</ol>
-    <label>Add from question bank<select value="" disabled={!available.length} onChange={event => {
-      const item = available.find(entry => entry.id === event.target.value)
-      if (item?.kind === 'question') change(JSON.stringify([...current, item.data.question], null, 2))
-    }}>
-      <option value="">Choose a verified question</option>
-      {available.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-    </select></label>
-    <details>
+      <label>Add from question bank<select value="" disabled={!available.length} onChange={event => add([event.target.value])}>
+        <option value="">Choose a verified question</option>
+        {available.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+      </select></label>
+    </div>
+    <details className="studio-inline-edit">
       <summary className="button quiet">Write an inline question</summary>
       <div className="studio-fields">
         {Object.entries({ question: 'Question text', correct: 'Correct option', distractor: 'Distractor',
@@ -215,37 +269,98 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
     setPreview(action === 'preview')
     if (action === 'save' && checked.document) save(checked.document)
   }
+  const fieldLabel = (field: string) => <>
+    {headings[field] ?? `${field[0].toUpperCase()}${field.slice(1)}`}{jsonFields.has(field) && ' (JSON)'}
+  </>
+  const renderControl = (field: string) => field === 'quizId'
+    ? <select value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })}>
+      <option value="">Choose a published quiz</option>
+      {published.filter(item => item.kind === 'quiz').map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+    </select>
+    : enums[field]
+      ? <select value={values[field] || 'topic'} onChange={event => setValues({ ...values, [field]: event.target.value })}>
+        {enums[field].map(value => <option key={value} value={value}>{value}</option>)}
+      </select>
+      : jsonFields.has(field) || ['description','definition','explanation','example','syntax','output','code','notes','markdown'].includes(field)
+        ? <textarea rows={jsonFields.has(field) ? 4 : 2} value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })} />
+        : <input type={field === 'date' ? 'date' : field === 'timeLimitMinutes' ? 'number' : 'text'}
+          value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })} />
+  const renderField = (field: string) => <label key={field}>{fieldLabel(field)}{renderControl(field)}</label>
+  const advanced = <details className="studio-advanced">
+    <summary>Advanced settings</summary>
+    {kind === 'quiz' && <label>Question snapshots (JSON){renderControl('questions')}</label>}
+    <label>Content provenance (JSON)<textarea rows={3} value={provenance} onChange={event => setProvenance(event.target.value)} /></label>
+  </details>
+  const steps = [
+    { title: 'Quiz information', hint: 'Name the quiz and place it in the curriculum.' },
+    { title: 'Questions', hint: 'Add verified questions, write new ones, or reorder the set.' },
+    { title: 'Rules', hint: 'Choose the quiz format and an optional time limit.' },
+    { title: 'Preview', hint: 'Check the student experience before you save.' },
+    { title: 'Review and publish', hint: 'Validate the content, then save the draft.' },
+  ]
   return <div className="studio-editor">
-    <div className="studio-fields">
-      <label>Stable ID<input value={id} disabled={lockedId} onChange={event => setId(event.target.value)} /></label>
-      <label>Title<input value={title} onChange={event => setTitle(event.target.value)} /></label>
-      {fields[kind].map(field => <label key={field}>
-        {headings[field] ?? `${field[0].toUpperCase()}${field.slice(1)}`}{jsonFields.has(field) && ' (JSON)'}
-        {field === 'quizId' ? <select value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })}>
-          <option value="">Choose a published quiz</option>
-          {published.filter(item => item.kind === 'quiz').map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-        </select> : enums[field] ? <select value={values[field] || 'topic'} onChange={event => setValues({ ...values, [field]: event.target.value })}>
-          {enums[field].map(value => <option key={value} value={value}>{value}</option>)}
-        </select> : jsonFields.has(field) || ['description','definition','explanation','example','syntax','output','code','notes','markdown'].includes(field)
-          ? <textarea rows={jsonFields.has(field) ? 4 : 2} value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })} />
-          : <input type={field === 'date' ? 'date' : field === 'timeLimitMinutes' ? 'number' : 'text'}
-            value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })} />}
-      </label>)}
-      <label>Content provenance (JSON)<textarea rows={3} value={provenance} onChange={event => setProvenance(event.target.value)} /></label>
-    </div>
-    {kind === 'set' && <OrderedQuestions value={values.questionIds} language={values.language} topic={values.topic}
-      catalog={catalog} change={questionIds => setValues({ ...values, questionIds })} />}
-    {kind === 'quiz' && <QuizBuilder value={values.questions} language={values.language} topic={values.topic}
-      format={values.format || 'topic'} catalog={published} change={questions => setValues({ ...values, questions })} />}
-    <div className="studio-actions">
-      <button className="button primary" type="button" disabled={busy} onClick={() => check('save')}>Save draft</button>
-      <button className="button secondary" type="button" onClick={() => check('check')}>Check content</button>
-      <button className="button secondary" type="button" onClick={() => check('preview')}>Preview content</button>
-    </div>
-    {validation && <div role="status">
-      {!validation.errors.length && <p>Structure is valid. Educational correctness requires review.</p>}
-      <ul className="reading-list">{[...validation.errors, ...validation.warnings].map((message, i) => <li key={i}>{message}</li>)}</ul>
-    </div>}
-    {preview && validation?.document && !validation.errors.length && <StudioPreview doc={validation.document} catalog={catalog} />}
+    {kind === 'quiz' && <>
+      <nav className="studio-steps" aria-label="Quiz builder steps">
+        <ol>{steps.map((step, index) => <li key={step.title}>
+          <a href={`#quiz-step-${index + 1}`}><span aria-hidden="true">{index + 1}</span>{step.title}</a>
+        </li>)}</ol>
+      </nav>
+      <section className="studio-step" id="quiz-step-1" aria-labelledby="quiz-step-1-title">
+        <header><span className="studio-step-number" aria-hidden="true">1</span><div><h2 id="quiz-step-1-title">Quiz information</h2><p>{steps[0].hint}</p></div></header>
+        <div className="studio-fields">
+          <label>Stable ID<input value={id} disabled={lockedId} onChange={event => setId(event.target.value)} /></label>
+          <label>Title<input value={title} onChange={event => setTitle(event.target.value)} /></label>
+          {['language','topic','lessonId','description','difficulty'].map(renderField)}
+        </div>
+      </section>
+      <section className="studio-step" id="quiz-step-2" aria-labelledby="quiz-step-2-title">
+        <header><span className="studio-step-number" aria-hidden="true">2</span><div><h2 id="quiz-step-2-title">Questions</h2><p>{steps[1].hint}</p></div></header>
+        <QuizBuilder value={values.questions} language={values.language} topic={values.topic}
+          format={values.format || 'topic'} catalog={published} change={questions => setValues({ ...values, questions })} />
+      </section>
+      <section className="studio-step" id="quiz-step-3" aria-labelledby="quiz-step-3-title">
+        <header><span className="studio-step-number" aria-hidden="true">3</span><div><h2 id="quiz-step-3-title">Rules</h2><p>{steps[2].hint}</p></div></header>
+        <div className="studio-fields">{[ 'format','timeLimitMinutes' ].map(renderField)}</div>
+      </section>
+      <section className="studio-step" id="quiz-step-4" aria-labelledby="quiz-step-4-title">
+        <header><span className="studio-step-number" aria-hidden="true">4</span><div><h2 id="quiz-step-4-title">Preview</h2><p>{steps[3].hint}</p></div></header>
+        <div className="studio-actions">
+          <button className="button secondary" type="button" onClick={() => check('preview')}>Preview content</button>
+        </div>
+        {preview && validation?.document && !validation.errors.length && <StudioPreview doc={validation.document} catalog={catalog} />}
+      </section>
+      <section className="studio-step" id="quiz-step-5" aria-labelledby="quiz-step-5-title">
+        <header><span className="studio-step-number" aria-hidden="true">5</span><div><h2 id="quiz-step-5-title">Review and publish</h2><p>{steps[4].hint}</p></div></header>
+        {validation && <div role="status" className="studio-validation">
+          {!validation.errors.length ? <p>Structure is valid. Educational correctness requires review.</p> : <p>Fix these before saving:</p>}
+          <ul className="reading-list">{[...validation.errors, ...validation.warnings].map((message, i) => <li key={i}>{message}</li>)}</ul>
+        </div>}
+        <div className="studio-actions">
+          <button className="button secondary" type="button" onClick={() => check('check')}>Check content</button>
+          <button className="button primary" type="button" disabled={busy} onClick={() => check('save')}>Save draft</button>
+        </div>
+        {advanced}
+      </section>
+    </>}
+    {kind !== 'quiz' && <>
+      <div className="studio-fields">
+        <label>Stable ID<input value={id} disabled={lockedId} onChange={event => setId(event.target.value)} /></label>
+        <label>Title<input value={title} onChange={event => setTitle(event.target.value)} /></label>
+        {fields[kind].map(renderField)}
+      </div>
+      {kind === 'set' && <OrderedQuestions value={values.questionIds} language={values.language} topic={values.topic}
+        catalog={catalog} change={questionIds => setValues({ ...values, questionIds })} />}
+      <div className="studio-actions">
+        <button className="button primary" type="button" disabled={busy} onClick={() => check('save')}>Save draft</button>
+        <button className="button secondary" type="button" onClick={() => check('check')}>Check content</button>
+        <button className="button secondary" type="button" onClick={() => check('preview')}>Preview content</button>
+      </div>
+      {validation && <div role="status">
+        {!validation.errors.length && <p>Structure is valid. Educational correctness requires review.</p>}
+        <ul className="reading-list">{[...validation.errors, ...validation.warnings].map((message, i) => <li key={i}>{message}</li>)}</ul>
+      </div>}
+      {preview && validation?.document && !validation.errors.length && <StudioPreview doc={validation.document} catalog={catalog} />}
+      {advanced}
+    </>}
   </div>
 }

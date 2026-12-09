@@ -1,0 +1,56 @@
+{
+  "project": "kidquill",
+  "purpose": "Durable design decisions for UI work. Read before changing interface patterns.",
+  "references": [
+    {
+      "name": "Linear",
+      "url": "https://linear.app/now/behind-the-latest-design-refresh",
+      "take": "Quiet chrome, one accent, low-contrast hairline borders, dense but calm navigation."
+    },
+    {
+      "name": "Vercel Geist",
+      "url": "https://vercel.com/geist/introduction",
+      "take": "Monochrome surface ladder, reserved status colour, tight negative tracking on display type, 4px spacing base."
+    },
+    {
+      "name": "Brilliant",
+      "url": "https://brilliant.org/",
+      "take": "One problem per screen, a single predictable submission pattern, encouraging feedback in a bottom banner, retry without punishment."
+    },
+    {
+      "name": "Duolingo",
+      "url": "https://blog.duolingo.com/new-duolingo-home-screen-design",
+      "take": "A visible learning path, bite-sized lessons, immediate feedback and a reachable primary action. Playfulness stays in celebration moments, not chrome."
+    }
+  ],
+  "directions": [
+    {
+      "name": "Quiet Focus",
+      "idea": "Linear/Vercel restraint: near-monochrome surfaces, one indigo accent for action and status, hairline borders, dense type hierarchy.",
+      "differs": ["lowest visual noise", "accent only for meaning", "flat surfaces with soft elevation"],
+      "risks": ["can feel cold for younger learners", "needs strong empty states"],
+      "bestFor": "A single system that serves both the student app and Admin Studio."
+    },
+    {
+      "name": "Playful Path",
+      "idea": "Duolingo/Brilliant energy: rounded path nodes, brighter accents, celebratory micro-moments, larger illustrations.",
+      "differs": ["high colour and shape variety", "gamified path emphasis", "more motion"],
+      "risks": ["distracting in long quiz sessions", "does not fit an admin dashboard", "harder to keep accessible"],
+      "bestFor": "A younger, purely student-facing product."
+    },
+    {
+      "name": "Editorial Study",
+      "idea": "Notion/Stripe calm: generous whitespace, reading-first typography, minimal chrome, content as the interface.",
+      "differs": ["highest whitespace", "reading-first hierarchy", "fewer controls per screen"],
+      "risks": ["low information density for admin work", "weak sense of progress"],
+      "bestFor": "Lesson reading, not dashboards or quiz energy."
+    }
+  ],
+  "decisions": [
+    {
+      "date": "2026-12-10",
+      "decision": "Adopt Quiet Focus as the base system, borrowing Brilliant's single-submission quiz flow and Duolingo's celebration moments in a restrained form.",
+      "why": "It is the only direction that stays coherent across the student app and the professional Admin Studio, keeps accessibility and performance simple, and leaves room for learning-focused feedback."
+    }
+  ]
+}

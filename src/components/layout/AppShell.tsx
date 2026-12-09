@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from 'react'
 import { BookOpen, ChartNoAxesColumnIncreasing, House, Settings2, Bookmark, Monitor, Moon, Sun, UserRound } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Brand, SoundButton } from '../ui'
+import { Brand, PageSkeleton, SoundButton } from '../ui'
 import { useSettings } from '../../stores/settings'
 import { play } from '../../services/audio'
 
@@ -44,7 +44,7 @@ export function AppShell() {
           <Link className="icon-button" to="/account" aria-label="Account"><UserRound size={19} aria-hidden="true" /></Link>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="content"><Suspense fallback={<p role="status">Loading page…</p>}><Outlet /></Suspense></main>
+      <main id="main" tabIndex={-1} className="content"><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></main>
     </div>
   </div>
 }

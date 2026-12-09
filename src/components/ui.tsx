@@ -10,6 +10,14 @@ export function Brand() {
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   return <div className="progress-track" role="progressbar" aria-label={label} aria-valuenow={value}><span style={{ transform: `scaleX(${value / 100})` }} /></div>
 }
+export function PageSkeleton({ label = 'Loading page' }: { label?: string }) {
+  return <div className="skeleton-stack" role="status" aria-label={label}>
+    <div className="skeleton skeleton-line short" />
+    <div className="skeleton skeleton-card" />
+    <div className="skeleton skeleton-card" />
+    <span className="accessible-text">{label}…</span>
+  </div>
+}
 export function SoundButton() {
   const sound = useSettings(s => s.preferences.sound)
   const update = useSettings(s => s.update)

@@ -167,7 +167,10 @@ test('shows Kidquill branding and keeps guest practice available without a cloud
   const manifest = await (await page.request.get('/manifest.webmanifest')).json()
   expect(manifest.name).toBe('Kidquill')
   await page.getByRole('link', { name: 'Account', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Guest mode' })).toBeVisible()
-  await page.getByRole('link', { name: 'Continue learning' }).click()
+  // Guest mode appears only when this build has no cloud project. With one
+  // configured, the same page offers email sign-in. Both must still let a
+  // learner continue without an account.
+  await expect(page.getByRole('heading', { name: /^(Guest mode|Continue with email)$/ })).toBeVisible()
+  await page.getByRole('link', { name: /Continue (learning|as guest)/ }).click()
   await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible()
 })

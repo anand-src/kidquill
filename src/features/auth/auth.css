@@ -16,7 +16,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
 }
 .auth-card h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
 .auth-card p { margin: 0; color: var(--subtle); }
@@ -29,13 +29,15 @@
   padding: 8px 44px 8px 12px;
   border: 1px solid var(--border);
   border-radius: var(--small-radius);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
+  transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
 }
 .auth-input input:focus-visible,
 .auth-card :is(button, a):focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .auth-reveal {
   position: absolute;
@@ -65,7 +67,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
 }
 .verify-card h2 { margin: 0; font-size: 20px; }
 .verify-card p { margin: 0; color: var(--subtle); }
@@ -80,8 +82,9 @@
   font: 650 22px var(--mono);
   border: 1px solid var(--border);
   border-radius: var(--small-radius);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
+  transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
 }
-.otp-input input:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); outline-offset: 2px; }
+.otp-input input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus-ring); }
 @media (max-width: 380px) { .otp-input { gap: 5px; } }

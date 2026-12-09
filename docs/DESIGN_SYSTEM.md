@@ -6,16 +6,22 @@ Kidquill pairs a quill mark and a restrained indigo accent with a slate workspac
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Page | `#F8FAFC` | `#0B0D12` |
-| Surface | `#FFFFFF` | `#161A23` |
-| Text | `#111827` | `#F1F5F9` |
-| Secondary text | `#53647C` | `#A4B1C5` |
-| Border | `#E2E8F0` | `#303541` |
+| Page | `#F6F7F9` | `#0A0B0F` |
+| Surface | `#FFFFFF` | `#12141A` |
+| Text | `#0F172A` | `#EEF1F6` |
+| Secondary text | `#5B6779` | `#A2AEC0` |
+| Border | `#E4E7EE` | `#252A33` |
 | Accent text | `#4F46E5` | `#A5ACFF` |
 | Correct | `#15803D` | `#4ADE80` |
 | Incorrect | `#B91C1C` | `#FDA4A4` |
 
 The palette is centralized in [`src/styles/tokens.css`](../src/styles/tokens.css). Muted text is darkened in light mode and brightened in dark mode for legibility. Inter Variable is used for UI, JetBrains Mono Variable for code, line numbers, and compact counters. Both Latin WOFF2 resources are self-hosted. Display text is 30–40 px, quiz titles 22–27 px, body 15 px, and code 13 px.
+
+## v1.1 direction and token ladder
+
+The v1.1 redesign follows **Quiet Focus**: near-monochrome surfaces, one indigo accent reserved for action and status, hairline borders and hierarchy carried by type and space rather than boxes. References: Linear (quiet chrome, dimmer navigation), Vercel Geist (surface ladder, reserved status colour, 4 px spacing base), Brilliant (one predictable quiz submission, encouraging feedback) and Duolingo (visible learning path, bite-sized lessons). None of their brand assets, copy or illustrations are reused.
+
+`tokens.css` defines `--surface`, `--surface-2` and `--surface-3` plus `--bg-sunken` for the ladder, `--shadow-xs` through `--shadow-lg` for elevation, `--focus-ring`, `--overlay`, `--skeleton-base`/`--skeleton-sheen`, `--progress-from`/`--progress-to`, and `--ease`/`--duration` for motion. Components consume these tokens only. `--border` is the default hairline; `--border-strong` is reserved for hover, scrollbars and high-contrast mode. The decisions are recorded in [`.21st/design.json`](../.21st/design.json).
 
 ## Layout and controls
 
