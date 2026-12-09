@@ -14,7 +14,7 @@ const Router = isAdminPath(window.location.pathname) ? BrowserRouter : HashRoute
 createRoot(document.getElementById('root')!).render(<React.StrictMode><Router><App /></Router></React.StrictMode>)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const register = () => void navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline setup failed', error))
+    const register = () => void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(error => console.warn('Offline setup failed', error))
     if ('requestIdleCallback' in window) requestIdleCallback(register, { timeout: 2000 })
     else setTimeout(register, 500)
   })

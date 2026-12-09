@@ -6,7 +6,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [react(), tailwind(), {
     name: 'codequiz-offline',
     apply: 'build',
