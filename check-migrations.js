@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { PGlite } = require('@electric-sql/pglite');
 const fs = require('fs');
 
