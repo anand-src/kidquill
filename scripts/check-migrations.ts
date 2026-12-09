@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 import { readdir } from 'node:fs/promises'
 import { openIsolatedPostgres } from './isolated-postgres'
 

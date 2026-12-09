@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Kidquill — a local-first C programming learning platform.",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.12.0"
   },
   "scripts": {
     "dev": "vite",
