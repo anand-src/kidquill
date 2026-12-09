@@ -5,8 +5,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/admin", "destination": "/index.html" },
-    { "source": "/admin/:path*", "destination": "/index.html" },
+    { "source": "/kq-studio-7x9m4v2p", "destination": "/index.html" },
+    { "source": "/kq-studio-7x9m4v2p/:path*", "destination": "/index.html" },
     { "source": "/auth", "destination": "/index.html" },
     { "source": "/auth/:path*", "destination": "/index.html" },
     { "source": "/account", "destination": "/index.html" }

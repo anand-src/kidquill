@@ -12,7 +12,7 @@ import { documentSchema, identity, parseImport, validateDocument, type Catalog, 
 import { exportQuestionsCsv, parseQuestionCsv, questionCsvTemplate, questionJsonTemplate, summarizeImport, type ImportRow } from './engine/import'
 import { changeVersion, importDocuments, loadStudio, resolveReport } from './repository'
 import StudioEditor, { StudioPreview } from './StudioEditor'
-import { adminSection } from '../admin/routes'
+import { adminHref, adminPaths, adminSection } from '../admin/routes'
 import './studio.css'
 
 const sections = [
@@ -49,11 +49,11 @@ export default function Studio() {
     return () => controller.abort()
   }, [user, ready])
   if (!ready || (user && access?.owner !== user.id)) return <main className="quiz-main"><p role="status">Checking Studio access…</p></main>
-  if (!user) return <Navigate to="/admin/login" replace />
+  if (!user) return <Navigate to={adminPaths.login} replace />
   if (!access?.allowed) return <main className="quiz-main"><section className="card reading-card">
     <Brand /><h1>Studio access unavailable</h1>
     <p>{access?.failed ? 'Administrator access could not be verified online.' : 'Sign in with an account provisioned by the project owner to use Kidquill Studio.'}</p>
-    <Link className="button secondary" to="/admin/login">Use an administrator account</Link>
+    <Link className="button secondary" to={adminPaths.login}>Use an administrator account</Link>
   </section></main>
   return <Workspace key={user.id} owner={user.id} section={section} />
 }
@@ -126,11 +126,12 @@ function Workspace({ owner, section }: { owner: string; section: string }) {
       event.stopPropagation()
     }
   }}>
-    <aside className="studio-sidebar"><Link to="/admin" aria-label="Studio overview"><Brand /></Link><strong>Studio</strong>
+    <meta name="robots" content="noindex, nofollow" />
+    <aside className="studio-sidebar"><Link to={adminHref()} aria-label="Studio overview"><Brand /></Link><strong>Studio</strong>
       <button type="button" className="button quiet" aria-expanded={!collapsed}
         aria-controls="studio-navigation" onClick={() => setCollapsed(value => !value)}>{collapsed ? 'Show navigation' : 'Hide navigation'}</button>
       <nav id="studio-navigation" aria-label="Studio navigation" hidden={collapsed}>{sections.map(([key, label]) =>
-        <NavLink end key={key} to={`/admin/${key}`}>{label}</NavLink>)}</nav>
+        <NavLink end key={key} to={adminHref(key)}>{label}</NavLink>)}</nav>
       <Link className="text-link" to="/">Student workspace</Link>
     </aside>
     <main className="studio-main">
@@ -160,10 +161,10 @@ function Workspace({ owner, section }: { owner: string; section: string }) {
             <h2 id="quick-create">Quick create</h2>
             <p>New content is always saved as a draft and cannot reach students until it passes review and publication.</p>
             <div className="studio-actions">
-              <Link className="button primary" to="/admin/quizzes?new=quiz">New quiz</Link>
-              <Link className="button secondary" to="/admin/questions?new=question">New question</Link>
-              <Link className="button secondary" to="/admin/daily?new=daily">Schedule daily quiz</Link>
-              <Link className="button secondary" to="/admin/import">Import content</Link>
+              <Link className="button primary" to={adminHref('quizzes?new=quiz')}>New quiz</Link>
+              <Link className="button secondary" to={adminHref('questions?new=question')}>New question</Link>
+              <Link className="button secondary" to={adminHref('daily?new=daily')}>Schedule daily quiz</Link>
+              <Link className="button secondary" to={adminHref('import')}>Import content</Link>
             </div>
           </section>
           <section className="card reading-card" aria-labelledby="recent-publishing">

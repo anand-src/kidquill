@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { Brand } from '../../components/ui'
+import { adminPaths } from '../admin/routes'
 import { initializeCloud, updatePassword, useAccount } from '../../services/cloud/account'
 import { friendlyAuthError, type AuthErrorLike } from './errors'
 import { passwordChecks, passwordProblem } from './password'
@@ -52,7 +53,7 @@ export default function ResetPassword() {
         <p role="alert">Recovery links can be used once and expire quickly. Request a new one to continue.</p>
         <div className="auth-actions">
           <Link className="button primary" to="/account">Request a new link</Link>
-          <Link className="button secondary" to="/admin/login">Administrator sign in</Link>
+          <Link className="button secondary" to={adminPaths.login}>Administrator sign in</Link>
         </div>
       </>}
       {phase === 'ready' && <>
@@ -83,7 +84,7 @@ export default function ResetPassword() {
           <button className="button primary" disabled={busy || Boolean(problem)}>{busy ? 'Updating…' : 'Update password'}</button>
         </form>
         <div className="auth-links">
-          <Link to="/admin/login">Administrator sign in</Link>
+          <Link to={adminPaths.login}>Administrator sign in</Link>
           <Link to="/account">Use a different account</Link>
         </div>
       </>}
@@ -92,7 +93,7 @@ export default function ResetPassword() {
         <p role="status">Your new password is active. Sign in with it on this device or any other.</p>
         <div className="auth-actions">
           <Link className="button primary" to="/account">Sign in</Link>
-          <Link className="button secondary" to="/admin/login">Administrator sign in</Link>
+          <Link className="button secondary" to={adminPaths.login}>Administrator sign in</Link>
         </div>
       </>}
     </section>

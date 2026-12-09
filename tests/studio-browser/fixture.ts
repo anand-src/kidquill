@@ -96,9 +96,12 @@ export async function studioFixture() {
   return { wire, database, close: () => database.close() }
 }
 export async function signIn(page: Page,email:string) {
-  await page.goto('/#/account')
+  // Administrator sign-in is the only password form left; the isolated fixture
+  // grants the session for both fixture accounts and the portal decides access.
+  await page.goto('/kq-studio-7x9m4v2p/login')
   await page.getByLabel('Email',{exact:true}).fill(email)
   await page.getByLabel('Password',{exact:true}).fill('isolated-fixture-only')
   await page.getByRole('button',{name:'Sign in',exact:true}).click()
-  await expect(page.getByRole('heading',{name:'Signed in'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Overview'}).or(page.getByRole('heading',{name:'Not an administrator'})))
+    .toBeVisible({timeout:20_000})
 }

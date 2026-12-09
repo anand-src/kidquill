@@ -6,7 +6,7 @@ import { Dashboard } from '../features/dashboard/Dashboard'
 import { readLearning } from '../services/database'
 import { useWorkspace } from '../services/database/workspace'
 import { authStorageKey } from '../services/cloud/config'
-import { isAdminPath } from '../features/admin/routes'
+import { isAdminPath, isDeprecatedAdminPath, adminPaths, adminRoute } from '../features/admin/routes'
 import { isAuthPath, readAuthFragment } from '../features/auth/routing'
 
 const Learn = lazy(() => import('../features/learn/Learn'))
@@ -59,12 +59,20 @@ function Workspace() {
     }
   }, [pathname])
   const data = useLiveQuery(() => readLearning().then(data => ({ data })).catch(() => ({ data: null })), [])
+  // Old public /admin URLs are genuinely not found; they are never redirected
+  // into the private portal because that would confirm where it moved. The
+  // browser pathname is checked because hash routing reports "/" as its path.
+  if (isDeprecatedAdminPath(window.location.pathname)) return <main className="quiz-main"><section className="card empty">
+    <h1>Page not found</h1><p>The page you requested does not exist.</p>
+    <Link to="/" className="button primary">Back to overview</Link>
+  </section></main>
   // The administrator and authentication portals are independent of learner
   // storage: they must open even when learning data is unavailable, and they
   // never render the student shell.
   if (isAdminPath(pathname) || isAuthPath(pathname)) return <Suspense fallback={status}><Routes>
-    <Route path="admin/login" element={<AdminLogin />} />
-    <Route path="admin/:section?" element={<Studio />} />
+    <Route path={adminRoute(adminPaths.login)} element={<AdminLogin />} />
+    <Route path={adminRoute(adminPaths.recovery)} element={<AdminLogin initialMode="recover" />} />
+    <Route path={adminRoute(`${adminPaths.dashboard}/:section?`)} element={<Studio />} />
     <Route path="auth/callback" element={<AuthCallback />} />
     <Route path="auth/reset-password" element={<ResetPassword />} />
     <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
@@ -92,8 +100,6 @@ function Workspace() {
         <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
       </Route>
       <Route path="quiz/:sessionId" element={<Quiz sessions={sessions} saved={saved} />} />
-      <Route path="admin/login" element={<AdminLogin />} />
-      <Route path="admin/:section?" element={<Studio />} />
       <Route path="auth/callback" element={<AuthCallback />} />
       <Route path="auth/reset-password" element={<ResetPassword />} />
       <Route path="results/:sessionId" element={<Results sessions={sessions} />} />

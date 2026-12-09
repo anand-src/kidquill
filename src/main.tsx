@@ -9,7 +9,7 @@ import { isAuthPath } from './features/auth/routing'
 
 applyAppearance()
 // The administrator and authentication portals use clean browser-history URLs
-// (/admin, /admin/login, /auth/callback, /auth/reset-password…). The student app
+// (/kq-studio-7x9m4v2p, /auth/callback, /auth/reset-password…). The student app
 // keeps its existing hash routes. Both share the same route tree, so direct
 // links, refresh and back navigation work in each.
 const clean = isAdminPath(window.location.pathname) || isAuthPath(window.location.pathname) || window.location.pathname === '/account'

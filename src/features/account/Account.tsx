@@ -87,7 +87,6 @@ export default function Account() {
       </form>
       <div className="account-actions">
         {googleEnabled && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn, 'Google sign-in could not start. You can still use email or practice as a guest.')}>Continue with Google</button>}
-        <Link className="text-link" to="/admin/login">Administrator sign in</Link>
       </div>
       <Link className="text-link" to="/learn">Continue as guest</Link>
     </section> : <>

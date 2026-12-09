@@ -14,6 +14,6 @@ test('pre-caches student learning without pre-caching Studio and handles an offl
   await context.setOffline(true)
   await page.goto('/#/learn/c/lesson/program-structure')
   await expect(page.getByRole('heading', { name: 'Introduction and syntax' })).toBeVisible()
-  await page.goto('/#/admin')
+  await page.goto('/kq-studio-7x9m4v2p')
   await expect(page.getByRole('heading', { name: 'Studio requires a connection' })).toBeVisible()
 })

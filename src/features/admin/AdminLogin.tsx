@@ -6,6 +6,7 @@ import { googleEnabled } from '../../services/cloud/config'
 import { cloudConfig } from '../../services/cloud/config'
 import { emailAction, googleSignIn, initializeCloud, signOut, useAccount } from '../../services/cloud/account'
 import { cloudClient } from '../../services/cloud/client'
+import { adminPaths } from './routes'
 import { friendlyAuthError, type AuthErrorLike } from '../auth/errors'
 import VerifyEmail from '../auth/VerifyEmail'
 import './admin.css'
@@ -17,7 +18,7 @@ type Access = { state: 'idle' | 'checking' | 'allowed' | 'denied' | 'failed' | '
  * shell: no learner navigation, no dashboard layout. Authorization is decided
  * only by the backend kidquill_is_admin RPC for the real authenticated session.
  */
-export default function AdminLogin() {
+export default function AdminLogin({ initialMode = 'signin' }: { initialMode?: 'signin' | 'recover' }) {
   const navigate = useNavigate()
   const ready = useAccount(state => state.ready)
   const user = useAccount(state => state.user)
@@ -25,7 +26,7 @@ export default function AdminLogin() {
   const [access, setAccess] = useState<Access>({ state: 'idle' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [mode, setMode] = useState<'signin' | 'recover'>('signin')
+  const [mode, setMode] = useState<'signin' | 'recover'>(initialMode)
   const [status, setStatus] = useState('')
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export default function AdminLogin() {
       }
       if (data === true) {
         setAccess({ state: 'allowed' })
-        navigate('/admin', { replace: true })
+        navigate(adminPaths.dashboard, { replace: true })
       } else setAccess({ state: 'denied' })
     }, () => { if (active) setAccess({ state: 'failed' }) })
     return () => { active = false; clearTimeout(timer); controller.abort() }
@@ -125,13 +126,16 @@ export default function AdminLogin() {
     </section>
   })()
 
-  return <main className="admin-login" aria-labelledby="admin-login-title">
-    <header className="admin-login-brand">
-      <Brand />
-      <span className="eyebrow accent-text" id="admin-login-title">KIDQUILL STUDIO · ADMINISTRATOR</span>
-    </header>
-    {error && <p className="error-text" role="alert">{error}</p>}
-    {body}
-    <footer className="admin-login-footer"><span>Protected area · authorization enforced by the database</span></footer>
-  </main>
+  return <>
+    <meta name="robots" content="noindex, nofollow" />
+    <main className="admin-login" aria-labelledby="admin-login-title">
+      <header className="admin-login-brand">
+        <Brand />
+        <span className="eyebrow accent-text" id="admin-login-title">KIDQUILL STUDIO · ADMINISTRATOR</span>
+      </header>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {body}
+      <footer className="admin-login-footer"><span>Protected area · authorization enforced by the database</span></footer>
+    </main>
+  </>
 }

@@ -11,7 +11,7 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
   await fixture.wire(context)
   try {
     await signIn(page,adminEmail)
-    await page.goto('/#/admin')
+    await page.goto('/kq-studio-7x9m4v2p')
     await expect(page.getByText('Questions',{exact:true})).toBeVisible()
     await expect(page.getByText('340',{exact:true})).toBeVisible()
     await page.screenshot({path:`${shots}/overview-light.png`,fullPage:true})
@@ -95,7 +95,7 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
     await page.goto('/#/account')
     await page.getByRole('button',{name:'Sign out'}).click()
     await signIn(page,studentEmail)
-    await page.goto('/#/admin/questions')
+    await page.goto('/kq-studio-7x9m4v2p/questions')
     await expect(page.getByRole('heading',{name:'Studio access unavailable'})).toBeVisible()
     await page.screenshot({path:`${shots}/unauthorized.png`,fullPage:true})
   } finally { await fixture.close() }

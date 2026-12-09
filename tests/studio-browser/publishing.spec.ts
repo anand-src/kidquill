@@ -27,7 +27,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
       }
     })
     await signIn(page, adminEmail)
-    await page.goto('/#/admin/import')
+    await page.goto('/kq-studio-7x9m4v2p/import')
     await page.getByRole('button', { name: 'CSV questions' }).click()
     await page.getByLabel('Paste question CSV').fill(questionCsvTemplate)
     await page.getByRole('button', { name: 'Preview import' }).click()
