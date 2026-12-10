@@ -46,7 +46,9 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await page.getByLabel('Stable ID').fill('fixture-return-types')
     await page.getByLabel('Title', { exact: true }).fill('Fixture return types')
     await page.getByLabel('Description').fill('Practice identifying the return type in a function declaration.')
+    await page.getByRole('button', { name: 'Questions', exact: true }).click()
     await page.getByLabel('Add from question bank').selectOption('c-example-return-type')
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
     await page.getByRole('button', { name: 'Preview content' }).click()
     await expect(page.getByRole('region', { name: 'Student-facing preview' })).toBeVisible()
     for (const theme of ['system','light']) {
@@ -58,6 +60,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     }
     await page.setViewportSize({ width: 390, height: 844 })
     await page.screenshot({ path: `artifacts/phase7/studio/${info.project.name}-quiz-preview.png`, fullPage: true })
+    await page.getByRole('button', { name: 'Review and publish', exact: true }).click()
     await page.getByRole('button', { name: 'Save draft' }).click()
     await expect(page.getByText('Draft saved.')).toBeVisible()
     await page.screenshot({ path: `artifacts/phase7/studio/${info.project.name}-quiz-editor.png`, fullPage: true })
@@ -85,6 +88,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await page.getByRole('button', { name: 'Create new working version' }).click()
     await expect(page.getByText('Working version opened.')).toBeVisible()
     await page.getByLabel('Description').fill('A revised description for practice with function declarations.')
+    await page.getByRole('button', { name: 'Review and publish', exact: true }).click()
     await page.getByRole('button', { name: 'Save draft' }).click()
     await expect(page.getByText('Draft saved.')).toBeVisible()
     await publish(page)

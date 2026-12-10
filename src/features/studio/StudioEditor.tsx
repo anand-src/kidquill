@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import { CodeBlock } from '../../components/CodeBlock'
 import { LessonBody } from '../learn/LessonBody'
 import { LessonMarkdown } from '../learn/LessonMarkdown'
@@ -235,6 +236,7 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
   })))
   const [validation, setValidation] = useState<{ errors: string[]; warnings: string[]; document?: Document }>()
   const [preview, setPreview] = useState(false)
+  const [quizStep, setQuizStep] = useState(1)
   const [baseline] = useState(() => JSON.stringify([id, title, provenance, values]))
   const dirty = baseline !== JSON.stringify([id, title, provenance, values])
   useEffect(() => {
@@ -301,36 +303,43 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
   return <div className="studio-editor">
     {kind === 'quiz' && <>
       <nav className="studio-steps" aria-label="Quiz builder steps">
-        <ol>{steps.map((step, index) => <li key={step.title}>
-          <a href={`#quiz-step-${index + 1}`}><span aria-hidden="true">{index + 1}</span>{step.title}</a>
+        <ol>{steps.map((step, index) => <li key={step.title} className={quizStep === index + 1 ? 'is-active' : quizStep > index + 1 ? 'is-done' : ''}>
+          <button type="button" aria-current={quizStep === index + 1 ? 'step' : undefined} onClick={() => setQuizStep(index + 1)}>
+            <span aria-hidden="true">{quizStep > index + 1 ? <Check size={12} /> : index + 1}</span>{step.title}
+          </button>
         </li>)}</ol>
       </nav>
-      <section className="studio-step" id="quiz-step-1" aria-labelledby="quiz-step-1-title">
-        <header><span className="studio-step-number" aria-hidden="true">1</span><div><h2 id="quiz-step-1-title">Quiz information</h2><p>{steps[0].hint}</p></div></header>
+      {quizStep === 1 && <section className="studio-step" aria-labelledby="quiz-step-title">
+        <header><span className="studio-step-number" aria-hidden="true">1</span><div><h2 id="quiz-step-title">Quiz information</h2><p>{steps[0].hint}</p></div></header>
         <div className="studio-fields">
           <label>Stable ID<input value={id} disabled={lockedId} onChange={event => setId(event.target.value)} /></label>
           <label>Title<input value={title} onChange={event => setTitle(event.target.value)} /></label>
           {['language','topic','lessonId','description','difficulty'].map(renderField)}
         </div>
-      </section>
-      <section className="studio-step" id="quiz-step-2" aria-labelledby="quiz-step-2-title">
-        <header><span className="studio-step-number" aria-hidden="true">2</span><div><h2 id="quiz-step-2-title">Questions</h2><p>{steps[1].hint}</p></div></header>
+      </section>}
+      {quizStep === 2 && <section className="studio-step" aria-labelledby="quiz-step-title">
+        <header><span className="studio-step-number" aria-hidden="true">2</span><div><h2 id="quiz-step-title">Questions</h2><p>{steps[1].hint}</p></div></header>
         <QuizBuilder value={values.questions} language={values.language} topic={values.topic}
           format={values.format || 'topic'} catalog={published} change={questions => setValues({ ...values, questions })} />
-      </section>
-      <section className="studio-step" id="quiz-step-3" aria-labelledby="quiz-step-3-title">
-        <header><span className="studio-step-number" aria-hidden="true">3</span><div><h2 id="quiz-step-3-title">Rules</h2><p>{steps[2].hint}</p></div></header>
-        <div className="studio-fields">{[ 'format','timeLimitMinutes' ].map(renderField)}</div>
-      </section>
-      <section className="studio-step" id="quiz-step-4" aria-labelledby="quiz-step-4-title">
-        <header><span className="studio-step-number" aria-hidden="true">4</span><div><h2 id="quiz-step-4-title">Preview</h2><p>{steps[3].hint}</p></div></header>
+      </section>}
+      {quizStep === 3 && <section className="studio-step" aria-labelledby="quiz-step-title">
+        <header><span className="studio-step-number" aria-hidden="true">3</span><div><h2 id="quiz-step-title">Rules</h2><p>{steps[2].hint}</p></div></header>
+        <div className="studio-fields">{['format','timeLimitMinutes'].map(renderField)}</div>
+        <div className="studio-actions"><button className="button secondary" type="button" onClick={() => check('check')}>Validate configuration</button></div>
+        {validation && <div role="status" className="studio-validation">
+          {!validation.errors.length ? <p>Structure is valid. Educational correctness requires review.</p> : <p>Fix these before continuing:</p>}
+          <ul className="reading-list">{[...validation.errors, ...validation.warnings].map((message, i) => <li key={i}>{message}</li>)}</ul>
+        </div>}
+      </section>}
+      {quizStep === 4 && <section className="studio-step" aria-labelledby="quiz-step-title">
+        <header><span className="studio-step-number" aria-hidden="true">4</span><div><h2 id="quiz-step-title">Preview</h2><p>{steps[3].hint}</p></div></header>
         <div className="studio-actions">
           <button className="button secondary" type="button" onClick={() => check('preview')}>Preview content</button>
         </div>
         {preview && validation?.document && !validation.errors.length && <StudioPreview doc={validation.document} catalog={catalog} />}
-      </section>
-      <section className="studio-step" id="quiz-step-5" aria-labelledby="quiz-step-5-title">
-        <header><span className="studio-step-number" aria-hidden="true">5</span><div><h2 id="quiz-step-5-title">Review and publish</h2><p>{steps[4].hint}</p></div></header>
+      </section>}
+      {quizStep === 5 && <section className="studio-step" aria-labelledby="quiz-step-title">
+        <header><span className="studio-step-number" aria-hidden="true">5</span><div><h2 id="quiz-step-title">Review and publish</h2><p>{steps[4].hint}</p></div></header>
         {validation && <div role="status" className="studio-validation">
           {!validation.errors.length ? <p>Structure is valid. Educational correctness requires review.</p> : <p>Fix these before saving:</p>}
           <ul className="reading-list">{[...validation.errors, ...validation.warnings].map((message, i) => <li key={i}>{message}</li>)}</ul>
@@ -340,7 +349,12 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
           <button className="button primary" type="button" disabled={busy} onClick={() => check('save')}>Save draft</button>
         </div>
         {advanced}
-      </section>
+      </section>}
+      <div className="studio-wizard-foot">
+        <button className="button secondary" type="button" disabled={quizStep === 1} onClick={() => setQuizStep(step => step - 1)}>Back</button>
+        <span className="muted">Step {quizStep} of 5</span>
+        {quizStep < 5 && <button className="button primary" type="button" onClick={() => setQuizStep(step => step + 1)}>Continue</button>}
+      </div>
     </>}
     {kind !== 'quiz' && <>
       <div className="studio-fields">

@@ -144,7 +144,7 @@ test('starts audio in response to a gesture, reuses the context, and stays muted
     return { contexts: contexts.length, oscillators, state: contexts[0]?.state }
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Build your coding skills.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
   expect(await readAudio()).toMatchObject({ contexts: 0, oscillators: 0 })
   await page.getByRole('link', { name: 'Start learning' }).click()
   await page.getByRole('button', { name: 'Start quiz' }).click()

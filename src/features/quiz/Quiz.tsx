@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Bookmark, Check, CircleHelp, CircleX, Lightbulb, X } from 'lucide-react'
+import { ArrowRight, Bookmark, Check, ChevronDown, CircleHelp, CircleX, Lightbulb, X } from 'lucide-react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Modal, ProgressBar, SoundButton } from '../../components/ui'
 import { languages } from '../../data/curriculum'
@@ -69,6 +69,7 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
   const hintUsed = useRef(false)
   const [exit, setExit] = useState(false)
   const [report, setReport] = useState(false)
+  const [mapOpen, setMapOpen] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const writing = useRef(false)
@@ -104,6 +105,7 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
   const last = session.index + 1 === session.questionIds.length
   const timeLeft = published?.seconds
   const expired = timeLeft === 0
+  useEffect(() => { if (timeLeft !== undefined) setMapOpen(true) }, [timeLeft])
 
   async function answer(ids: string[]) {
     if (attempt || expired || writing.current || ids.length === 0) return
@@ -164,7 +166,7 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
       <div className="quiz-meter"><ProgressBar value={Math.round((session.index + Number(Boolean(attempt))) / session.questionIds.length * 100)} label="Quiz completion" /><span>{session.index + 1}/{session.questionIds.length}</span></div>
       {!local && <SoundButton />}
     </div></header>
-    <main className="quiz-main">
+    <main className="quiz-main quiz-main-with-map">
       <section className="quiz-question" aria-labelledby="question-title">
         <div className="question-meta"><span className="eyebrow accent-text">{language?.name ?? session.language} · {session.quiz?.title ?? local?.label ?? (session.mode ? practiceLabels[session.mode] : session.kind === 'review' ? 'Review' : `Level ${topic?.level ?? question.level}`)}</span><span className="difficulty-chip">{question.difficulty}</span></div>
         {timeLeft !== undefined && <p>{expired ? 'Time is up. Your answers are saved.' :
@@ -224,6 +226,28 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
             void recordHintOpened(session.id, question.id).catch(() => {})
           }} /></Suspense>}
       </section>
+      <aside className="quiz-map" aria-label="Question map">
+        <button className="quiz-map-toggle" type="button" aria-expanded={mapOpen} aria-controls="question-map" onClick={() => setMapOpen(value => !value)}>
+          Question map <span className="mono-figure">{session.index + 1}/{session.questionIds.length}</span>
+          <ChevronDown size={15} className={mapOpen ? 'is-flipped' : ''} aria-hidden="true" />
+        </button>
+        <div id="question-map" hidden={!mapOpen}>
+          <ol>{session.questionIds.map((id, index) => {
+            const answered = session.attempts[index]
+            const current = index === session.index
+            const state = current ? 'is-current' : answered ? (answered.correct ? 'is-correct' : 'is-wrong') : ''
+            return <li key={`${id}/${index}`}><span className={`map-cell ${state}`} aria-current={current ? 'step' : undefined}
+              aria-label={`Question ${index + 1}${current ? ', current' : answered ? answered.correct ? ', correct' : ', incorrect' : ', not answered'}`}>{index + 1}</span></li>
+          })}</ol>
+          <ul className="quiz-map-legend">
+            <li><span className="is-current" /> Current</li>
+            <li><span className="is-correct" /> Correct</li>
+            <li><span className="is-wrong" /> Incorrect</li>
+            <li><span /> Not answered</li>
+          </ul>
+          <p>{timeLeft !== undefined ? 'This quiz is timed. Answers are locked once submitted.' : 'Questions stay in order. Exit to save and resume later.'}</p>
+        </div>
+      </aside>
     </main>
     {exit && <Modal title="Leave this quiz?" close={() => setExit(false)}><p>Your saved answers are here when you return.</p><div className="dialog-actions"><button className="button secondary" onClick={() => setExit(false)}>Keep practicing</button>{local
       ? <button className="button primary" onClick={local.leave}>Save and exit</button>

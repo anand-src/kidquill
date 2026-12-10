@@ -114,9 +114,14 @@
 /* Quiz builder: a guided, five-step editing flow. */
 .studio-steps { position: sticky; top: 0; z-index: 2; margin-bottom: 16px; padding: 10px; border: 1px solid var(--border); border-radius: var(--small-radius); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); }
 .studio-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
-.studio-steps a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 10px; border-radius: 7px; color: var(--subtle); font-size: 13px; font-weight: 560; }
-.studio-steps a:hover { background: var(--surface-3); color: var(--text); }
-.studio-steps a span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; border: 1px solid var(--border-strong); font: 600 11px var(--mono); }
+.studio-steps :is(a, button) { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--subtle); font-size: 13px; font-weight: 560; }
+.studio-steps :is(a, button):hover { background: var(--surface-3); color: var(--text); }
+.studio-steps :is(a, button) span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; border: 1px solid var(--border-strong); font: 600 11px var(--mono); }
+.studio-steps li.is-active button { background: var(--tint); color: var(--primary); }
+.studio-steps li.is-active button span { border-color: var(--primary); background: var(--primary); color: var(--surface); }
+.studio-steps li.is-done button { color: var(--success); }
+.studio-steps li.is-done button span { border-color: var(--success); color: var(--success); }
+.studio-wizard-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
 .studio-step { margin-top: 16px; padding: clamp(14px, 2.4vw, 22px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-xs); scroll-margin-top: 84px; }
 .studio-step > header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
 .studio-step > header h2 { margin: 0; font-size: 19px; }
@@ -152,3 +157,10 @@
 .studio-bank-list input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; flex: 0 0 auto; }
 .studio-bank-list span { min-width: 0; overflow-wrap: anywhere; }
 
+
+/* v1.2 Studio density */
+.studio-table th, .studio-table td { height: 44px; }
+.studio-shell.is-compact .studio-table th, .studio-shell.is-compact .studio-table td { height: 32px; padding: 3px 10px; font-size: 12px; }
+.studio-shell.is-compact .studio-sidebar nav a { min-height: 34px; }
+.studio-shell.is-compact .studio-overview dd { font-size: 22px; }
+.studio-sidebar nav a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

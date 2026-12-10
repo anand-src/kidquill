@@ -65,9 +65,11 @@ function Workspace({ owner, section }: { owner: string; section: string }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [dirty, setDirty] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
-  const theme = useSettings(state => state.preferences.theme)
-  const updateTheme = useSettings(state => state.update)
+  const [collapsed, setCollapsed] = useState(() => readStored('kidquill.studio-sidebar') === 'collapsed')
+  const [compact, setCompact] = useState(() => readStored('kidquill.studio-compact') === '1')
+  const [theme, cycleTheme] = useStudioTheme()
+  useEffect(() => { writeStored('kidquill.studio-sidebar', collapsed ? 'collapsed' : 'expanded') }, [collapsed])
+  useEffect(() => { writeStored('kidquill.studio-compact', compact ? '1' : '0') }, [compact])
   useEffect(() => {
     const controller = new AbortController()
     void Promise.all([bundledCatalog(), loadStudio(controller.signal)]).then(([baseline, result]) => {
@@ -118,7 +120,7 @@ function Workspace({ owner, section }: { owner: string; section: string }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Operation could not be completed.') }
     finally { setBusy(false) }
   }
-  return <div className={`studio-shell${collapsed ? ' studio-collapsed' : ''}`} onClickCapture={event => {
+  return <div className={`studio-shell${collapsed ? ' studio-collapsed' : ''}${compact ? ' is-compact' : ''}`} onClickCapture={event => {
     const target = event.target as Element
     if (dirty && target.closest('a')?.getAttribute('href')?.startsWith('#/') &&
       !window.confirm('Discard unsaved Studio edits?')) {
@@ -137,7 +139,8 @@ function Workspace({ owner, section }: { owner: string; section: string }) {
     <main className="studio-main">
       <header className="between studio-header"><div><span className="eyebrow accent-text">KIDQUILL STUDIO</span>
         <h1>{sections.find(([key]) => key === section)?.[1] ?? 'Page unavailable'}</h1></div>
-        <button className="button secondary" type="button" onClick={() => updateTheme({ theme: theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light' })}>Theme: {theme}</button>
+        <button className="button secondary" type="button" onClick={() => cycleTheme()}>Theme: {theme}</button>
+        <button className="button secondary" type="button" aria-pressed={compact} onClick={() => setCompact(value => !value)}>Compact rows</button>
       </header>
       {notice && <p role="status">{notice}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -500,4 +503,36 @@ function ImportPanel({ owner, catalog, bundled, rows, busy, mutate }: {
       </li>)}</ul>
     </section> : null}
   </section>
+}
+
+type StudioTheme = 'light' | 'dark' | 'system'
+function readStored(key: string) {
+  try { return window.localStorage.getItem(key) } catch { return null }
+}
+function writeStored(key: string, value: string) {
+  try { window.localStorage.setItem(key, value) } catch { /* local preference only */ }
+}
+/** Studio keeps its own theme so an administrator's dark workspace does not change the student app. */
+function useStudioTheme() {
+  const [theme, setTheme] = useState<StudioTheme>(() => {
+    const value = readStored('kidquill.studio-theme')
+    return value === 'light' || value === 'dark' ? value : 'system'
+  })
+  useEffect(() => {
+    const media = matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => { document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme }
+    apply()
+    media.addEventListener('change', apply)
+    return () => {
+      media.removeEventListener('change', apply)
+      const preference = useSettings.getState().preferences.theme
+      document.documentElement.dataset.theme = preference === 'system' ? (media.matches ? 'dark' : 'light') : preference
+    }
+  }, [theme])
+  function cycle() {
+    const next: StudioTheme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
+    setTheme(next)
+    writeStored('kidquill.studio-theme', next)
+  }
+  return [theme, cycle] as const
 }

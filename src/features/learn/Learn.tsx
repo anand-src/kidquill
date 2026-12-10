@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, RotateCcw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, RotateCcw, Target } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { languages } from '../../data/curriculum'
@@ -84,43 +84,82 @@ export default function Learn({ sessions, progress }: { sessions: Session[]; pro
   const latestLesson = progress[0]
   const nextLesson = (latestLesson?.completedAt === null ? cLessons.find(lesson => lesson.id === latestLesson.lessonId) : undefined)
     ?? cLessons.find(lesson => !completedLessons.has(lesson.id)) ?? cLessons[0]
+  const sections = [
+    { title: 'Getting started', note: 'Programs, output and your first variables', lessons: cLessons.slice(0, 3) },
+    { title: 'Working with data', note: 'Types, conversions and expressions', lessons: cLessons.slice(3, 6) },
+    { title: 'Control flow', note: 'Branching and repetition', lessons: cLessons.slice(6, 9) },
+    { title: 'Working with memory', note: 'Arrays, strings, functions and addresses', lessons: cLessons.slice(9, 12) },
+    { title: 'Going further', note: 'Aggregates, files and ownership', lessons: cLessons.slice(12, 14) },
+  ]
+  const practiced = sessions.filter(session => session.attempts.length > 0).length
   return <div className="page-enter">
     {language && <Link className="text-link back-link" to="/learn"><ArrowLeft size={17} /> All courses</Link>}
-    <header className="page-heading"><span className="eyebrow accent-text">LEARNING PATHS</span><h1>{language?.name ?? 'Learn'}</h1><p>{language?.description ?? 'Choose a course and work through short, focused lessons.'}</p></header>
-    <Link className="button secondary" to="/library">Published library and Daily Quiz <ArrowRight size={17} aria-hidden="true" /></Link>
-    {language ? <>
-      <section className="card reading-card course-summary" aria-labelledby="course-progress">
-        <div><span className="eyebrow accent-text">YOUR COURSE</span><h2 id="course-progress">Read, then practice</h2>
-          <p>{cLessons.length} short lessons · 65 practice sets · 340 questions</p></div>
-        <div className="reading-progress"><ProgressBar label="Completed C lessons" value={Math.round(completedCount / cLessons.length * 100)} /><span>{completedCount} of {cLessons.length} lessons complete</span></div>
-        <Link className="button primary" to={lessonPath(nextLesson.id)}>{completedCount === cLessons.length ? 'Review lessons' : progress.length ? 'Continue learning' : 'Start first lesson'} <ArrowRight size={17} aria-hidden="true" /></Link>
-      </section>
-      <section aria-labelledby="reading-roadmap" className="roadmap course-roadmap">
-        <h2 id="reading-roadmap">Lesson roadmap</h2>
-        {cLessons.map((lesson, index) => {
-          const activity = progress.find(item => item.lessonId === lesson.id)
-          return <Link key={lesson.id} className="card topic-row" to={lessonPath(lesson.id)}>
-            <span className="level-number" aria-hidden="true">{completedLessons.has(lesson.id) ? <Check size={18} /> : String(index + 1).padStart(2, '0')}</span>
-            <span className="topic-copy"><strong>{lesson.title}</strong><small>About {lesson.minutes} min</small></span>
-            <span className="topic-status">{completedLessons.has(lesson.id) ? 'Complete' : activity ? 'In progress' : 'Read lesson'}</span><ChevronRight size={18} aria-hidden="true" />
-          </Link>
+    <header className="page-heading"><h1>{language?.name ?? 'Learn'}</h1><p>{language?.description ?? 'Choose a course and work through short, focused lessons.'}</p></header>
+    {language ? <div className="learn-layout">
+      <section className="learn-main" aria-label={`${language.name} course`}>
+        <div className="course-summary-row">
+          <div className="course-summary-copy">
+            <strong>{completedCount} of {cLessons.length} lessons complete</strong>
+            <ProgressBar label="Completed C lessons" value={Math.round(completedCount / cLessons.length * 100)} />
+            <span className="muted">{practiced} practice {practiced === 1 ? 'session' : 'sessions'} started · {sessions.reduce((total, session) => total + session.attempts.length, 0)} answers saved</span>
+          </div>
+          <Link className="button primary" to={lessonPath(nextLesson.id)}>{completedCount === cLessons.length ? 'Review lessons' : progress.length ? 'Continue learning' : 'Start first lesson'} <ArrowRight size={17} aria-hidden="true" /></Link>
+        </div>
+        {sections.map((section, sectionIndex) => {
+          const sectionDone = section.lessons.filter(lesson => completedLessons.has(lesson.id)).length
+          return <details className="syllabus-block" open key={section.title}>
+            <summary>
+              <span className="syllabus-index" aria-hidden="true">{String(sectionIndex + 1).padStart(2, '0')}</span>
+              <span className="grow"><strong>{section.title}</strong><span className="muted">{section.note}</span></span>
+              <span className="mono-figure">{sectionDone}/{section.lessons.length}</span>
+            </summary>
+            <ul className="lesson-rows">
+              {section.lessons.map(lesson => {
+                const complete = completedLessons.has(lesson.id)
+                const activity = progress.find(item => item.lessonId === lesson.id)
+                const isNext = lesson.id === nextLesson.id
+                return <li key={lesson.id} className={isNext ? 'is-next' : ''}>
+                  <span className={`lesson-state ${complete ? 'done' : isNext ? 'next' : ''}`} aria-hidden="true">
+                    {complete ? <Check size={13} /> : isNext ? <ArrowRight size={13} /> : null}
+                  </span>
+                  <Link className="grow lesson-row-copy" to={lessonPath(lesson.id)}>
+                    <strong>{lesson.title}</strong>
+                    <span className="muted">{lesson.minutes} min read · {topicTitle(language, lesson.topic)}</span>
+                  </Link>
+                  <span className="lesson-row-actions">
+                    <Link className="row-link" to={lessonPath(lesson.id)}>Read</Link>
+                    <Link className="row-link" to={`/learn/${language.id}/${lesson.topic}`}>Practice</Link>
+                  </span>
+                  <span className="lesson-row-state">{complete ? 'Complete' : isNext ? 'In progress' : activity ? 'Visited' : 'Open'}</span>
+                </li>
+              })}
+            </ul>
+          </details>
         })}
       </section>
-      <section aria-label="Topics" className="roadmap course-roadmap">
-        <h2>Practice by topic</h2>
-      {language.topics.map(t => {
-        const topicSessions = sessions.filter(s => s.language === id && s.topic === t.id && s.kind === 'lesson')
-        const complete = topicSessions.some(s => s.status === 'complete')
-        const active = topicSessions.some(s => s.status === 'active')
-        return <Link key={t.id} className="card topic-row" to={`/learn/${language.id}/${t.id}`} onClick={() => play('click')}>
-          <span className={`level-number ${complete ? 'green' : ''}`}>{complete ? <Check size={19} /> : String(t.level).padStart(2, '0')}</span>
-          <span className="topic-copy"><strong>{t.title}</strong><small>{t.description}</small></span>
-          <span className="topic-status">{active ? 'In progress' : complete ? 'Set completed' : `${t.questionCount} questions`}</span><ChevronRight size={18} />
-        </Link>
-      })}
-    </section>
-    </> : <section aria-label="Courses" className="roadmap">
+      <aside className="learn-aside">
+        <section className="panel" aria-labelledby="position-title">
+          <div className="panel-head"><h2 id="position-title">Your position</h2></div>
+          <ul className="position-list">
+            <li><span>Lessons completed</span><strong>{completedCount} of {cLessons.length}</strong></li>
+            <li><span>Practice sessions</span><strong>{practiced}</strong></li>
+            <li><span>Answers saved</span><strong>{sessions.reduce((total, session) => total + session.attempts.length, 0)}</strong></li>
+            <li><span>Current lesson</span><strong>{nextLesson.title}</strong></li>
+          </ul>
+          <Link className="button primary position-action" to={lessonPath(nextLesson.id)}>Resume current lesson <ArrowRight size={15} /></Link>
+          <p className="muted small-note">Progress comes from your saved sessions on this device. Every lesson stays open.</p>
+        </section>
+        <section className="panel" aria-labelledby="library-title">
+          <div className="panel-head"><h2 id="library-title">More to study</h2></div>
+          <Link className="aside-link" to="/library"><BookOpen size={16} aria-hidden="true" /><span className="grow"><strong>Published library</strong><span className="muted">Quizzes and the daily challenge</span></span><ChevronRight size={15} /></Link>
+          <Link className="aside-link" to="/adaptive"><Target size={16} aria-hidden="true" /><span className="grow"><strong>Personalized practice</strong><span className="muted">Built from your saved answers</span></span><ChevronRight size={15} /></Link>
+        </section>
+      </aside>
+    </div> : <section aria-label="Courses" className="roadmap">
       {languages.map(l => <Link key={l.id} className="card language-card" to={`/learn/${l.id}`} onClick={() => play('click')}><span className="language-mark">{l.mark}</span><span className="language-copy"><strong>{l.name}</strong><small>{cLessons.length} lessons · {completedCount} complete</small></span><ChevronRight className="language-arrow" size={20} /></Link>)}
     </section>}
   </div>
+}
+function topicTitle(language: typeof languages[number], id: string) {
+  return language.topics.find(topic => topic.id === id)?.title ?? id
 }

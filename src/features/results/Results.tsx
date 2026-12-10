@@ -7,6 +7,7 @@ import { languages } from '../../data/curriculum'
 import { play } from '../../services/audio'
 import { startAdaptiveSession, startSession } from '../../services/database'
 import type { Session } from '../quiz/engine'
+import type { Question } from '../../data/schema'
 import { practiceLabels } from '../adaptive/modes'
 
 export default function Results({ sessions }: { sessions: Session[] }) {
@@ -14,10 +15,19 @@ export default function Results({ sessions }: { sessions: Session[] }) {
   const navigate = useNavigate()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong'>('all')
+  const [bank, setBank] = useState<Question[]>()
   const emblem = useRef<HTMLDivElement>(null)
   const session = sessions.find(s => s.id === sessionId)
   const language = languages.find(l => l.id === session?.language)
   const topic = language?.topics.find(t => t.id === session?.topic)
+  useEffect(() => {
+    const target = languages.find(item => item.id === session?.language)
+    if (!target) return
+    let active = true
+    void target.load().then(questions => { if (active) setBank(questions) }).catch(() => {})
+    return () => { active = false }
+  }, [session?.language])
   useEffect(() => {
     if (!emblem.current || document.documentElement.dataset.motion === 'reduced') return
     const animation = animate(emblem.current, { opacity: [0.35, 1], transform: ['scale(.78)', 'scale(1)'] }, { duration: 0.28, ease: [0.2, 0.7, 0.3, 1.25] })
@@ -29,6 +39,19 @@ export default function Results({ sessions }: { sessions: Session[] }) {
   const wrong = session.attempts.filter(a => !a.correct)
   const accuracy = session.attempts.length ? Math.round(correct / session.attempts.length * 100) : 0
   const elapsed = Math.floor((session.updatedAt - session.startedAt) / 1000)
+  const reviewRows = session.attempts.map((attempt, index) => {
+    const question = bank?.find(item => item.id === attempt.questionId)
+    return { attempt, question, index }
+  })
+  const topicCounts = new Map<string, { correct: number; total: number }>()
+  for (const { attempt, question } of reviewRows) {
+    const key = question?.topic ?? 'unavailable'
+    const entry = topicCounts.get(key) ?? { correct: 0, total: 0 }
+    entry.total += 1
+    if (attempt.correct) entry.correct += 1
+    topicCounts.set(key, entry)
+  }
+  const shownReview = reviewRows.filter(({ attempt }) => reviewFilter === 'all' || !attempt.correct)
   const next = topic && language?.topics.find(t => t.level === topic.level + 1)
   async function review() {
     if (!session || pending) return
@@ -61,6 +84,39 @@ export default function Results({ sessions }: { sessions: Session[] }) {
       {!session.quiz && topic && <Link className="button secondary" to={`/learn/${session.language}/${topic.id}`} onClick={() => play('click')}>More practice in this topic</Link>}
       <Link className="button quiet" to="/">Back to overview</Link>
     </div>
+    {!session.quiz && <div className="results-columns">
+      <section className="panel results-review" aria-labelledby="review-title">
+        <div className="panel-head">
+          <h2 id="review-title">Question review</h2>
+          <div className="segmented results-filter" role="group" aria-label="Filter review">
+            <button type="button" aria-pressed={reviewFilter === 'all'} onClick={() => setReviewFilter('all')}>All {session.attempts.length}</button>
+            <button type="button" aria-pressed={reviewFilter === 'wrong'} onClick={() => setReviewFilter('wrong')}>Incorrect {wrong.length}</button>
+          </div>
+        </div>
+        {!bank ? <p className="muted" role="status">Loading question details…</p> : <div className="table-scroll">
+          <table className="quiet-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Question</th><th scope="col">Topic</th><th scope="col">Result</th></tr></thead>
+            <tbody>{shownReview.map(({ attempt, question, index }) => <tr key={`${attempt.questionId}/${index}`}>
+              <td className="mono-figure">{index + 1}</td>
+              <th scope="row">{question?.question ?? attempt.questionId}</th>
+              <td>{question ? language?.topics.find(item => item.id === question.topic)?.title ?? question.topic : 'Unavailable'}</td>
+              <td><span className={`status-badge ${attempt.correct ? 'ok' : 'bad'}`}>{attempt.correct ? 'Correct' : 'Incorrect'}</span></td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+      </section>
+      <aside className="panel results-topics" aria-labelledby="topics-title">
+        <div className="panel-head"><h2 id="topics-title">By topic</h2></div>
+        {topicCounts.size ? <ul className="topic-counts">{ [...topicCounts].map(([id, entry]) => <li key={id}>
+          <span className="grow">{language?.topics.find(item => item.id === id)?.title ?? id}</span>
+          <span className="mono-figure">{entry.correct}/{entry.total}</span>
+          <div className="progress-inline"><span style={{ width: `${entry.correct / entry.total * 100}%` }} /></div>
+        </li>) }</ul> : <p className="muted">Topic details appear once the question bank is available.</p>}
+        <h2>Next step</h2>
+        <p className="muted">Review the misses or read the related lesson before starting the next set.</p>
+        {wrong.length > 0 && <button className="button secondary results-next" disabled={pending} onClick={() => void review()}><RotateCcw size={16} /> Retry incorrect</button>}
+      </aside>
+    </div>}
     {error && <p role="alert">{error}</p>}
   </main>
 }

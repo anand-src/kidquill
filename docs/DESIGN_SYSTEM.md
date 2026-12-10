@@ -23,6 +23,21 @@ The v1.1 redesign follows **Quiet Focus**: near-monochrome surfaces, one indigo 
 
 `tokens.css` defines `--surface`, `--surface-2` and `--surface-3` plus `--bg-sunken` for the ladder, `--shadow-xs` through `--shadow-lg` for elevation, `--focus-ring`, `--overlay`, `--skeleton-base`/`--skeleton-sheen`, `--progress-from`/`--progress-to`, and `--ease`/`--duration` for motion. Components consume these tokens only. `--border` is the default hairline; `--border-strong` is reserved for hover, scrollbars and high-contrast mode. The decisions are recorded in [`.21st/design.json`](../.21st/design.json).
 
+## v1.2 direction: Professional Learning Workspace
+
+Approved Direction D (2026-12-10) restructures the product rather than restyling it:
+
+- **Student shell:** a top utility bar (brand, workspace, search, account/settings menu) with section tabs on desktop and a five-slot bottom navigation on mobile. No permanent sidebar.
+- **Overview:** a compact work queue (next action, today's practice, course progress, needs-attention, recent activity) instead of a hero and stat-card grid. One continue action per screen.
+- **Roadmap:** a collapsible syllabus grouped into five sections, with per-lesson Read/Practice actions and a position panel. Content is never locked.
+- **Lesson reader:** a three-pane workspace (lesson index, 68ch article, lesson tools) with a persisted "Hide side panels" control.
+- **Quiz:** the same one-question-per-screen flow with a read-only question map. The map is collapsed by default and opens for timed quizzes; it never allows jumping, so the linear navigation restriction is preserved.
+- **Results:** a question-review table with a topic breakdown and retry actions, using the stored attempts joined to the question bank.
+- **Studio:** collapsible sidebar with persisted state, 44 px table rows by default and a "Compact rows" toggle (32 px), plus an independent Studio theme preference (defaults to system).
+- **Quiz builder:** a five-step wizard that renders only the active step; selections and edits survive stepping back and forward.
+
+Surfaces are flat panels separated by hairlines. There are no decorative gradients, glass effects or badges. Inter stays the UI face; JetBrains Mono is limited to code, identifiers, counts and tabular figures. The real mini logo (`public/icon.svg`) is used in navigation, Studio, authentication surfaces and the PWA manifest.
+
 ## Layout and controls
 
 - Dashboard width: up to 1280 px including gutters. Focused quiz content: up to 720 px.

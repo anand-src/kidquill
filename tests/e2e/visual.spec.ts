@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs'
 const widths = [320, 360, 390, 430, 768, 1024, 1366, 1440, 1920]
 const captures = new Map([[390, 'mobile'], [768, 'tablet'], [1440, 'desktop']])
 const views = [
-  { path: '/', name: 'overview', heading: 'Build your coding skills.' },
+  { path: '/', name: 'overview', heading: 'Overview' },
   { path: '/#/learn', name: 'learn', heading: 'Learn' },
   { path: '/#/learn/c', name: 'roadmap', heading: 'C Programming' },
   { path: '/#/learn/c/fundamentals', name: 'lesson', heading: 'Programming fundamentals' },

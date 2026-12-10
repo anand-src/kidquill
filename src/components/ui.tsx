@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { Feather, Volume2, VolumeX, X } from 'lucide-react'
+import { Volume2, VolumeX, X } from 'lucide-react'
 import { useSettings } from '../stores/settings'
 import { play } from '../services/audio'
 
 export function Brand() {
-  return <span className="brand"><span className="brand-mark"><Feather size={21} aria-hidden="true" /></span>Kidquill<span className="brand-dot">.</span></span>
+  return <span className="brand"><img className="brand-logo" src="/icon.svg" alt="" width={28} height={28} />Kidquill<span className="brand-dot">.</span></span>
 }
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   return <div className="progress-track" role="progressbar" aria-label={label} aria-valuenow={value}><span style={{ transform: `scaleX(${value / 100})` }} /></div>
