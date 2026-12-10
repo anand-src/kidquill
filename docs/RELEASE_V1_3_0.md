@@ -1,8 +1,8 @@
 # Kidquill v1.3.0 release candidate
 
-Status: **local release candidate verified; hosted database application awaits
-owner approval.** No production migration, push or deployment was performed in
-this workspace.
+Status: **Released.** The two migrations were applied to the hosted project
+`xjnjusihusezvrkskvle` on 2026-12-10 after the migration ledger was reconciled,
+and the v1.3.0 build is live at https://learn-kidquill.vercel.app.
 
 ## What ships
 
@@ -42,6 +42,13 @@ pg_dump "$DATABASE_URL" --format=custom --file=kidquill-pre-v1.3.0.dump
 
 Store the dump outside the repository. Never commit database dumps or
 credentials.
+
+During this release, Docker was unavailable, so `supabase db dump` could not
+run. A logical JSON snapshot of `question_keys`, `question_versions`,
+`lesson_sets`, `reading_objectives`, learner/evidence rows, Studio versions,
+admin roles, published runs and the `kidquill_write_evidence` source was saved
+outside the repository before any write. The project has WALG enabled but PITR
+disabled, and no physical backup was listed by the CLI.
 
 ## Verification queries after applying
 
@@ -103,9 +110,32 @@ Python cloud evidence stays local until the migrations are applied.
   made for throttled Lighthouse scores, which must be measured in the release
   pipeline.
 
-## Remaining owner gate
+## Hosted application record
 
-Explicit approval is required before applying the two migrations to the hosted
-Supabase project. After approval, apply, run the queries above, then push the
-release branch to `origin/master` and let the existing GitHub/Vercel integration
-deploy.
+The Phase 7 publishing objects were confirmed present before recording
+`20261209000100` in the migration ledger with
+`supabase/operations/phase7-ledger-reconcile.sql`. A dry run then listed only the
+two v1.3.0 migrations, which were applied with the linked Supabase CLI workflow.
+All seven migrations are now recorded.
+
+Post-application verification against the hosted project:
+
+| Check | Result |
+| --- | --- |
+| Question keys / versions | 440 / 440 |
+| Canonical lesson sets | 85 |
+| Reading objectives | 34 |
+| C keys and set hash | 340 keys, unchanged (`8b1438bd…`) |
+| C set hash | 65 sets, unchanged (`a13c202d…`) |
+| Python keys/versions/sets/objectives hash | Matches the TypeScript bank exactly |
+| Policies, table ACLs, function ACLs, RLS table count | Unchanged (5 policies, 11 RLS tables) |
+| Canonical Python answer grading | Correct answer `true`, wrong answer `false` |
+| Mixed-language and unsupported-language sessions | Rejected (`Invalid session progress`) |
+| C canonical grading | Correct answer `true` |
+| Learner rows / administrators | 7 / 1, unchanged |
+
+The live site was verified for course switching and persistence, Python lesson
+reading, Python quiz grading and restoration, C lesson reading, the guarded
+administrator route, the hidden development preview route, and 320 px layout.
+Student OTP sign-in and account synchronization were not exercised because no
+authorized test account was available in this environment.

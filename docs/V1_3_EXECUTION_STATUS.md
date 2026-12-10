@@ -1,8 +1,8 @@
 # Kidquill v1.3.0 execution journal
 
-Last updated: 2026-12-10 · Version: **1.3.0** · Local release candidate verified; hosted migrations await owner approval.
+Last updated: 2026-12-10 · Version: **1.3.0** · Hosted migrations applied and production verified.
 
-Status: **Local implementation complete.** Hosted Supabase application and push/deploy are the remaining owner gates. This journal is the resume point; do not restart completed work.
+Status: **Released.** The migration ledger was reconciled, the two v1.3.0 migrations were applied to `xjnjusihusezvrkskvle`, and commit `65bdef3` is pushed to `origin/master`. Remaining owner-only acceptance: student OTP sign-in and account synchronization with an authorized test account.
 
 ## Requirement tracking
 

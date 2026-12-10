@@ -9,7 +9,7 @@
 - Completed Studio language and dependent topic filters for all language-aware content kinds, with language-aware editor selectors.
 - Fixed 320–360 px header overflow and lesson-heading focus after lazy content resolves.
 - Verified `npm run typecheck`, `npm run lint`, **93 Vitest in 32 files**, **39 student Playwright scenarios** at 320–1920 px in both themes, the production build, migration/schema check (**440 keys, 440 versions, 85 sets, 34 readings**), Phase 5 grading (164 sets, 1360 attempts), the release-header check and the repository secret scan (0 findings). Mobile LCP on the local production preview at 390 px measured **340 ms**; Lighthouse is not installed in this environment, so no throttled Lighthouse score is claimed.
-- **Hosted database changes were not applied.** The two additive migrations require explicit owner approval. See [Release v1.3.0](RELEASE_V1_3_0.md) for backup, verification queries and forward-recovery steps.
+- Applied to the hosted Supabase project after reconciling the Phase 7 ledger: all 100 Python keys, versions, 20 objective rows and 20 lesson sets were verified against the TypeScript bank, with C content, learner rows, RLS policies and ACLs unchanged. The release is live at https://learn-kidquill.vercel.app. See [Release v1.3.0](RELEASE_V1_3_0.md).
 
 ## Unreleased — release preparation follow-up (2026-12-10)
 
