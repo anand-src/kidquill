@@ -174,3 +174,22 @@ test('shows Kidquill branding and keeps guest practice available without a cloud
   await page.getByRole('link', { name: /Continue (learning|as guest)/ }).click()
   await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible()
 })
+
+test('shows explicit sign in and sign up actions to guests at desktop and 320px', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign up', exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 844 })
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign up', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test('opens dedicated sign-up and sign-in routes', async ({ page }) => {
+  await page.goto('/#/sign-up')
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  await expect(page.getByLabel('Email address')).toBeVisible()
+  await page.goto('/#/sign-in')
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible()
+})

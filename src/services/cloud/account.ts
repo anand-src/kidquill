@@ -7,19 +7,28 @@ import { friendlyAuthError, type AuthErrorLike } from '../../features/auth/error
 import { authRedirect, cloudClient } from './client'
 import { authStorageKey, cloudConfig } from './config'
 import { startSync, type SyncState } from './sync'
+import { normalizeDisplayName } from '../../lib/profile'
 
 export type VerificationPurpose = 'signup' | 'recovery' | 'email'
-export interface PendingVerification { email: string; purpose: VerificationPurpose }
+export interface PendingVerification { email: string; purpose: VerificationPurpose; createUser?: boolean }
 
 interface AccountState {
   ready: boolean
-  user: { id: string; email?: string; scope: string } | null
+  user: { id: string; email?: string; scope: string; displayName?: string; welcomeCompleted?: boolean; emailVerified?: boolean; createdAt?: string } | null
   recovery: boolean
   notice: string
   sync?: SyncState
   verification: PendingVerification | null
 }
-export const useAccount = create<AccountState>(() => ({ ready: cloudConfig.state !== 'configured', user: null, recovery: false, notice: '', verification: null }))
+export const useAccount = create<AccountState>(() => ({ ready: !hasStoredSession(), user: null, recovery: false, notice: '', verification: null }))
+
+// A first-time guest has no stored session to restore, so the header can show
+// its guest actions immediately. A returning learner keeps a stable placeholder
+// until initializeCloud() has restored (or rejected) the stored session.
+function hasStoredSession() {
+  if (cloudConfig.state !== 'configured') return false
+  try { return Boolean(localStorage.getItem(authStorageKey)) } catch { return false }
+}
 
 // Only the pending email and purpose are kept across refreshes (never a code,
 // password or token). sessionStorage clears when the tab closes.
@@ -47,7 +56,16 @@ function acceptSession(session: Session | null) {
   if (signingOut && session) return
   const previous = useAccount.getState().user?.scope ?? null
   const scope = session && cloudConfig.state === 'configured' ? `${new URL(cloudConfig.url).host}.${session.user.id}` : null
-  const user = session && scope ? { id: session.user.id, email: session.user.email, scope } : null
+  const metadata = session?.user.user_metadata ?? {}
+  const user = session && scope ? {
+    id: session.user.id,
+    email: session.user.email,
+    scope,
+    displayName: typeof metadata.display_name === 'string' ? metadata.display_name : undefined,
+    welcomeCompleted: metadata.welcome_completed === true,
+    emailVerified: Boolean(session.user.email_confirmed_at || session.user.confirmed_at),
+    createdAt: session.user.created_at,
+  } : null
   if (previous !== scope) {
     sync?.stop()
     sync = undefined
@@ -162,13 +180,15 @@ export async function verifyEmailOtp(token: string): Promise<VerificationPurpose
 }
 
 /**
- * Passwordless student entry. Supabase creates the account when the address is
- * new and signs an existing student into their original account and progress.
+ * Passwordless student entry. Sign-up allows Supabase to create the account;
+ * sign-in never does, so an unknown address cannot become an account silently.
+ * Both paths return the same public message to avoid account enumeration.
  */
-export async function sendEmailOtp(email: string) {
-  const { error } = await cloudClient().auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+export async function sendEmailOtp(email: string, mode: 'signup' | 'signin' = 'signup') {
+  const address = email.trim()
+  const { error } = await cloudClient().auth.signInWithOtp({ email: address, options: { shouldCreateUser: mode === 'signup' } })
   if (error) throw error
-  persistVerification({ email, purpose: 'email' })
+  persistVerification({ email: address, purpose: 'email', createUser: mode === 'signup' })
   return 'If the address is valid, a six-digit code will arrive shortly.'
 }
 
@@ -180,9 +200,30 @@ export async function resendVerification() {
   const { error } = pending.purpose === 'recovery'
     ? await auth.resetPasswordForEmail(pending.email, { redirectTo: authRedirect('recovery') })
     : pending.purpose === 'email'
-      ? await auth.signInWithOtp({ email: pending.email, options: { shouldCreateUser: true } })
+      ? await auth.signInWithOtp({ email: pending.email, options: { shouldCreateUser: pending.createUser === true } })
       : await auth.resend({ type: 'signup', email: pending.email })
   if (error) throw error
+}
+
+/**
+ * The display name is ordinary profile metadata. It is never read for roles or
+ * permissions; administrator access remains the server-side kidquill_is_admin().
+ */
+export async function updateDisplayName(displayName: string) {
+  const name = normalizeDisplayName(displayName)
+  const { error } = await cloudClient().auth.updateUser({ data: { display_name: name || null } })
+  if (error) throw error
+  const user = useAccount.getState().user
+  if (user) useAccount.setState({ user: { ...user, displayName: name || undefined } })
+  return name
+}
+
+/** Records optional onboarding completion in account metadata (no migration). */
+export async function completeWelcome() {
+  const { error } = await cloudClient().auth.updateUser({ data: { welcome_completed: true } })
+  if (error) throw error
+  const user = useAccount.getState().user
+  if (user) useAccount.setState({ user: { ...user, welcomeCompleted: true } })
 }
 export async function googleSignIn() {
   const { error } = await cloudClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirect('oauth') } })

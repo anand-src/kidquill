@@ -1,5 +1,14 @@
 # Changelog
 
+## Kidquill v1.2.1 — Authentication, student profile and onboarding
+
+- Added dedicated passwordless routes for sign-up, sign-in, email verification and optional welcome onboarding, sharing the existing Supabase OTP service. Sign-in requests never create accounts, and both flows return generic public messages to limit account enumeration.
+- Added explicit Sign in and Sign up actions for guests in the desktop and mobile header, a stable placeholder while a stored session is restored, and an accessible profile menu (profile, settings, sync status, sign out) for signed-in students.
+- Rebuilt the account page as a student profile: initials avatar, verified email, editable display name stored in Supabase user metadata and never used for authorization, human-readable learning-sync states, guest transfer with explicit consent, preference links, privacy and data actions, and session controls.
+- Added optional onboarding persisted in account metadata (no migration), intended-destination preservation across authentication, dismissible non-intrusive account prompts, and unchanged guest learning.
+- Preserved the Direction D design system, the Kidquill logo, light/dark/system themes, administrator authentication, private admin routes, Brevo SMTP configuration and offline learning behavior.
+- Verified typecheck, lint, 75 Vitest, 37 student Playwright scenarios, the Chrome Studio suite, the production build and the secret scan. Lighthouse: desktop 100 (LCP 0.63 s); mobile 91/95/96 with LCP 2.79–2.81 s, so the mobile performance score passed but the 2.5 s LCP budget did not on this machine. The intermittent Studio sync scenario failed twice under full-suite load and passed in isolation and in the latest full run; it is not claimed as fixed.
+
 ## Kidquill v1.1.0 — Premium UI/UX redesign
 
 - Adopted the **Quiet Focus** direction after comparing it with a playful learning path and an editorial reading layout: low-noise chrome, one indigo accent reserved for action and status, hairline borders and a monochrome surface ladder informed by Linear and Vercel Geist, with Brilliant's single-submission quiz flow and Duolingo's bite-sized path structure kept in a restrained form.

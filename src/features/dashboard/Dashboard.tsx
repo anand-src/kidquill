@@ -6,6 +6,7 @@ import type { Session } from '../quiz/engine'
 import type { LessonProgress } from '../../services/database'
 import { cLessons, lessonPath } from '../../data/lesson-index'
 import { play } from '../../services/audio'
+import { GuestAccountPrompt } from '../account/GuestAccountPrompt'
 import { lazy, Suspense } from 'react'
 
 const DashboardRecommendations = lazy(() => import('../adaptive/DashboardRecommendations'))
@@ -48,6 +49,7 @@ export function Dashboard({ sessions, lessons }: { sessions: Session[]; lessons:
       <div><h1>Overview</h1><p>Continue your C course, or review what you practised recently.</p></div>
     </header>
     <div className="overview-grid">
+      <GuestAccountPrompt />
       <section className="panel next-up" aria-labelledby="next-title">
         <div className="panel-head"><h2 id="next-title">Next up</h2><span className="mono-figure">{hasDone.size} of {cLessons.length} lessons</span></div>
         <div className="next-up-body">

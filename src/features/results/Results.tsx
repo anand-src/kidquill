@@ -9,6 +9,7 @@ import { startAdaptiveSession, startSession } from '../../services/database'
 import type { Session } from '../quiz/engine'
 import type { Question } from '../../data/schema'
 import { practiceLabels } from '../adaptive/modes'
+import { GuestAccountPrompt } from '../account/GuestAccountPrompt'
 
 export default function Results({ sessions }: { sessions: Session[] }) {
   const { sessionId } = useParams()
@@ -84,6 +85,7 @@ export default function Results({ sessions }: { sessions: Session[] }) {
       {!session.quiz && topic && <Link className="button secondary" to={`/learn/${session.language}/${topic.id}`} onClick={() => play('click')}>More practice in this topic</Link>}
       <Link className="button quiet" to="/">Back to overview</Link>
     </div>
+    <GuestAccountPrompt />
     {!session.quiz && <div className="results-columns">
       <section className="panel results-review" aria-labelledby="review-title">
         <div className="panel-head">

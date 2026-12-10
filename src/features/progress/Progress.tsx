@@ -6,6 +6,7 @@ import { ProgressBar } from '../../components/ui'
 import { lessonPath } from '../../data/lesson-index'
 import { practiceLabels } from '../adaptive/modes'
 import { useLearningModel, type LearningProps } from '../adaptive/use-learning-model'
+import { GuestAccountPrompt } from '../account/GuestAccountPrompt'
 
 export default function Progress({ sessions, lessons }: LearningProps) {
   const stats = summarize(sessions)
@@ -18,6 +19,7 @@ export default function Progress({ sessions, lessons }: LearningProps) {
   const strong = model?.concepts.filter(item => item.category === 'Strong understanding').slice(0, 5)
   return <div className="page-enter">
     <header className="page-heading"><span className="eyebrow accent-text">LEARNING ACTIVITY</span><h1>Your progress</h1><p>See what you’ve practiced and where to focus next.</p></header>
+    <GuestAccountPrompt />
     <div className="stats-grid progress-stats">
       {[
         { label: 'Distinct questions attempted', value: first?.length ?? '—', icon: BookOpen, tone: 'violet' },

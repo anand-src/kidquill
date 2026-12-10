@@ -22,6 +22,11 @@ const PublishedLibrary = lazy(() => import('../features/learn/PublishedLibrary')
 const AdminLogin = lazy(() => import('../features/admin/AdminLogin'))
 const AuthCallback = lazy(() => import('../features/auth/AuthCallback'))
 const ResetPassword = lazy(() => import('../features/auth/ResetPassword'))
+const SignUpPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.SignUpPage })))
+const SignInPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.SignInPage })))
+const VerifyEmailPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.VerifyEmailPage })))
+const WelcomePage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.WelcomePage })))
+const studentAuthPaths = ['/sign-up', '/sign-in', '/verify-email', '/welcome']
 const Studio = lazy(() => import('../features/studio/Studio').catch(() => ({
   default: () => <main className="quiz-main"><h1>Studio requires a connection</h1><Link to="/">Back to Kidquill</Link></main>,
 })))
@@ -69,12 +74,16 @@ function Workspace() {
   // The administrator and authentication portals are independent of learner
   // storage: they must open even when learning data is unavailable, and they
   // never render the student shell.
-  if (isAdminPath(pathname) || isAuthPath(pathname)) return <Suspense fallback={status}><Routes>
+  if (isAdminPath(pathname) || isAuthPath(pathname) || studentAuthPaths.includes(pathname)) return <Suspense fallback={status}><Routes>
     <Route path={adminRoute(adminPaths.login)} element={<AdminLogin />} />
     <Route path={adminRoute(adminPaths.recovery)} element={<AdminLogin initialMode="recover" />} />
     <Route path={adminRoute(`${adminPaths.dashboard}/:section?`)} element={<Studio />} />
     <Route path="auth/callback" element={<AuthCallback />} />
     <Route path="auth/reset-password" element={<ResetPassword />} />
+    <Route path="sign-up" element={<SignUpPage />} />
+    <Route path="sign-in" element={<SignInPage />} />
+    <Route path="verify-email" element={<VerifyEmailPage />} />
+    <Route path="welcome" element={<WelcomePage />} />
     <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
   </Routes></Suspense>
   if (!data) return status
