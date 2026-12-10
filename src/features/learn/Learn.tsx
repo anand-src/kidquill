@@ -7,7 +7,7 @@ import { courseFinalAssessment, coursePracticeSets, courseRevisionSets, sameQues
 import { sectionsFor } from '../../data/course-sections'
 import type { Question } from '../../data/schema'
 import { play } from '../../services/audio'
-import { startSession, type LessonProgress } from '../../services/database'
+import { startAdaptiveSession, startSession, type LessonProgress } from '../../services/database'
 import { ProgressBar } from '../../components/ui'
 import { CourseMark } from '../../components/CourseMark'
 import type { Session } from '../quiz/engine'
@@ -34,15 +34,27 @@ export default function Learn({ sessions, progress }: { sessions: Session[]; pro
     return () => { current = false }
   }, [language, topic])
   if ((id && !language) || (topicId && !topic)) return <section className="card empty"><h1>Lesson unavailable</h1><Link to="/learn">Back to Learn</Link></section>
-  async function start(ids: string[], kind: Session['kind'] = 'lesson', topicId = topic?.id) {
-    if (!language || !topicId || pending) return
+  async function start(ids: string[], kind: Session['kind'] = 'lesson') {
+    if (!language || !topic || pending) return
     setPending(ids[0])
     setError('')
     play('click')
     try {
-      const session = await startSession(language.id, topicId, ids, kind)
+      const session = await startSession(language.id, topic.id, ids, kind)
       navigate(`/quiz/${session.id}`)
     } catch { setError('Could not start this lesson. Please try again.') }
+    finally { setPending(undefined) }
+  }
+  /** Revision and the final assessment use the adaptive grading protocol (<=20 questions). */
+  async function startAdaptive(ids: string[], mode: 'revision' | 'mixed') {
+    if (!language || pending) return
+    setPending(ids[0])
+    setError('')
+    play('click')
+    try {
+      const session = await startAdaptiveSession(ids, mode, language.id)
+      navigate(`/quiz/${session.id}`)
+    } catch { setError('Could not start this practice. Please try again.') }
     finally { setPending(undefined) }
   }
   if (topic && language) {
@@ -140,9 +152,9 @@ export default function Learn({ sessions, progress }: { sessions: Session[]; pro
           <p className="muted">Revisit a whole section, or check your understanding of the complete course.</p>
           <div className="topic-readings">
             {revisionSets.map(set => <button className="button secondary" type="button" key={set.key} disabled={Boolean(pending)}
-              onClick={() => void start(set.ids, 'review', 'revision')}>{set.title} · {set.ids.length} questions</button>)}
+              onClick={() => void startAdaptive(set.ids, 'revision')}>{set.title} · {set.ids.length} questions</button>)}
             {assessment && <button className="button primary" type="button" disabled={Boolean(pending)}
-              onClick={() => void start(assessment.ids, 'lesson', 'assessment')}>{assessment.title} · {assessment.ids.length} questions</button>}
+              onClick={() => void startAdaptive(assessment.ids, 'mixed')}>{assessment.title} · {assessment.ids.length} questions</button>}
           </div>
           {error && <p role="alert">{error}</p>}
         </section>}

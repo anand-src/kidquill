@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import { openIsolatedPostgres } from '../../scripts/isolated-postgres'
 import { pythonQuestions } from '../../src/data/questions/python'
 import { pythonLessons } from '../../src/features/learn/content/python'
-import { pythonLessonSets } from '../../src/data/python-sets'
+import { pythonFinalAssessment, pythonLessonSets, pythonRevisionSets } from '../../src/data/python-sets'
 
 const owner = '00000000-0000-4000-8000-000000000061'
 let database: Awaited<ReturnType<typeof openIsolatedPostgres>>
@@ -47,6 +47,21 @@ it('grades a canonical Python lesson set with the server-side key and rejects ma
     .rejects.toThrow(/Invalid session progress|Unknown question version/)
   await expect(write('session', 'python-canonical-array', { ...session, id: 'python-canonical-array', questionIds: [ids[1], ...ids.slice(1)] }))
     .rejects.toThrow(/Invalid session progress/)
+})
+
+it('accepts Python revision sets and the final assessment through the adaptive protocol', async () => {
+  const runs = [
+    ['python-revision-set', 'revision', pythonRevisionSets['revision-getting-started']],
+    ['python-final-assessment', 'mixed', pythonFinalAssessment],
+  ] as const
+  for (const [id, mode, ids] of runs) {
+    const result = await write('session', id, {
+      id, language: 'python', topic: 'adaptive', kind: 'adaptive', mode,
+      questionIds: ids, questionVersions: ids.map(() => 1), index: 0,
+      startedAt: 1000, updatedAt: 2000, status: 'active', attempts: [],
+    })
+    expect(result.rows[0].result.content.language).toBe('python')
+  }
 })
 
 it('accepts Python reading visits and objectives and rejects unknown ones', async () => {
