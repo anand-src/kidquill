@@ -277,7 +277,38 @@ The guest-only build emits `index-CgBDiv0X.js` at 403,790 raw / 130,734 bytes gz
 
 Lighthouse 13.7 also reports an experimental `agentic-browsing` category at 50. It is not part of the release gate and is excluded from the table. These remain local lab measurements, not field INP or real-user data.
 
-[Phase 7.1 Lighthouse artifacts](../artifacts/phase7.1/performance/) · [Feedback samples](../artifacts/phase7.1/performance/playwright-metrics.json) · [Startup inventory](../artifacts/phase7.1/startup/startup-js.json)
+## Post-redesign regression check (2026-12-10)
+
+The v1.1.0 redesign changed the token layer, the shared UI stylesheet, the app
+shell and the quiz/results surfaces. The guest build was re-measured because the
+release budget applies to the build that ships, not to a previous candidate.
+
+| Metric | Phase 7.1 candidate | v1.1.0 guest build | Target |
+| --- | ---: | ---: | ---: |
+| Mobile Lighthouse | 99 / 100 / 100 / 100 | **98 / 100 / 100 / 100** | ≥95 |
+| Desktop Lighthouse | 100 | **100 / 100 / 100 / 100** | ≥95 |
+| Mobile LCP | 2.258–2.264 s | **2.409 / 2.456 / 2.458 s** | ≤2.5 s |
+| Desktop LCP | 0.537 s | **0.563 s** | ≤2.5 s |
+| Mobile CLS | 0.0389 | **0.0389** | ≤0.1 |
+| Desktop CLS | 0.0240 | **0.0239** | ≤0.1 |
+| Mobile TBT | 0 ms | **0 / 9 / 0 ms** | — |
+| Guest startup JavaScript | 130,734 bytes | **131,470 bytes** (407,002 raw) | <200,000 |
+| Guest stylesheet | 7,866 bytes | **8,320 bytes** (32,740 raw) after removing dead AI CSS | — |
+
+Main-thread work rose from 498 ms to 540–711 ms and script evaluation from 150 ms
+to 169–235 ms, so the redesign is genuinely heavier at startup, not just noisier.
+An earlier run on a busy machine reached 2.525 s LCP and 116 ms TBT; it is kept in
+`artifacts/phase7.1/performance/2026-12-10/` alongside the three clean runs in
+`2026-12-10b/`. The 2.5 s budget currently holds by 40–90 ms, so it should be
+treated as at risk. The redesign's sticky translucent top bar
+(`backdrop-filter`) and larger style layer are the first suspects if more margin
+is needed.
+
+Removing the dead `.ai-*` rules (styles for the retired AI panel, referenced by no
+component) cut the stylesheet from 36,190 to 32,740 raw bytes and from 8,880 to
+8,320 bytes gzip. It did not change the JavaScript entry.
+
+[Phase 7.1 Lighthouse artifacts](../artifacts/phase7.1/performance/) · [2026-12-10 runs](../artifacts/phase7.1/performance/2026-12-10b/) · [Feedback samples](../artifacts/phase7.1/performance/playwright-metrics.json) · [Startup inventory](../artifacts/phase7.1/startup/startup-js.json)
 
 ## Evidence
 

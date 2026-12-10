@@ -1,9 +1,10 @@
 import { memo, useEffect, useState } from 'react'
 
-// v1.0 ships the C course only. Add a grammar here when its course ships; unknown
-// languages render as a plain code block instead of loading an unused bundle.
+// Register a grammar only for shipped courses; unknown languages render as a
+// plain code block instead of loading an unused bundle.
 const grammars = {
   c: () => import('shiki/langs/c.mjs'),
+  python: () => import('shiki/langs/python.mjs'),
 }
 const highlighters = new Map<string, ReturnType<typeof loadHighlighter>>()
 async function loadHighlighter(language: keyof typeof grammars) {

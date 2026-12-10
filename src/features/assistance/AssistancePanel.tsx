@@ -67,8 +67,8 @@ export default function AssistancePanel(props: Props) {
   async function another() {
     if (!('question' in props) || !props.attempt) return
     try {
-      const { languages } = await import('../../data/curriculum')
-      const next = selectSimilarQuestion(await languages[0].load(), props.question, new Set([...props.seen, ...offered.current]))
+      const { resolveCourse } = await import('../../data/curriculum')
+      const next = selectSimilarQuestion(await resolveCourse(props.question.language).load(), props.question, new Set([...props.seen, ...offered.current]))
       setSimilar(next)
       setPick(undefined)
       setSelection([])

@@ -33,6 +33,22 @@ function decode(row: StudioRow) {
   if (doc.kind === 'question') doc.data.question.version = row.version
   return doc
 }
+/** Language and topic are shared by every language-aware document kind. */
+function documentLanguage(doc: Document) {
+  switch (doc.kind) {
+    case 'language': return doc.id
+    case 'question': return doc.data.question.language
+    case 'topic': case 'lesson': case 'set': case 'quiz': return doc.data.language
+    default: return undefined
+  }
+}
+function documentTopic(doc: Document) {
+  switch (doc.kind) {
+    case 'question': return doc.data.question.topic
+    case 'lesson': case 'set': case 'quiz': return doc.data.topic
+    default: return undefined
+  }
+}
 
 export default function Studio() {
   const section = adminSection(useParams().section)
@@ -254,7 +270,9 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
   const visible = items.filter(({ doc, row }) => {
     if (filter.state && (row?.state ?? 'published') !== filter.state) return false
     const q = doc.kind === 'question' ? doc.data.question : undefined
-    return (filter.language === '' || q?.language === filter.language) && (!filter.topic || q?.topic === filter.topic) &&
+    const language = documentLanguage(doc)
+    const topic = documentTopic(doc)
+    return (filter.language === '' || language === filter.language) && (!filter.topic || topic === filter.topic) &&
       (!filter.difficulty || q?.difficulty === filter.difficulty) && (!filter.type || q?.type === filter.type) &&
       `${doc.id} ${doc.title} ${q?.question ?? ''}`.toLowerCase().includes(query.trim().toLowerCase())
   })
@@ -264,6 +282,9 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
   const draftType = newKind ?? active?.doc.kind
   const canEdit = !row || ['draft','validated','reviewed'].includes(row.state)
   const pageIndex = Math.min(page, Math.max(0, Math.ceil(visible.length / pageSize) - 1))
+  const languageOptions = catalog.filter(item => item.kind === 'language').map(item => ({ id: item.id, title: item.title }))
+  const topicOptions = catalog.filter(item => item.kind === 'topic' && (!filter.language || item.data.language === filter.language)).map(item => ({ id: item.id, title: item.title }))
+  const showsTopic = kinds.some(kind => ['topic', 'lesson', 'question', 'set', 'quiz'].includes(kind))
   const discard = () => !dirty || window.confirm('Discard unsaved Studio edits?')
   function operate(action: string) {
     if (!active || !row || !discard()) return
@@ -290,14 +311,22 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
       <label>Publication state<select value={filter.state} onChange={event => { setFilter({ ...filter, state: event.target.value }); setPage(0) }}>
         {['','draft','validated','reviewed','published','archived'].map(value => <option key={value} value={value}>{value || 'All states'}</option>)}
       </select></label>
-      {kinds.includes('question') && (Object.keys(filter) as (keyof typeof filter)[]).filter(key => key !== 'state').map(key => {
-        const options = key === 'language' || key === 'topic' ? catalog.filter(item => item.kind === key).map(item => item.id)
-          : key === 'type' ? ['single_choice','true_false','output','error','fill','multiple'] : ['beginner','intermediate','advanced']
-        return <label key={key}>{key[0].toUpperCase() + key.slice(1)}<select value={filter[key]}
-          onChange={event => { setFilter({ ...filter, [key]: event.target.value }); setPage(0) }}>
-          <option value="">All</option>{options.map(value => <option key={value}>{value}</option>)}
+      {languageOptions.length > 1 && <label>Language<select value={filter.language} onChange={event => {
+        setFilter(current => ({ ...current, language: event.target.value, topic: '' })); setPage(0)
+      }}>
+        <option value="">All languages</option>{languageOptions.map(option => <option key={option.id} value={option.id}>{option.title}</option>)}
+      </select></label>}
+      {showsTopic && <label>Topic<select value={filter.topic} onChange={event => { setFilter({ ...filter, topic: event.target.value }); setPage(0) }}>
+        <option value="">All topics</option>{topicOptions.map(option => <option key={option.id} value={option.id}>{option.title}</option>)}
+      </select></label>}
+      {kinds.includes('question') && <>
+        <label>Difficulty<select value={filter.difficulty} onChange={event => { setFilter({ ...filter, difficulty: event.target.value }); setPage(0) }}>
+          <option value="">All</option>{['beginner', 'intermediate', 'advanced'].map(value => <option key={value}>{value}</option>)}
         </select></label>
-      })}
+        <label>Type<select value={filter.type} onChange={event => { setFilter({ ...filter, type: event.target.value }); setPage(0) }}>
+          <option value="">All</option>{['single_choice', 'true_false', 'output', 'error', 'fill', 'multiple'].map(value => <option key={value}>{value}</option>)}
+        </select></label>
+      </>}
     </div>
     <div className="studio-actions">{kinds.map(kind => <button className="button secondary" key={kind} onClick={() => {
       if (!discard()) return

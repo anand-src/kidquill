@@ -1,41 +1,47 @@
 # Release approval request — Phase 7.1
 
-Prepared 2026-12-09. This document lists the exact external actions that need the
-release owner's explicit approval. None of them has been performed.
+Prepared 2026-12-09; re-checked 2026-12-10. This document lists the exact
+external actions that need the release owner's explicit approval.
 
 ## Boundary
 
-- The hosted project `xjnjusihusezvrkskvle` is unchanged. Only read-only SQL
-  inspection and advisory checks have run.
-- No software has been installed for Phase 7.1.
-- No Git repository, GitHub repository or Vercel project exists.
-- Nothing has been deployed, pushed or tagged.
-- The pending migration `20261209000100_kidquill_publishing.sql` has not been
-  applied, and its dry run has not been executed.
+- This agent has made no hosted write. Only read-only SQL inspection and advisory
+  checks have run from here.
+- The hosted project now **already contains the Phase 7 schema**, three confirmed
+  learner accounts, six learner rows and one administrator role. Those changes
+  were made outside this agent.
+- `supabase_migrations.schema_migrations` does **not** contain
+  `20261209000100`, so schema and ledger disagree. See
+  `supabase/operations/phase7-ledger-reconcile.sql` and the reconciliation
+  section of [the Phase 7.1 report](PHASE_7_1_REPORT.md).
+- A Git repository exists and tracks `origin/master` at `anand-src/kidquill`,
+  with `1.1.0` in `package.json`. No commit, tag, push or deployment has been
+  made by this agent.
+- The Supabase CLI is installed (`supabase 3.5.0`). PostgreSQL client tools and
+  `age` are not.
+- Because real learner rows now exist and the Free plan has no automatic backup,
+  item B is the most urgent request.
 
-## A. Install local release tooling
+## A. Install the remaining local release tooling
 
-Needed for an off-host backup, restore rehearsal and a linked migration dry run.
-Docker is not required: the rehearsal uses a temporary local PostgreSQL cluster.
+Needed for an off-host backup and the isolated restore rehearsal. Docker is not
+required: the rehearsal uses a temporary local PostgreSQL cluster.
 
 | Tool | Source | Why |
 | --- | --- | --- |
 | PostgreSQL 17 client tools | `winget` package `PostgreSQL.PostgreSQL.17` | `psql`, `pg_dump`, `pg_restore`, `initdb`, `pg_ctl`, `createdb` |
 | `age` 1.4 | `winget` package `FiloSottile.age` | Encrypt the database dump before it leaves the machine |
-| Supabase CLI | `npm install --save-dev supabase` (lockfile-tracked) | `migration list`, `db push --dry-run`, local state |
 
 ```powershell
 winget install --id PostgreSQL.PostgreSQL.17 --exact --accept-package-agreements --accept-source-agreements
 winget install --id FiloSottile.age --exact --accept-package-agreements --accept-source-agreements
-npm install --save-dev supabase
 ```
 
 Installing PostgreSQL creates a local service and a `postgres` superuser unless
 the installer is directed otherwise. I will keep the service stopped if the
 installer does not offer that choice, and I will only start a separate throwaway
-cluster for the rehearsal. No paid service is involved. Adding the Supabase CLI
-updates `package.json` and `package-lock.json`; after installation I will re-run
-the typecheck, lint, test and build gates before using it.
+cluster for the rehearsal. No paid service is involved.
+
 
 ## B. Create and verify the off-host backup (reads production)
 
@@ -127,24 +133,33 @@ the repository.
 ```powershell
 supabase link --project-ref xjnjusihusezvrkskvle
 supabase migration list --linked
-supabase db push --linked --dry-run
 ```
 
-Expected: four applied versions (`20261205000100`, `20261205000200`,
-`20261208000100`, `20261208000200`) and exactly one pending version
-(`20261209000100`). The dry run must show no statement other than the reviewed
-Phase 7 migration. I will stop there and present the output.
+Expected today: four applied versions (`20261205000100`, `20261205000200`,
+`20261208000100`, `20261208000200`) and exactly one "pending" version
+(`20261209000100`) whose objects nonetheless already exist. **Do not run
+`supabase db push --dry-run` before the ledger is reconciled**, because the file
+would be reported as pending and a push would try to recreate existing objects.
+After the owner-approved ledger repair in
+`supabase/operations/phase7-ledger-reconcile.sql` (or
+`supabase migration repair --status applied 20261209000100`), the list should show
+five applied and zero pending versions.
 
 ## E. Separate approval before any production write
 
-After A–D pass, the following still need their own approval and will not run in
-the same step:
+These still need their own approval and will not run in the same step:
 
-1. `supabase db push --linked` for `20261209000100_kidquill_publishing.sql`.
-2. `supabase/operations/phase7-verify.sql` and the security advisors.
-3. First administrator provisioning with the owner's exact confirmed Auth UUID.
-4. Hosted publishing and account acceptance with disposable identities.
-5. Repository creation, first commit, tag, GitHub push and Vercel deployment.
+1. Ledger reconciliation for `20261209000100` (a write to
+   `supabase_migrations.schema_migrations` only).
+2. A durable fix that makes `20261209000100_kidquill_publishing.sql` re-runnable
+   (`if not exists` guards and `create or replace function`).
+3. Hosted publishing and account acceptance with a disposable identity, including
+   grading against a revised version and account deletion.
+4. Administrator revocation and unauthorized-access denial checks.
+5. Making the first administrator's UUID-to-owner mapping explicit and recorded.
+6. Tagging a release — `package.json` is `1.1.0`, so `v1.0.0` no longer matches —
+   and any further push or Vercel deployment.
+
 
 ## F. Email registration decision
 
@@ -163,10 +178,13 @@ without a separate decision.
 
 Approve or reject each item explicitly:
 
-- [ ] A — install PostgreSQL 17, age and the Supabase CLI
+- [ ] A — install PostgreSQL 17 client tools and `age` (Supabase CLI is already present)
 - [ ] B — create the encrypted off-host backup (owner supplies `DATABASE_URL`)
 - [ ] C — run the isolated local restore rehearsal
-- [ ] D — run the linked migration list and dry run
+- [ ] D — link the CLI and run the read-only `migration list`
+- [ ] E1 — reconcile the `20261209000100` ledger row
+- [ ] E2 — make the migration file re-runnable
 - [ ] F — email path: domain + SMTP, or guest-first beta
 
-Items E remain blocked until A–D produce evidence.
+Items E2–E6 remain blocked until A–D produce evidence.
+

@@ -67,7 +67,8 @@ try {
   const sw = await fetch(`${base}/sw.js`)
   if (sw.headers.get('cache-control') !== 'no-cache, no-store, must-revalidate') failures.push('sw.js is not no-cache')
   const html = await (await fetch(`${base}/`)).text()
-  const asset = html.match(/(?:src|href)="\.\/(assets\/[^"]+\.(?:js|css))"/)?.[1]
+  // Vite emits absolute asset URLs with `base: '/'`; tolerate a relative base too.
+  const asset = html.match(/(?:src|href)="(?:\.?\/)(assets\/[^"]+\.(?:js|css))"/)?.[1]
   if (!asset) failures.push('Built index.html did not reference a bundled asset')
   else {
     const cache = (await fetch(`${base}/${asset}`)).headers.get('cache-control')
@@ -83,9 +84,10 @@ try {
   page.on('requestfailed', request => errors.push(`${request.method()} ${request.url()} ${request.failure()?.errorText ?? ''}`))
 
   const routes = [
-    ['/', 'Build your coding skills.'],
+    ['/', 'Overview'],
     ['/#/learn', 'Learn'],
     ['/#/learn/c', 'C Programming'],
+    ['/#/learn/python', 'Python Programming'],
     ['/#/settings', 'Settings'],
     ['/#/library', 'Published library'],
   ]

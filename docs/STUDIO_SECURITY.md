@@ -31,6 +31,15 @@ supabase db push --linked
 supabase migration list --linked
 ```
 
+**Known drift on 2026-12-10.** The Phase 7 objects are already present on the
+hosted project while the ledger still lists only four migrations. A dry run will
+therefore report `20261209000100` as pending and a push would try to recreate
+existing tables, the index and the functions. Reconcile the ledger first with
+`supabase/operations/phase7-ledger-reconcile.sql`, which records the version only
+after checking that every Phase 7 object exists, then re-run
+`supabase migration list --linked`.
+
+
 Verify preserved counts, retained attempts, RLS/grants, and student denial on draft tables. Confirm that the catalogue excludes private data. The reviewed read-only checks are in `supabase/operations/phase7-verify.sql`. Publish a reviewed test quiz and verify discovery and grading with a separate verified learner, including a revised release and removal from discovery. Do not declare hosted acceptance from a local fixture.
 
 ## First-admin bootstrap

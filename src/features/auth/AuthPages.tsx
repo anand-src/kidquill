@@ -139,7 +139,7 @@ export function WelcomePage() {
     try {
       if (saveName && name.trim()) await updateDisplayName(name)
       await completeWelcome()
-      navigate(readDestination() ?? '/learn/c', { replace: true })
+      navigate(readDestination() ?? '/learn', { replace: true })
     } catch (cause) {
       setError(friendlyAuthError(cause as AuthErrorLike, 'Your workspace could not be updated. Try again.'))
     } finally { setBusy(false) }

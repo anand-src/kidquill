@@ -29,7 +29,7 @@ const concepts: [concept: string, matches: RegExp][] = [
 
 /** Supplemental tags derived from the stable authored slug, without editing the published bank. */
 export function questionConcepts(question: Pick<Question, 'id' | 'topic'>) {
-  const slug = question.id.slice(`c-${question.topic}-`.length).replace(/^practice-/, '')
+  const slug = question.id.replace(/^[a-z]+-/, '').replace(/^practice-/, '')
   return [question.topic, ...concepts.filter(([, matches]) => matches.test(slug)).map(([concept]) => concept)]
 }
 

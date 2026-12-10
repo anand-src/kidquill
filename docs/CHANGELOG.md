@@ -1,5 +1,26 @@
 # Changelog
 
+## Kidquill v1.3.0 — Multi-language release (2026-12-10)
+
+- Shipped the complete **Python Programming** course: 20 lessons across 6 sections, 100 verified questions (70 beginner / 25 intermediate / 5 advanced), 20 lesson practice sets, 6 section revision sets and a 20-question final assessment. C remains complete at 340 questions, 65 practice sets and 14 lessons: **440 questions, 92 practice sets and 34 lessons** in total.
+- Registered Python in the canonical course registry with lazy question-bank and lesson loading, a persisted course switcher, language-aware lesson routes, topic practice, revision and assessment entry points, dashboard recommendations, personalized practice, progress, saved-content filters and backup restore.
+- Added Python syntax highlighting (lazy Shiki grammar), code copying and original SVG language marks; fixed C-only links, references and roadmap text leaking into Python surfaces.
+- Added server-side canonical Python grading and reading objectives through the additive multi-language evidence migration, plus a generated Python content seed (100 keys, 100 versions, 20 objective rows, 20 lesson sets) whose conflict checks now compare answers, options, versions, topics, objectives and set membership. Mixed languages, unknown versions and manipulated arrays are rejected; replay deduplication and account isolation are preserved.
+- Completed Studio language and dependent topic filters for all language-aware content kinds, with language-aware editor selectors.
+- Fixed 320–360 px header overflow and lesson-heading focus after lazy content resolves.
+- Verified `npm run typecheck`, `npm run lint`, **92 Vitest in 32 files**, **39 student Playwright scenarios** at 320–1920 px in both themes, the production build, migration/schema check (**440 keys, 440 versions, 85 sets, 34 readings**), Phase 5 grading (164 sets, 1360 attempts), the release-header check and the repository secret scan (0 findings). Mobile LCP on the local production preview at 390 px measured **340 ms**; Lighthouse is not installed in this environment, so no throttled Lighthouse score is claimed.
+- **Hosted database changes were not applied.** The two additive migrations require explicit owner approval. See [Release v1.3.0](RELEASE_V1_3_0.md) for backup, verification queries and forward-recovery steps.
+
+## Unreleased — release preparation follow-up (2026-12-10)
+
+- Reconciled the release documentation with the real repository and hosted state: `anand-src/kidquill` on `master` at `0bcc7e6`, `package.json` `1.1.0`, three confirmed email accounts, six learner rows, one administrator role, and the Phase 7 schema applied even though the migration ledger still lists only four versions.
+- Added `supabase/operations/phase7-ledger-reconcile.sql`, which records the `20261209000100` row only after proving every Phase 7 object exists and fails closed otherwise. It is not executed.
+- Fixed two defects in `scripts/verify-release-headers.mjs`: the `.*` wildcard was escaped in the site's own header matcher, and the asset check rejected Vite's absolute `/assets/…` URLs. The Vercel configuration was not weakened.
+- Removed the dead `.ai-*` stylesheet block left from the retired AI panel (36,190 → 32,740 raw CSS bytes, 8,880 → 8,320 gzip). No component referenced those classes.
+- Added `.opencode/` to `.gitignore` so local agent tooling stays untracked.
+- Re-measured the v1.1.0 guest build: **98/100/100/100** mobile, **100/100/100/100** desktop, mobile LCP **2.409–2.458 s**, desktop LCP **0.563 s**, CLS **0.0389** / **0.0239**, TBT **0–9 ms**, guest entry **131.47 kB gzip**. The earlier v1.1.0 changelog figure of 2.265 s was not reproducible here; one contended run reached 2.525 s, so the 2.5 s budget is now close.
+- Re-verified **71 Vitest in 25 files**, **35 guest Playwright** scenarios, the isolated 5-migration check, 57 scanned build assets with 0 secret findings, and the repository secret scan with 0 findings.
+
 ## Kidquill v1.2.1 — Authentication, student profile and onboarding
 
 - Added dedicated passwordless routes for sign-up, sign-in, email verification and optional welcome onboarding, sharing the existing Supabase OTP service. Sign-in requests never create accounts, and both flows return generic public messages to limit account enumeration.

@@ -32,7 +32,7 @@ const write = (kind:string,id:string,content:unknown,user=student) => as<{ resul
 
 it('adds exact supplemental keys/sets and grades pinned adaptive versions without rewriting accepted attempts',async () => {
   const counts=await database.query('select (select count(*)::int from kidquill_private.question_versions) as keys,(select count(*)::int from kidquill_private.lesson_sets) as sets')
-  expect(counts.rows).toEqual([{keys:340,sets:65}])
+  expect(counts.rows).toEqual([{keys:440,sets:85}])
   for(const topic of ['structures','files']) {
     const subset=supplementalQuestions.filter(item=>item.topic===topic)
     const keys=await database.query('select id,option_ids,correct_ids from kidquill_private.question_versions where topic=$1 order by id',[topic])

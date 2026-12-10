@@ -2,33 +2,46 @@
 
 Kidquill v1.0 is a C-only, local-first web app. It is a static Vite build. Supabase supplies optional accounts and the Phase 7 published-content backend. No server-side application process is deployed.
 
-Nothing in this document has been published. The proposed repository and Vercel project do not exist yet.
+Nothing in this document has been deployed by this agent. As of 2026-12-10 a Git
+repository exists locally and tracks `origin/master` at
+`https://github.com/anand-src/kidquill.git`, with HEAD `0bcc7e6`
+(“v1.1.0 premium UI/UX redesign”). Repository visibility and any Vercel project
+could not be verified from this machine; `vercel` is installed but the workspace
+is not linked.
 
-## Proposed GitHub repository
+## GitHub repository
 
-| Setting | Proposed value |
+| Setting | Actual / proposed value |
 | --- | --- |
-| Repository | `kidquill` |
-| Visibility | Private |
-| Default branch | `main` |
-| Release tag | `v1.0.0` |
+| Repository | `anand-src/kidquill` |
+| Visibility | Private was intended; confirm in GitHub (not verifiable here) |
+| Default branch | `master` (the earlier plan said `main`) |
+| Release tag | `v1.1.0` — `package.json` is `1.1.0`, so `v1.0.0` no longer matches |
 | Framework | Vite |
 | Package manager | npm with `package-lock.json` |
-| Node | 22 LTS (`.nvmrc`, `engines >=22.12.0`) |
+| Node | 22 LTS (`.nvmrc`, `engines ^22.12.0`) |
 
-The first commit must be created only after the release owner reviews the staged file list and the repository secret scan. Do not push until separate approval.
+History already exists and has been pushed. Any further commit, tag or push needs
+owner approval. `npm run release:repo-secrets` must pass on the exact staged file
+list before each of them.
 
-### Before the first commit
+
+### Before each future commit
 
 ```sh
-git init
-git add .
+git add <reviewed files>
 npm run release:repo-secrets
 git status --short
-git commit -m "Kidquill v1.0.0 release candidate"
+git commit -m "<summary>"
 ```
 
-`npm run release:repo-secrets` scans tracked and untracked non-ignored files. It fails on private environment files, Supabase secret keys, privileged JWTs, private key blocks, database URLs with passwords, SMTP passwords and email-provider API keys. The pre-Phase 7 checkpoint archive, database dumps, encrypted backups, browser traces and test output are excluded by `.gitignore`.
+`npm run release:repo-secrets` scans tracked files. It fails on private
+environment files, Supabase secret keys, privileged JWTs, private key blocks,
+database URLs with passwords, SMTP passwords and email-provider API keys. The
+pre-Phase 7 checkpoint archive, database dumps, encrypted backups, browser traces
+and test output are excluded by `.gitignore`; `.opencode/` is now excluded too
+because it holds per-machine agent tooling.
+
 
 ## Vercel project
 
@@ -38,10 +51,15 @@ git commit -m "Kidquill v1.0.0 release candidate"
 | Install command | `npm ci` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
-| Production branch | `main` |
+| Production branch | `master` (current remote default) |
 | Node version | 22.x |
 
-`vercel.json` sets the framework, install/build/output settings and response headers. No rewrite is required because the app uses hash routing. Do not add a catch-all rewrite that hides missing static assets.
+`vercel.json` sets the framework, install/build/output settings, Clean-URL
+rewrites and response headers. Student pages use hash routing, but the
+administrator portal (`/kq-studio-7x9m4v2p…`), `/account` and the auth callbacks
+(`/auth…`) use browser-history URLs, so those paths must rewrite to
+`/index.html` or a refresh returns 404. Do not add a catch-all rewrite that
+hides missing static assets.
 
 ### Environment variables
 

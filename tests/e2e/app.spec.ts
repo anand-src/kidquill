@@ -166,12 +166,9 @@ test('shows Kidquill branding and keeps guest practice available without a cloud
   await expect(page).toHaveTitle('Kidquill — Learn. Code. Grow.')
   const manifest = await (await page.request.get('/manifest.webmanifest')).json()
   expect(manifest.name).toBe('Kidquill')
-  await page.getByRole('link', { name: 'Account', exact: true }).click()
-  // Guest mode appears only when this build has no cloud project. With one
-  // configured, the same page offers email sign-in. Both must still let a
-  // learner continue without an account.
-  await expect(page.getByRole('heading', { name: /^(Guest mode|Continue with email)$/ })).toBeVisible()
-  await page.getByRole('link', { name: /Continue (learning|as guest)/ }).click()
+  await page.goto('/#/account')
+  await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: /Continue (learning|as guest)/ }).first().click()
   await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible()
 })
 
@@ -192,4 +189,34 @@ test('opens dedicated sign-up and sign-in routes', async ({ page }) => {
   await page.goto('/#/sign-in')
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible()
+})
+
+test('fails safely on an unknown course route', async ({ page }) => {
+  await page.goto('/#/learn/xyz/lesson/program-structure')
+  await expect(page.getByRole('heading', { name: 'Lesson unavailable' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Introduction and syntax' })).toHaveCount(0)
+})
+
+test('opens the Python course, reads a lesson and completes a Python practice question', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#/learn/python')
+  await expect(page.getByRole('heading', { name: 'Python Programming', exact: true })).toBeVisible()
+  await expect(page.getByText('0 of 20 lessons complete')).toBeVisible()
+  await page.getByRole('link', { name: 'Start first lesson' }).click()
+  await expect(page.getByRole('heading', { name: 'Introduction to Python' })).toBeFocused()
+  // The Python roadmap must never leak C lessons or C-only guidance.
+  await expect(page.getByRole('link', { name: 'Introduction and syntax' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Copy example' }).click()
+  await expect(page.getByText('Example copied.')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('print("Hello, World!")')
+  await page.getByLabel('Run your first Python program', { exact: false }).click()
+  await expect(page.getByText('1 of 3 checked')).toBeVisible()
+  await page.goto('/#/learn/python/py-getting-started')
+  await expect(page.getByRole('heading', { name: 'Getting started', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Start quiz', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'What does this program print?', exact: true })).toBeVisible()
+  await page.getByRole('group', { name: 'Answer choices' }).getByRole('button', { name: 'Hello, World!', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Correct!' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Correct!' })).toBeVisible()
 })

@@ -1,7 +1,8 @@
 import type { Question } from './schema'
+import { pythonCourse } from './python-course'
 
 export interface Topic { id: string; title: string; description: string; level: number; questionCount: number }
-interface Language {
+export interface Language {
   id: string
   name: string
   mark: string
@@ -27,7 +28,7 @@ export const isHostedPractice = (session: { kind: string; language: string; topi
   (session.kind === 'lesson' || session.kind === 'review') && session.language === 'c' && legacyTopics.some(topic => topic.id === session.topic)
 export const isHostedBookmark = (id: string) => legacyTopics.some(topic => id.startsWith(`c-${topic.id}-`))
 
-export const languages: Language[] = [{
+export const cCourse: Language = {
   id: 'c', name: 'C Programming', mark: 'C', description: 'Build a strong foundation in C, from your first line to structures, files and pointers.',
   topics: [...legacyTopics,
     { id: 'structures', title: 'Structures', description: 'Group, copy and access related data in records.', level: 11, questionCount: 10 },
@@ -37,8 +38,29 @@ export const languages: Language[] = [{
     const [legacy, supplemental] = await Promise.all([import('./questions/c'), import('./questions/supplemental')])
     return [...legacy.questions, ...supplemental.supplementalQuestions]
   },
-}]
+}
+
+/** Canonical course registry. C stays first so a missing preference keeps its old fallback. */
+export const languages: Language[] = [cCourse, pythonCourse]
 
 export async function loadBank() {
   return (await Promise.all(languages.map(language => language.load()))).flat()
+}
+
+/**
+ * Central course resolution. Unknown or missing ids fall back to the first
+ * registered course so existing C sessions keep working unchanged.
+ */
+export function resolveCourse(id?: string | null, courses: Language[] = languages): Language {
+  return courses.find(course => course.id === id) ?? courses[0]
+}
+
+/** True only when the id names a registered course; used by explicit routes. */
+export function hasCourse(id?: string | null, courses: Language[] = languages): boolean {
+  return Boolean(id && courses.some(course => course.id === id))
+}
+
+/** Registers an additional course at runtime. Dev/test use only. */
+export function registerCourse(course: Language) {
+  if (!languages.some(item => item.id === course.id)) languages.push(course)
 }

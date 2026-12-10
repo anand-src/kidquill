@@ -51,3 +51,6 @@ artifacts/phase7/backup/
 
 # Local project directories
 vite/
+
+# Local agent tooling and per-machine assistant configuration.
+.opencode/

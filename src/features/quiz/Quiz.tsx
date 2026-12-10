@@ -4,7 +4,8 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Modal, ProgressBar, SoundButton } from '../../components/ui'
 import { languages } from '../../data/curriculum'
 import type { Question } from '../../data/schema'
-import { practiceSets, sameQuestions } from '../../data/practice'
+import { coursePracticeSets, sameQuestions } from '../../data/practice'
+import { lessonsFor } from '../../data/lesson-index'
 import { play } from '../../services/audio'
 import { nextQuestion, recordHintOpened, saveAnswer, toggleBookmark } from '../../services/database'
 import { advance, type Session, shuffleOptions, submit } from './engine'
@@ -49,7 +50,7 @@ export default function Quiz({ sessions, saved }: { sessions: Session[]; saved: 
   const finalQuestion = session.index + 1 === session.questionIds.length
   const completed = sessions.filter(s => s.language === session.language && s.topic === session.topic && s.kind === 'lesson' && s.status === 'complete')
   const remaining = finalQuestion && session.kind === 'lesson'
-    ? practiceSets(content.bank.filter(q => q.topic === session.topic)).filter(set => !completed.some(s => sameQuestions(s.questionIds, set.ids)))
+    ? coursePracticeSets(session.language, session.topic, content.bank, lessonsFor(session.language)).filter(set => !completed.some(s => sameQuestions(s.questionIds, set.ids)))
     : []
   const finishesTopic = remaining.length === 1 && sameQuestions(remaining[0].ids, session.questionIds)
   return <QuestionScreen key={`${session.id}/${question.id}`} session={session} question={question} saved={saved.has(question.id)} finishesTopic={finishesTopic}
@@ -219,7 +220,7 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
             {!attempt && multiple ? 'Check answer' : last ? 'See results' : 'Continue'} <ArrowRight size={18} aria-hidden="true" />
           </button>
         </div>
-        {!local && !published && <Suspense fallback={null}><AssistancePanel question={question} attempt={attempt}
+        {!local && !published && question.language === 'c' && <Suspense fallback={null}><AssistancePanel question={question} attempt={attempt}
           seen={recent ?? []} onHint={() => {
             if (hintUsed.current) return
             hintUsed.current = true

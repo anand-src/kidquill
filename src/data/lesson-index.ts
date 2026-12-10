@@ -1,3 +1,5 @@
+import { pythonLessonEntries } from './python-course'
+
 /** Reading routes are independent of stable quiz topic IDs and ordered set contents. */
 export const cLessons = [
   { id: 'program-structure', title: 'Introduction and syntax', topic: 'fundamentals', minutes: 4, tags: ['program-structure', 'build-process'] },
@@ -17,4 +19,22 @@ export const cLessons = [
 ] as const
 
 export type LessonId = (typeof cLessons)[number]['id']
-export const lessonPath = (id: string) => `/learn/c/lesson/${id}`
+
+export interface LessonEntry { id: string; title: string; topic: string; minutes: number; tags: readonly string[] }
+
+/**
+ * Lesson indexes are per language. The C index keeps its literal ids; other
+ * courses register their own entries without touching C content.
+ */
+const lessonIndexes: Record<string, readonly LessonEntry[]> = { c: cLessons, python: pythonLessonEntries }
+
+export function lessonsFor(language: string, indexes: Record<string, readonly LessonEntry[]> = lessonIndexes): readonly LessonEntry[] {
+  return indexes[language] ?? []
+}
+
+export function registerLessonIndex(language: string, entries: readonly LessonEntry[]) {
+  lessonIndexes[language] = entries
+}
+
+/** C links keep their exact existing shape when no language is supplied. */
+export const lessonPath = (id: string, language = 'c') => `/learn/${language}/lesson/${id}`

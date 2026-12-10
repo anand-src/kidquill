@@ -119,8 +119,8 @@ export async function startSession(language: string, topic: string, questionIds:
     return session
   })
 }
-export function startAdaptiveSession(questionIds: string[], mode: PracticeMode) {
-  return startSession('c', 'adaptive', questionIds, 'adaptive', workspaceDatabase(), mode)
+export function startAdaptiveSession(questionIds: string[], mode: PracticeMode, language = 'c') {
+  return startSession(language, 'adaptive', questionIds, 'adaptive', workspaceDatabase(), mode)
 }
 /** Starts a session against one immutable published quiz version. */
 export async function startQuizSession(quiz: {

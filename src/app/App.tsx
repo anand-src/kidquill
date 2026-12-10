@@ -26,6 +26,7 @@ const SignUpPage = lazy(() => import('../features/auth/AuthPages').then(module =
 const SignInPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.SignInPage })))
 const VerifyEmailPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.VerifyEmailPage })))
 const WelcomePage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.WelcomePage })))
+const PreviewV13 = import.meta.env.DEV ? lazy(() => import('../features/design/PreviewV13')) : null
 const studentAuthPaths = ['/sign-up', '/sign-in', '/verify-email', '/welcome']
 const Studio = lazy(() => import('../features/studio/Studio').catch(() => ({
   default: () => <main className="quiz-main"><h1>Studio requires a connection</h1><Link to="/">Back to Kidquill</Link></main>,
@@ -64,6 +65,10 @@ function Workspace() {
     }
   }, [pathname])
   const data = useLiveQuery(() => readLearning().then(data => ({ data })).catch(() => ({ data: null })), [])
+  // v1.3 previews are development-only and removed before release.
+  if (import.meta.env.DEV && PreviewV13 && pathname.startsWith('/__v13')) return <Suspense fallback={status}>
+    <Routes><Route path="__v13/:surface?" element={<PreviewV13 />} /></Routes>
+  </Suspense>
   // Old public /admin URLs are genuinely not found; they are never redirected
   // into the private portal because that would confirm where it moved. The
   // browser pathname is checked because hash routing reports "/" as its path.
@@ -98,7 +103,7 @@ function Workspace() {
     <Suspense fallback={status}><Routes>
       <Route element={<AppShell />}>
         <Route index element={<Dashboard sessions={sessions} lessons={lessons} />} />
-        <Route path="learn/c/lesson/:lessonId" element={<LessonPage progress={lessons} />} />
+        <Route path="learn/:language/lesson/:lessonId" element={<LessonPage progress={lessons} />} />
         <Route path="learn/:language?/:topic?" element={<Learn sessions={sessions} progress={lessons} />} />
         <Route path="library" element={<PublishedLibrary sessions={sessions} />} />
         <Route path="progress" element={<Progress sessions={sessions} lessons={lessons} />} />

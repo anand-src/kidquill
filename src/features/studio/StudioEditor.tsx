@@ -274,19 +274,42 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
   const fieldLabel = (field: string) => <>
     {headings[field] ?? `${field[0].toUpperCase()}${field.slice(1)}`}{jsonFields.has(field) && ' (JSON)'}
   </>
+  const languageOptions = catalog.filter(item => item.kind === 'language')
+  const topicOptions = catalog.filter(item => item.kind === 'topic' && (!values.language || item.data.language === values.language))
+  const lessonOptions = catalog.filter(item => item.kind === 'lesson' &&
+    (!values.language || item.data.language === values.language) && (!values.topic || item.data.topic === values.topic))
   const renderControl = (field: string) => field === 'quizId'
     ? <select value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })}>
       <option value="">Choose a published quiz</option>
       {published.filter(item => item.kind === 'quiz').map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
     </select>
-    : enums[field]
-      ? <select value={values[field] || 'topic'} onChange={event => setValues({ ...values, [field]: event.target.value })}>
-        {enums[field].map(value => <option key={value} value={value}>{value}</option>)}
+    : field === 'language'
+      ? <select value={values.language} onChange={event => {
+        const language = event.target.value
+        const topic = catalog.find(item => item.kind === 'topic' && item.id === values.topic)
+        setValues({ ...values, language, topic: topic?.kind === 'topic' && topic.data.language === language ? values.topic : '', lessonId: '' })
+      }}>
+        <option value="">Choose a language</option>
+        {languageOptions.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
       </select>
-      : jsonFields.has(field) || ['description','definition','explanation','example','syntax','output','code','notes','markdown'].includes(field)
-        ? <textarea rows={jsonFields.has(field) ? 4 : 2} value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })} />
-        : <input type={field === 'date' ? 'date' : field === 'timeLimitMinutes' ? 'number' : 'text'}
-          value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })} />
+      : field === 'topic'
+        ? <select value={values.topic} onChange={event => setValues({ ...values, topic: event.target.value, lessonId: '' })}>
+          <option value="">Choose a topic</option>
+          {topicOptions.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        </select>
+        : field === 'lessonId'
+          ? <select value={values.lessonId} onChange={event => setValues({ ...values, lessonId: event.target.value })}>
+            <option value="">No associated lesson</option>
+            {lessonOptions.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+          : enums[field]
+            ? <select value={values[field] || 'topic'} onChange={event => setValues({ ...values, [field]: event.target.value })}>
+              {enums[field].map(value => <option key={value} value={value}>{value}</option>)}
+            </select>
+            : jsonFields.has(field) || ['description','definition','explanation','example','syntax','output','code','notes','markdown'].includes(field)
+              ? <textarea rows={jsonFields.has(field) ? 4 : 2} value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })} />
+              : <input type={field === 'date' ? 'date' : field === 'timeLimitMinutes' ? 'number' : 'text'}
+                value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })} />
   const renderField = (field: string) => <label key={field}>{fieldLabel(field)}{renderControl(field)}</label>
   const advanced = <details className="studio-advanced">
     <summary>Advanced settings</summary>

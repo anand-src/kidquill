@@ -1,8 +1,10 @@
 import { z } from 'zod'
-import { loadBank } from '../../data/curriculum'
-import { practiceSets, sameQuestions } from '../../data/practice'
+import { loadBank, languages } from '../../data/curriculum'
+import { courseFinalAssessment, coursePracticeSets, sameQuestions } from '../../data/practice'
+import { lessonsFor } from '../../data/lesson-index'
 import { grade, sessionSchema } from '../../features/quiz/engine'
 import { matchesHintAttempt } from '../../features/learn/engine'
+import { loadLessonContent } from '../../features/learn/content'
 import { readAdaptiveRecords, readLearning, readPublishedCache, replaceLearning, workspaceDatabase, type AttemptHint } from '../database'
 import { dayMs } from '../../features/adaptive/engine/revision'
 import { useSettings } from '../../stores/settings'
@@ -89,15 +91,19 @@ export async function validateBackup(text: string) {
       continue
     }
     const bank = [...questions.values()].filter(q => q.language === s.language && (s.kind === 'adaptive' || q.topic === s.topic))
+    const assessment = courseFinalAssessment(s.language)
+    const knownSet = coursePracticeSets(s.language, s.topic, bank, lessonsFor(s.language)).some(set => sameQuestions(set.ids, s.questionIds)) ||
+      Boolean(assessment && sameQuestions(assessment.ids, s.questionIds))
     if (s.questionIds.some(id => !bank.some(q => q.id === id)) ||
-        (s.kind === 'lesson' && !practiceSets(bank).some(set => sameQuestions(set.ids, s.questionIds))) ||
+        (s.kind === 'lesson' && !knownSet) ||
         s.attempts.some(a => grade(questions.get(a.questionId)!, a.selected) !== a.correct)) throw new Error('Invalid question or score.')
   }
   if (data.lessons?.length) {
-    const { lessons } = await import('../../features/learn/content/c')
+    const banks = await Promise.all(languages.map(course => loadLessonContent(course.id)))
+    const lessons: Record<string, { objectives: { id: string }[] }> = Object.assign({}, ...banks)
     if (new Set(data.lessons.map(record => record.lessonId)).size !== data.lessons.length || data.lessons.some(record => {
       if (!Object.hasOwn(lessons, record.lessonId)) return true
-      const objectives = lessons[record.lessonId as keyof typeof lessons].objectives
+      const objectives = lessons[record.lessonId].objectives
       return new Set(record.objectiveIds).size !== record.objectiveIds.length ||
         record.objectiveIds.some(id => !objectives.some(objective => objective.id === id)) ||
         (record.completedAt !== null) !== (record.objectiveIds.length === objectives.length) ||

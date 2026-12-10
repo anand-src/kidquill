@@ -7,9 +7,9 @@ beforeAll(async () => { catalog = await bundledCatalog() })
 const imported = (documents: unknown[]) => JSON.stringify({ version:1,documents })
 
 it('reads actual bundled counts and validates representative authored records without altering them', () => {
-  expect(catalog.filter(item=>item.kind==='question')).toHaveLength(340)
-  expect(catalog.filter(item=>item.kind==='lesson')).toHaveLength(14)
-  expect(catalog.filter(item=>item.kind==='set')).toHaveLength(65)
+  expect(catalog.filter(item=>item.kind==='question')).toHaveLength(440)
+  expect(catalog.filter(item=>item.kind==='lesson')).toHaveLength(34)
+  expect(catalog.filter(item=>item.kind==='set')).toHaveLength(92)
   for(const key of ['program-structure','c-operators-equal','set-c-structures-definition']) {
     const original=catalog.find(item=>item.id===key)
     expect(validateDocument(original,catalog).errors).toEqual([])

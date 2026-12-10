@@ -11,6 +11,7 @@ export default function Bookmarks({ saved }: { saved: Set<string> }) {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [query, setQuery] = useState('')
+  const [courseFilter, setCourseFilter] = useState('all')
   const navigate = useNavigate()
   const hasSaved = saved.size > 0
   useEffect(() => {
@@ -31,14 +32,21 @@ export default function Bookmarks({ saved }: { saved: Set<string> }) {
     const q = bank?.find(item => item.id === id)
     const topic = languages.find(l => l.id === q?.language)?.topics.find(t => t.id === q?.topic)
     return { id, q, topic }
-  }).filter(({ q, topic }) => !query.trim() || `${q?.question} ${topic?.title}`.toLowerCase().includes(query.trim().toLowerCase()))
+  }).filter(({ q, topic }) => (!query.trim() || `${q?.question} ${topic?.title}`.toLowerCase().includes(query.trim().toLowerCase())) &&
+    (courseFilter === 'all' || q?.language === courseFilter))
   return <div className="page-enter">
-    <header className="page-heading"><span className="eyebrow accent-text">YOUR COLLECTION</span><h1>Saved questions</h1><p>Revisit the questions you want to remember.</p></header>
+    <header className="page-heading"><h1>Saved questions</h1><p>Revisit the questions you want to remember.</p></header>
     {error && <p role="alert" className="error-text">{error}</p>}
     {!saved.size ? <section className="card empty"><Bookmark size={26} /><h2>No saved questions</h2><p>Use Save during a quiz to keep a question for later.</p><Link to="/learn" className="button primary">Explore lessons</Link></section> :
       !bank ? !error && <p role="status">Loading saved questions…</p> :
         <section className="roadmap" aria-label="Saved questions">
-          <label className="saved-filter">Filter by question or topic<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+          <div className="saved-controls">
+            <label className="saved-filter">Filter by question or topic<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+            {languages.length > 1 && <label className="saved-filter">Course<select value={courseFilter} onChange={event => setCourseFilter(event.target.value)}>
+              <option value="all">All courses</option>
+              {languages.map(course => <option key={course.id} value={course.id}>{course.name}</option>)}
+            </select></label>}
+          </div>
           {rows.length === 0 && <p role="status">No saved questions match that search.</p>}
           {rows.map(({ id, q, topic }) => {
           return <article className="card topic-row saved-row" key={id}><span className="topic-copy"><strong>{q?.question ?? 'Unavailable question'}</strong><small>{topic?.title}{q && ` · ${q.difficulty}`}</small></span>

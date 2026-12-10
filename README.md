@@ -1,6 +1,6 @@
 # Kidquill
 
-Kidquill is a local-first **C programming** practice app with **340 questions, 65 practice sets and 14 lessons**. v1.0 supports C only; the course architecture remains extensible. Guest learning requires no account. The published library adds reviewed content from Kidquill Studio when a Phase 7 database is configured. There are no AI providers or AI-generated questions.
+Kidquill is a local-first **C and Python** programming practice app with **440 questions, 92 practice sets and 34 lessons**. Guest learning requires no account. The published library adds reviewed content from Kidquill Studio when a Phase 7 database is configured. There are no AI providers or AI-generated questions.
 
 ## Run locally
 
@@ -38,7 +38,7 @@ Open **Learn → Published library and Daily Quiz** to see database releases. Ow
 
 ## Release preparation
 
-The proposed private repository and Vercel project are documented in [Deployment](docs/DEPLOYMENT.md). The app is a static Vite build; `vercel.json` sets the framework, output, cache and security headers. `.gitignore` excludes local environment files, build output, private database backups and the pre-Phase 7 checkpoint archive. `.vercelignore` keeps evidence and backend files out of uploads.
+The repository (`anand-src/kidquill`, branch `master`) and the proposed Vercel project are documented in [Deployment](docs/DEPLOYMENT.md). The app is a static Vite build; `vercel.json` sets the framework, output, Clean-URL rewrites, cache and security headers. `.gitignore` excludes local environment files, build output, private database backups, the pre-Phase 7 checkpoint archive and local agent tooling. `.vercelignore` keeps evidence and backend files out of uploads.
 
 Production must be built with the public Supabase URL and publishable key so dynamic publishing and accounts work. A guest-only build is intentional only for previews or offline demos. Never put a service-role key, secret key or database password in a `VITE_*` variable.
 

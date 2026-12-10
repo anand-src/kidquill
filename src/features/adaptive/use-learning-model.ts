@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { languages } from '../../data/curriculum'
+import { resolveCourse } from '../../data/curriculum'
+import { useCourse } from '../../stores/course'
+import { lessonsFor } from '../../data/lesson-index'
 import type { Question } from '../../data/schema'
 import { readAdaptiveRecords, type LessonProgress } from '../../services/database'
 import type { Session } from '../quiz/engine'
@@ -10,27 +12,35 @@ import { analyzeMisconceptions } from './engine/misconceptions'
 import { recommendPractice } from './engine/recommendations'
 import { revisionQueue, utcDay, dayMs } from './engine/revision'
 
-const course = languages[0]
-export interface LearningProps { sessions: Session[]; lessons: LessonProgress[] }
+export interface LearningProps { sessions: Session[]; lessons: LessonProgress[]; language?: string }
 
-export function useLearningModel({ sessions, lessons }: LearningProps) {
+export function useLearningModel({ sessions, lessons, language }: LearningProps) {
+  const selected = useCourse(state => state.course)
+  const course = resolveCourse(language ?? selected)
+  const scopedSessions = useMemo(() => sessions.filter(session => session.language === course.id), [sessions, course.id])
+  const scopedLessons = useMemo(() => {
+    const ids = new Set(lessonsFor(course.id).map(lesson => lesson.id))
+    return lessons.filter(lesson => ids.has(lesson.lessonId))
+  }, [lessons, course.id])
   const [bank, setBank] = useState<Question[]>()
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const records = useLiveQuery(() => readAdaptiveRecords().catch(() => null))
   useEffect(() => {
     let active = true
+    setBank(undefined)
+    setFailed(false)
     void course.load().then(questions => { if (active) setBank(questions) }).catch(() => { if (active) setFailed(true) })
     return () => { active = false }
-  }, [])
+  }, [course])
   useEffect(() => {
     const update = () => setNow(Date.now())
     const timeout = setTimeout(update, (utcDay(now) + 1) * dayMs - now + 100)
     window.addEventListener('focus', update)
     return () => { clearTimeout(timeout); window.removeEventListener('focus', update) }
   }, [now])
-  const evidence = useMemo(() => bank && records ? collectEvidence(sessions, bank, lessons, records.hints) : undefined,
-    [sessions, bank, lessons, records])
+  const evidence = useMemo(() => bank && records ? collectEvidence(scopedSessions, bank, scopedLessons, records.hints) : undefined,
+    [scopedSessions, bank, scopedLessons, records])
   const model = useMemo(() => {
     if (!bank || !evidence || !records) return undefined
     const topics = calculateMastery(evidence, course.topics.map(topic => topic.id), 'topic')
@@ -43,5 +53,5 @@ export function useLearningModel({ sessions, lessons }: LearningProps) {
       recommendation: recommendPractice(evidence, topics, revision),
     }
   }, [bank, evidence, records, now])
-  return { model, failed: failed || records === null }
+  return { model, failed: failed || records === null, course }
 }
