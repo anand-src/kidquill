@@ -82,7 +82,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await expect(learner.getByRole('heading', { name: 'Correct!' })).toBeVisible()
     await learner.getByRole('button', { name: 'See results' }).click()
     await expect(learner.getByText('Fixture return types · v1')).toBeVisible()
-    await expect(learner.getByText('+10 XP earned · 100% accuracy')).toBeVisible()
+    await expect(learner.getByText('100% accuracy · 1 of 1 correct')).toBeVisible()
     await learner.waitForTimeout(700)
     await learner.screenshot({ path: `artifacts/phase7/studio/${info.project.name}-learner-results.png`, fullPage: true })
     await page.getByRole('button', { name: 'Create new working version' }).click()
