@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { adminEmail, signIn, signInStudent, studentEmail, studioFixture } from './fixture'
+import { checkAnswer, openCoreQuiz } from '../e2e/quiz-fixtures'
 
-const shots='artifacts/phase7/studio'
+const shots='artifacts/v1.5.0/screenshots/studio'
 test.beforeEach(()=>mkdirSync(shots,{recursive:true}))
 
 test('guards Studio, edits lessons and questions, imports drafts and publishes a lesson', async ({page,context})=>{
@@ -15,7 +16,7 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
     await expect(page.getByText('Questions',{exact:true})).toBeVisible()
     await expect(page.getByText('440',{exact:true})).toBeVisible()
     await page.screenshot({path:`${shots}/overview-light.png`,fullPage:true})
-    await page.getByRole('link',{name:'Lessons',exact:true}).click()
+    await page.getByRole('link',{name:'Archived Content',exact:true}).click()
     await page.getByRole('button',{name:'Introduction and syntax',exact:true}).click()
     await page.getByRole('textbox',{name:'Description',exact:true}).fill('Fixture revision: write your first program.')
     await page.getByRole('button',{name:'Preview content'}).click()
@@ -37,6 +38,14 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
     await expect(page.getByRole('heading',{name:'Question bank'})).toBeVisible()
     // Wait for the destination list to render its own rows before touching the controlled search input.
     await expect(page.getByRole('status').filter({hasText:'440 results'})).toBeVisible()
+    for (const scheme of ['light', 'dark'] as const) for (const width of [390, 1440]) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await page.setViewportSize({ width, height: 900 })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme)
+      await page.screenshot({ path: `${shots}/question-bank-${width}-${scheme}.png`, animations: 'disabled' })
+    }
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize({ width: 1280, height: 800 })
     // The language filter scopes every language-aware kind, and the topic selector follows it.
     await page.getByRole('combobox',{name:'Language',exact:true}).selectOption('python')
     await expect(page.getByRole('status').filter({hasText:'100 results'})).toBeVisible()
@@ -108,32 +117,40 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
   } finally { await fixture.close() }
 })
 
-test('syncs lesson progress, hints and an offline adaptive attempt across isolated profiles',async ({page,context,browser,baseURL})=>{
+test('retains archived objectives, syncs hints and preserves an offline adaptive attempt',async ({page,context,browser,baseURL})=>{
   const fixture=await studioFixture()
   await fixture.wire(context)
   const device=await browser.newContext({baseURL})
   await fixture.wire(device)
   try {
     await signInStudent(page,studentEmail)
+    const owner = '00000000-0000-4000-8000-000000000062'
+    const at = Date.now()
+    await fixture.database.transaction(async tx => {
+      await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [owner])
+      await tx.exec('set local role authenticated')
+      await tx.query('select public.kidquill_write_evidence($1,$2,$3,$4)', [owner, 'objective',
+        'program-structure/entry', JSON.stringify({ lessonId: 'program-structure', objectiveId: 'entry', checked: true, at })])
+    })
     await page.goto('/#/learn/c/lesson/program-structure')
-    const first=page.getByLabel('Locate the entry point',{exact:false})
-    await first.click()
-    await expect(first).toBeChecked()
-    await page.goto('/#/learn/c/fundamentals')
-    await page.getByRole('button',{name:'Start quiz',exact:true}).click()
+    await expect(page).toHaveURL(/#\/practice\/c\/fundamentals$/)
+    await openCoreQuiz(page)
     await page.getByRole('button',{name:'Hint',exact:true}).click()
     await page.getByRole('button',{name:'15',exact:true}).click()
+    await checkAnswer(page)
     await expect(page.getByRole('button',{name:'Continue'})).toBeEnabled()
     await page.getByRole('button',{name:'Report question'}).click()
     await page.getByRole('combobox',{name:'Category'}).selectOption('ambiguity')
     await page.getByRole('textbox',{name:'Optional detail'}).fill('This is an isolated fixture report.')
     await page.getByRole('button',{name:'Send report'}).click()
     await expect(page.getByText('Report received.')).toBeVisible()
-    await page.goto('/#/adaptive?mode=diagnostic')
-    await page.getByRole('button',{name:'Start personalized quiz'}).click()
+    await page.goto('/#/practice/c?mode=mixed')
+    await page.getByRole('button',{name:'Start Practice'}).click()
+    await page.getByRole('button',{name:'Start new quiz'}).click()
     await expect(page.getByRole('group',{name:'Answer choices'})).toBeVisible()
     await context.setOffline(true)
     await page.getByRole('group',{name:'Answer choices'}).getByRole('button').first().click()
+    await checkAnswer(page)
     await expect(page.getByRole('button',{name:'Continue'})).toBeEnabled()
     await context.setOffline(false)
     await expect.poll(async()=> (await fixture.database.query<{kind:string}>(
@@ -141,7 +158,7 @@ test('syncs lesson progress, hints and an offline adaptive attempt across isolat
     const other=await device.newPage()
     await signInStudent(other,studentEmail)
     await other.goto('/#/learn/c/lesson/program-structure')
-    await expect(other.getByLabel('Locate the entry point',{exact:false})).toBeChecked()
+    await expect(other).toHaveURL(/#\/practice\/c\/fundamentals$/)
     await other.goto('/#/progress')
     await expect(other.getByRole('link',{name:/Beginner diagnostic.*Resume/})).toBeVisible()
   } finally { await device.close(); await fixture.close() }

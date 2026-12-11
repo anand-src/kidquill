@@ -20,7 +20,7 @@ export default function QuestionReport({ id, version, close }: { id: string; ver
       await initializeCloud()
       if (!useAccount.getState().user) { setState('signin'); return }
       request.current ??= crypto.randomUUID()
-      const { data, error } = await cloudClient().rpc('kidquill_report_question', {
+      const { data, error } = await (await cloudClient()).rpc('kidquill_report_question', {
         report_id: request.current, item_id: id, item_version: version, reason, message,
       })
       setState(data === true && !error ? 'sent' : 'failed')

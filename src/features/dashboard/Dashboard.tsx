@@ -1,108 +1,127 @@
-import { ArrowRight, CheckCircle2, ChevronRight, CircleAlert, Target, Zap } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, CalendarClock, CircleAlert, ListChecks, SlidersHorizontal, Target, Timer, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { resolveCourse } from '../../data/curriculum'
-import { summarize } from '../progress/metrics'
-import type { Session } from '../quiz/engine'
-import type { LessonProgress } from '../../services/database'
-import { lessonPath, lessonsFor } from '../../data/lesson-index'
-import { sectionsFor } from '../../data/course-sections'
+import { CourseMark } from '../../components/CourseMark'
+import { ProgressBar } from '../../components/ui'
+import { languages, resolveCourse } from '../../data/curriculum'
 import { useCourse } from '../../stores/course'
-import { play } from '../../services/audio'
-import { GuestAccountPrompt } from '../account/GuestAccountPrompt'
-import { DashboardGamification } from '../gamification/components/DashboardGamification'
-import { lazy, Suspense } from 'react'
+import { useGamification } from '../../stores/gamification'
+import { useAccount } from '../../services/cloud/account'
+import { cloudConfig } from '../../services/cloud/config'
+import { BONUS_XP } from '../gamification/engine/rewards'
+import { istDate } from '../gamification/engine/time'
+import { summarize } from '../progress/metrics'
+import { attemptHistory, modes, sessionLabel, topicTitle } from '../practice/engine'
+import type { Session } from '../quiz/engine'
+import type { Question } from '../../data/schema'
 
-const DashboardRecommendations = lazy(() => import('../adaptive/DashboardRecommendations'))
+const WeeklyPreview = lazy(() => import('./WeeklyPreview'))
+const icons = [ListChecks, Zap, SlidersHorizontal, CircleAlert, CalendarClock, Timer]
 
-export function Dashboard({ sessions, lessons }: { sessions: Session[]; lessons: LessonProgress[] }) {
+export function Dashboard({ sessions }: { sessions: Session[] }) {
   const selected = useCourse(state => state.course)
-  const language = resolveCourse(selected)
-  const courseSessions = sessions.filter(session => session.language === language.id)
+  const select = useCourse(state => state.select)
+  const user = useAccount(state => state.user)
+  const summary = useGamification(state => state.scope === user?.scope ? state.summary : null)
+  const profile = useGamification(state => state.scope === user?.scope ? state.profile : null)
+  const [banks, setBanks] = useState<Record<string, Question[] | null>>({})
+  const [showWeekly, setShowWeekly] = useState(false)
+  const weekly = useRef<HTMLElement>(null)
+  useEffect(() => {
+    let mounted = true
+    for (const language of languages) void language.load().then(bank => {
+      if (mounted) setBanks(previous => ({ ...previous, [language.id]: bank }))
+    }).catch(() => { if (mounted) setBanks(previous => ({ ...previous, [language.id]: null })) })
+    return () => { mounted = false }
+  }, [])
+  useEffect(() => {
+    const target = weekly.current
+    if (!target) return
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setShowWeekly(true); observer.disconnect() }
+    }, { rootMargin: '150px' })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
+  const history = useMemo(() => attemptHistory(sessions), [sessions])
   const stats = summarize(sessions)
-  const active = courseSessions.find(s => s.status === 'active' && s.kind === 'lesson' && s.attempts.length > 0) ??
-    courseSessions.find(s => s.status === 'active' && s.kind === 'adaptive') ??
-    courseSessions.find(s => s.status === 'active' && s.kind === 'lesson')
-  const next = language.topics.find(topic => !courseSessions.some(s => s.topic === topic.id && s.kind === 'lesson' && s.status === 'complete'))
-  const topic = language.topics.find(t => t.id === active?.topic) ?? next ?? language.topics[0]
-  const lastRead = lessons[0]
-  const hasDone = new Set(lessons.filter(lesson => lesson.completedAt !== null).map(lesson => lesson.lessonId))
-  const entries = lessonsFor(language.id)
-  const sections = sectionsFor(language.id, entries)
-  const nextReading = lastRead && (lastRead.completedAt === null ? entries.find(lesson => lesson.id === lastRead.lessonId)
-    : entries.find(lesson => !hasDone.has(lesson.id)))
-  const currentLesson = nextReading ?? entries.find(lesson => !hasDone.has(lesson.id)) ?? entries[0]
-  const action = active ? { label: 'Continue quiz', to: `/quiz/${active.id}` }
-    : nextReading ? { label: 'Continue learning', to: lessonPath(nextReading.id, language.id) }
-      : { label: 'Start learning', to: `/learn/${language.id}/${topic.id}` }
-  const attempts = courseSessions.reduce((total, session) => total + session.attempts.length, 0)
-  const missed = courseSessions.reduce((total, session) => total + session.attempts.filter(attempt => !attempt.correct).length, 0)
-  const recent = [
-    ...lessons.slice(0, 3).map(lesson => ({ title: entries.find(item => item.id === lesson.lessonId)?.title, url: lessonPath(lesson.lessonId, language.id), at: lesson.viewedAt, kind: 'Lesson' })),
-    ...courseSessions.filter(session => session.attempts.length).slice(0, 3).map(session => ({
-      title: language.topics.find(t => t.id === session.topic)?.title ?? 'Practice session',
-      url: `/${session.status === 'complete' ? 'results' : 'quiz'}/${session.id}`, at: session.updatedAt, kind: 'Practice',
-    })),
-  ].filter(item => item.title).sort((a, b) => b.at - a.at).slice(0, 4)
-  return <div className="dashboard page-enter">
-    <header className="page-heading overview-head">
-      <div><h1>Overview</h1><p>Continue your {language.name} course, or review what you practised recently.</p></div>
+  const active = sessions.find(session => session.status === 'active')
+  const answered = active?.assessment ? Object.keys(active.assessment.picks).length : active?.attempts.length ?? 0
+  const coursePath = `/practice/${selected}`
+  const dailyPath = `${coursePath}?mode=daily`
+  const today = istDate()
+  const localToday = new Set(sessions.filter(session => !session.assessment)
+    .flatMap(session => session.attempts.filter(attempt => istDate(attempt.at) === today).map(attempt => attempt.questionId)))
+  const distinct = summary?.streak.distinct ?? localToday.size
+  const target = summary?.streak.target ?? 5
+  return <div className="dashboard quiz-home page-enter">
+    <header className="home-intro">
+      <div><h1>Practice. Improve. Compete.</h1>
+        <p>Build your programming skills, challenge yourself and climb the leaderboard.</p></div>
+      <div className="panel-actions"><Link className="button primary" to={coursePath}>Start Practice <ArrowRight size={17} /></Link>
+        <Link className="button secondary" to={dailyPath}><Target size={17} /> Daily Challenge</Link></div>
     </header>
-    <div className="overview-grid">
-      <GuestAccountPrompt />
-      <DashboardGamification />
-      <section className="panel next-up" aria-labelledby="next-title">
-        <div className="panel-head"><h2 id="next-title">Next up</h2><span className="mono-figure">{hasDone.size} of {entries.length} lessons</span></div>
-        <div className="next-up-body">
-          <span className="meta-line">{active ? 'In progress' : 'Continue where you left off'}</span>
-          <strong className="next-up-title">{active ? (language.topics.find(t => t.id === active.topic)?.title ?? 'Practice session') : currentLesson.title}</strong>
-          <span className="muted next-up-meta">{active ? `${active.attempts.length} of ${active.questionIds.length} answered` : `${language.name} · ${currentLesson.minutes} min read`}</span>
-          <div className="progress-inline" role="progressbar" aria-label="Course progress" aria-valuenow={entries.length ? Math.round(hasDone.size / entries.length * 100) : 0} aria-valuemin={0} aria-valuemax={100}>
-            <span style={{ width: `${entries.length ? Math.round(hasDone.size / entries.length * 100) : 0}%` }} />
-          </div>
-          <div className="next-up-foot">
-            <span className="meta-line"><Zap size={14} aria-hidden="true" /> Practice XP: {stats.xp} · <Target size={14} aria-hidden="true" /> {stats.accuracy === null ? 'No accuracy yet' : `${stats.accuracy}% accuracy`} · {attempts} answers in this course</span>
-            <Link className="button primary" to={action.to} onClick={() => play('click')}>{action.label} <ArrowRight size={16} /></Link>
-          </div>
-        </div>
+    {active && <section className="panel practice-resume" aria-labelledby="resume-home">
+      <div><h2 id="resume-home">Continue practice</h2>
+        <p>{resolveCourse(active.language).name} · {topicTitle(active.language, active.topic) ?? 'Mixed topics'} · {sessionLabel(active)}</p>
+        <p>{answered} of {active.questionIds.length} answered</p>
+        <ProgressBar value={Math.round(100 * answered / active.questionIds.length)} label="Unfinished quiz progress" /></div>
+      <Link className="button primary" to={`/quiz/${active.id}`}>Resume Quiz <ArrowRight size={17} /></Link>
+    </section>}
+    <section aria-labelledby="home-languages"><h2 id="home-languages">Choose a language</h2>
+      <div className="home-language-grid">{languages.map(language => {
+        const bank = banks[language.id]
+        const ids = new Set(bank?.map(question => question.id))
+        const topics = language.topics.filter(topic => bank?.some(question => question.topic === topic.id))
+        const first = [...history.first.values()].filter(attempt => ids.has(attempt.questionId))
+        const resume = active?.language === language.id
+        return <article className="panel home-language" key={language.id}>
+          <div className="home-language-title"><span className={`course-mark mark-${language.id}`}><CourseMark id={language.id} size={24} /></span>
+            <h3>{language.name}</h3></div>
+          <p>{bank ? `${ids.size} questions · ${topics.length} topics` : bank === null ? 'Question bank unavailable' : 'Loading question bank…'}</p>
+          {bank && <p className="muted">{topics.slice(0, 4).map(topic => topic.title).join(' · ')}{topics.length > 4 && ' · and more'}</p>}
+          {first.length >= 5 && <p className="muted">{Math.round(100 * first.filter(attempt => attempt.correct).length / first.length)}% first-answer accuracy</p>}
+          <Link className="button secondary" to={resume ? `/quiz/${active.id}` : `/practice/${language.id}`} onClick={() => select(language.id)}>
+            {resume ? 'Continue Practice' : `Practice ${language.id === 'c' ? 'C' : 'Python'}`} <ArrowRight size={16} /></Link>
+        </article>
+      })}</div>
+    </section>
+    {!active && <section className="panel practice-resume"><div><h2>Recommended: Quick Quiz</h2>
+      <p>Warm up with five questions in {resolveCourse(selected).name}.</p></div>
+      <Link className="button secondary" to={`${coursePath}?mode=quick`}>Open Quick Quiz <ArrowRight size={16} /></Link></section>}
+    <div className="home-language-grid">
+      <section className="panel home-goal" aria-labelledby="home-daily">
+        <h2 id="home-daily"><Target size={19} /> Daily Challenge</h2>
+        <p>Answer five distinct questions with at least one correct answer.</p>
+        <ProgressBar value={Math.min(100, Math.round(100 * distinct / target))} label="Daily question goal" />
+        <p><strong>{distinct}/{target}</strong> distinct today{summary && ` · ${summary.streak.correct} correct · ${summary.streak.current}-day streak`}</p>
+        <p className="muted">{summary?.streak.goalCompleted ? `Verified complete · +${BONUS_XP.dailyGoal} XP earned` :
+          summary ? `In progress · +${BONUS_XP.dailyGoal} XP on verified completion` :
+            `Local activity · signed-in verified goal earns ${BONUS_XP.dailyGoal} XP`}</p>
+        <Link className="button secondary" to={dailyPath}>Start Challenge <ArrowRight size={16} /></Link>
       </section>
-      <section className="panel" aria-labelledby="today-title">
-        <div className="panel-head"><h2 id="today-title">Today’s practice</h2></div>
-        <p className="muted">Short practice in <strong>{topic.title}</strong>, built from this topic’s question sets.</p>
-        <div className="panel-actions">
-          <Link className="button secondary" to={`/learn/${language.id}/${topic.id}`} onClick={() => play('click')}>Open practice sets <ArrowRight size={15} /></Link>
-        </div>
+      <section className="panel home-goal" aria-labelledby="home-stats">
+        <h2 id="home-stats">Your performance</h2>
+        {summary ? <p>Level <strong>{summary.level}</strong> · Weekly rank <strong>{summary.ranks.weekly ? `#${summary.ranks.weekly}` : 'Unranked'}</strong></p>
+          : <p><strong>{sessions.filter(session => session.status === 'complete').length}</strong> quizzes completed · <strong>{stats.xp}</strong> personal practice XP</p>}
+        {!user && <p className="muted">Guest practice stays on this device. {cloudConfig.state === 'configured' &&
+          <><Link className="text-link" to="/sign-up">Create an account</Link> to earn verified XP.</>}</p>}
+        {user && summary && !profile && <p><Link className="text-link" to="/account">Set up your leaderboard profile</Link></p>}
+        {user && !summary && <p className="muted">Verified rewards are unavailable right now.</p>}
+        <Link className="button secondary" to="/progress">View Progress <ArrowRight size={16} /></Link>
       </section>
-      <section className="panel" aria-labelledby="progress-title">
-        <div className="panel-head"><h2 id="progress-title">Course progress</h2><Link className="row-link" to={`/learn/${language.id}`}>Roadmap <ChevronRight size={13} /></Link></div>
-        <ul className="section-progress">
-          {sections.map(section => {
-            const complete = section.lessons.filter(lesson => hasDone.has(lesson.id)).length
-            const current = section.lessons.some(lesson => lesson.id === currentLesson.id)
-            return <li key={section.title} className={current ? 'is-current' : ''}>
-              <Link to={`/learn/${language.id}?section=${encodeURIComponent(section.title)}`} className="section-progress-link">
-                <span>{section.title}</span><span className="muted">{complete} of {section.lessons.length} lessons</span>
-              </Link>
-              {complete === section.lessons.length ? <CheckCircle2 size={16} className="ok" aria-label="Section complete" /> : current ? <span className="current-label">Current</span> : null}
-            </li>
-          })}
-        </ul>
-      </section>
-      <section className="panel" aria-labelledby="attention-title">
-        <div className="panel-head"><h2 id="attention-title">Needs attention</h2></div>
-        {missed > 0 ? <>
-          <p className="muted">{missed} {missed === 1 ? 'answer was' : 'answers were'} incorrect. Retry them instead of restarting a whole set.</p>
-          <div className="panel-actions"><Link className="button secondary" to="/adaptive?mode=mistakes" onClick={() => play('click')}>Review mistakes <ArrowRight size={15} /></Link></div>
-        </> : <p className="muted"><CircleAlert size={15} aria-hidden="true" /> No incorrect answers are waiting. Finish a practice set to see recommendations here.</p>}
-      </section>
-      {attempts > 0 && <Suspense fallback={null}><DashboardRecommendations sessions={sessions} lessons={lessons} /></Suspense>}
-      {recent.length > 0 && <section className="panel" aria-labelledby="recent-title">
-        <div className="panel-head"><h2 id="recent-title">Recent activity</h2></div>
-        <ul className="data-list">{recent.map(item => <li key={item.url}>
-          <span className={`status-dot ${item.kind === 'Lesson' ? 'complete' : 'active'}`} aria-hidden="true" />
-          <span className="grow"><strong>{item.title}</strong><span className="muted">{item.kind} · {new Date(item.at).toLocaleDateString()}</span></span>
-          <Link className="row-link" to={item.url}>Open <ChevronRight size={13} /></Link>
-        </li>)}</ul>
-      </section>}
     </div>
+    <section aria-labelledby="home-modes"><h2 id="home-modes">Practice modes</h2>
+      <div className="practice-grid">{modes.map(({ id, title, description }, index) => {
+        const Icon = icons[index]
+        return <Link className="panel home-mode" key={id} to={`${coursePath}?mode=${id}`}>
+          <Icon size={19} aria-hidden="true" /><div><h3>{title}</h3><p>{description}</p></div><ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      })}</div>
+    </section>
+    <section className="panel" ref={weekly} aria-labelledby="weekly-preview">
+      <div className="panel-head"><h2 id="weekly-preview">Weekly leaderboard</h2><Link className="button secondary" to="/leaderboard">View Leaderboard</Link></div>
+      {showWeekly && <Suspense fallback={<p role="status">Loading rankings…</p>}><WeeklyPreview /></Suspense>}
+    </section>
   </div>
 }

@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize, resolve } from 'node:path'
 import { chromium } from '@playwright/test'
 
-const root = resolve('dist')
+const root = resolve(process.env.KIDQUILL_RELEASE_BUILD_DIR ?? 'dist')
 const port = Number(process.env.KIDQUILL_RELEASE_PORT ?? 4199)
 const config = JSON.parse(await readFile('vercel.json', 'utf8'))
 const expected = {
@@ -84,25 +84,21 @@ try {
   page.on('requestfailed', request => errors.push(`${request.method()} ${request.url()} ${request.failure()?.errorText ?? ''}`))
 
   const routes = [
-    ['/', 'Overview'],
-    ['/#/learn', 'Learn'],
-    ['/#/learn/c', 'C Programming'],
-    ['/#/learn/python', 'Python Programming'],
+    ['/', 'Practice. Improve. Compete.'],
+    ['/#/practice', 'Practice'],
+    ['/#/practice/c', 'Topics in C Programming'],
+    ['/#/practice/python', 'Topics in Python Programming'],
     ['/#/settings', 'Settings'],
-    ['/#/library', 'Published library'],
+    ['/#/library', 'Published quizzes'],
   ]
   for (const [path, heading] of routes) {
     await page.goto(`${base}${path}`)
     await page.getByRole('heading', { name: heading, exact: false }).first().waitFor({ timeout: 10_000 })
     checks[path] = true
   }
-  await page.goto(`${base}/#/learn`)
-  const learn = await page.locator('body').innerText()
-  if (/All languages|Not yet available as lessons|Gemini|OpenRouter|Ollama/i.test(learn)) failures.push('Student Learn page still exposes retired scope or AI text')
-  await page.goto(`${base}/#/learn/c`)
-  const course = await page.locator('body').innerText()
-  if (/All languages/i.test(course)) failures.push('Course page still says All languages')
-  if (!/All courses/i.test(course)) failures.push('Course page is missing the All courses link')
+  await page.goto(`${base}/#/learn/c/lesson/program-structure`)
+  await page.waitForURL(`${base}/#/practice/c/fundamentals`)
+  if (await page.getByRole('link', { name: 'Learn', exact: true }).count()) failures.push('Lesson navigation is still visible')
   await page.goto(`${base}/#/settings`)
   const settings = await page.locator('body').innerText()
   if (!/Guest progress stays in this browser/.test(settings)) failures.push('Privacy guidance is missing from Settings')

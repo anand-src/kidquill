@@ -1,5 +1,13 @@
 # Changelog
 
+## Kidquill v1.5.0 — Quiz First
+
+- Replaced the student lesson roadmap and reader with a quiz-first homepage and Practice. Archived lessons, objective records and canonical quiz mappings remain available internally.
+- Added scoped quiz configuration, five-question quick quizzes, adaptive practice, mistake review, due revision and reload-safe personal mock tests.
+- Improved answer selection and confirmation, code copying, explanations, results review, saved filters and quiz-based Progress.
+- Made Question Bank and Practice Sets more prominent in Studio and moved lesson management into Archived Content. Existing rewards, grants, published quiz versions and privacy rules remain in use.
+- See [release notes](RELEASE_V1_5_0.md) for compatibility, deployment prerequisites and verification.
+
 ## Kidquill v1.4.0 — Learn, Earn & Compete (2026-12-11)
 
 - Added the server-authoritative gamification release: unique public usernames, learner profiles, verified competitive XP, ten fixed levels plus endless post-master levels, IST daily goals and streaks, weekly/monthly/all-time and C/Python leaderboards, fifteen achievements, public profiles with privacy controls and Studio moderation.

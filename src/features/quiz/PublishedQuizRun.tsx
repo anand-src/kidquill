@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gradePublishedAnswer, readQuizVersion, type PublishedQuiz } from '../../services/content'
-import { saveGradedQuizAnswer, workspaceDatabase } from '../../services/database'
+import { finishPublishedQuiz, saveGradedQuizAnswer, workspaceDatabase } from '../../services/database'
 import { workspaceScope } from '../../services/database/workspace'
 import { QuestionScreen } from './Quiz'
 import type { Session } from './engine'
@@ -37,7 +37,7 @@ export default function PublishedQuizRun({ session }: { session: Session }) {
   }
   const database = workspaceDatabase()
   return <QuestionScreen key={question.id} session={session} question={question} saved={false} finishesTopic={false}
-    published={{ seconds, grade: database.scope ? async ids => {
+    published={{ seconds, assessment: Boolean(minutes), finish: () => finishPublishedQuiz(session.id), grade: database.scope ? async ids => {
       const answer = await gradePublishedAnswer(session.id, question.id, ids)
       if (workspaceScope() !== database.scope) throw new Error('Workspace changed')
       return saveGradedQuizAnswer(session.id, question, answer, database)

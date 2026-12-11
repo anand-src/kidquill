@@ -1,6 +1,6 @@
 # Kidquill
 
-Kidquill is a local-first **C and Python** programming practice app with **440 questions, 92 practice sets and 34 lessons**. Guest learning requires no account. The published library adds reviewed content from Kidquill Studio when a Phase 7 database is configured. There are no AI providers or AI-generated questions.
+Kidquill is a local-first **C and Python** programming quiz app. **v1.5.0 — Quiz First** includes 440 bundled questions, topic practice, adaptive quizzes, mistake review, spaced revision and mock tests. Guest practice requires no account. Published quizzes deliver reviewed content from Kidquill Studio.
 
 ## Run locally
 
@@ -20,10 +20,10 @@ The production build is in [`dist/`](dist/). Serve it with any static host over 
 
 ## How progress works
 
-- Answer correctly to earn **10 XP**. You control when to continue.
+- Check your answer, read the explanation and continue when ready. Server-verified correct answers can earn **10, 15 or 20 XP** by difficulty, once per question; personal practice XP is separate.
 - Leave and resume at the same question, including its explanation if you already answered.
 - Save questions during a quiz. Practice them from **Saved**, or retry mistakes from **Results**.
-- Progress separates lifetime accuracy from topic mastery. Mastery uses the latest answer to each unique question, and topic pages offer a review of questions you most recently missed.
+- Progress separates overall and first-attempt accuracy from estimated mastery. Mastery is based on distinct first answers, with a minimum sample and adjustment for hint use.
 - Themes, sound, volume, and motion are adjustable in **Settings**. Settings also exports and restores JSON backups. Restore replaces the current local data after confirmation.
 
 Guest learning data belongs to the current browser profile and site origin. The rebrand preserves the existing storage names and backup format.
@@ -34,7 +34,7 @@ Copy [`.env.example`](.env.example) to `.env.local` and supply the verified proj
 
 Sign in through **Account**. Supported guest practice and bookmarks are copied only after explicit transfer confirmation. A transfer never removes the guest copy. Published quizzes use a separate, version-pinned grading protocol; see [Content versioning](docs/CONTENT_VERSIONING.md).
 
-Open **Learn → Published library and Daily Quiz** to see database releases. Owners use [Kidquill Studio](docs/STUDIO_ADMIN_GUIDE.md) to import, review and publish. The Phase 7 migration and hosted acceptance require separate owner approval.
+Open **Practice → Published quizzes** to see Studio releases. Owners use [Kidquill Studio](docs/STUDIO_ADMIN_GUIDE.md) to import, review and publish. The 34 authored lessons are archived; old lesson links open the corresponding topic in Practice, and historical records remain compatible with older backups. See [Quiz First release notes](docs/RELEASE_V1_5_0.md).
 
 ## Release preparation
 

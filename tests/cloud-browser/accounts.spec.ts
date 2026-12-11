@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { checkAnswer, openCoreQuiz } from '../e2e/quiz-fixtures'
 import { mkdirSync } from 'node:fs'
 
 const project = 'http://127.0.0.1:54321'
@@ -95,9 +96,9 @@ async function signIn(page: Page, email: string) {
   await expect(page.getByRole('heading', { name: 'Signed in' })).toBeVisible()
 }
 async function quiz(page: Page) {
-  await page.goto('/#/learn/c/fundamentals')
-  await page.getByRole('button', { name: 'Start quiz', exact: true }).click()
+  await openCoreQuiz(page)
   await page.getByRole('button', { name: '15', exact: true }).click()
+  await checkAnswer(page)
   await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled()
 }
 
@@ -105,9 +106,7 @@ test('transfers only after confirmation, syncs to another device and isolates ac
   const supabase = fixture()
   await supabase.wire(context)
   await page.goto('/#/learn/c/lesson/program-structure')
-  const objective = page.getByLabel('Locate the entry point', { exact: false })
-  await objective.click()
-  await expect(objective).toBeChecked()
+  await expect(page).toHaveURL(/#\/practice\/c\/fundamentals$/)
   await quiz(page)
   expect(supabase.calls.filter(call => call.path.startsWith('/auth/') || call.path.includes('kidquill_learning'))).toHaveLength(0)
   await signIn(page, emailA)
@@ -123,11 +122,6 @@ test('transfers only after confirmation, syncs to another device and isolates ac
   await page.getByRole('button', { name: 'Copy my progress' }).click()
   await expect(page.getByText('There are no new guest records to transfer.')).toBeVisible()
   expect(supabase.records.size).toBe(1)
-  await page.goto('/#/learn/c/lesson/program-structure')
-  await expect(objective).not.toBeChecked()
-  await objective.click()
-  await expect(objective).toBeChecked()
-  await page.goto('/#/account')
   const device = await browser.newContext({ baseURL, serviceWorkers: 'block' })
   try {
     await supabase.wire(device)
@@ -135,7 +129,7 @@ test('transfers only after confirmation, syncs to another device and isolates ac
     await signIn(other, emailA)
     await expect(other.getByText(/Up to date/)).toBeVisible()
     await other.goto('/')
-    await other.getByRole('link', { name: 'Continue quiz' }).click()
+    await other.getByRole('link', { name: 'Resume Quiz' }).first().click()
     await expect(other.getByRole('heading', { name: 'Correct!' })).toBeVisible()
   } finally { await device.close() }
   const confirmed = [...supabase.records.values()][0]
@@ -148,8 +142,6 @@ test('transfers only after confirmation, syncs to another device and isolates ac
     releaseLogout()
   }
   await signIn(page, emailB)
-  await page.goto('/#/learn/c/lesson/program-structure')
-  await expect(objective).not.toBeChecked()
   await page.goto(`/#/quiz/${confirmed.record_id}`)
   await expect(page.getByRole('heading', { name: 'Session unavailable' })).toBeVisible()
   await page.goto('/#/account')
@@ -195,12 +187,12 @@ test('queues offline work, recovers on reconnect and removes only the confirmed 
   const supabase = fixture()
   await supabase.wire(context)
   await signIn(page, emailA)
-  await page.goto('/#/learn/c/fundamentals')
-  await page.getByRole('button', { name: 'Start quiz', exact: true }).click()
+  await openCoreQuiz(page)
   await expect(page.getByRole('heading', { name: 'What will this C code print?' })).toBeVisible()
   await expect.poll(() => supabase.records.size).toBe(1)
   await context.setOffline(true)
   await page.getByRole('button', { name: '15', exact: true }).click()
+  await checkAnswer(page)
   await expect(page.getByRole('heading', { name: 'Correct!' })).toBeVisible()
   expect([...supabase.records.values()][0].content).toMatchObject({ attempts: [] })
   await context.setOffline(false)

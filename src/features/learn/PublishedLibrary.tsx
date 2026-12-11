@@ -4,16 +4,14 @@ import { assignPublishedQuiz, loadPublishedCatalogue, publishedQuizzes, todayDai
 import { startQuizSession, workspaceDatabase } from '../../services/database'
 import { workspaceScope } from '../../services/database/workspace'
 import type { Session } from '../quiz/engine'
-import { LessonBody } from './LessonBody'
-import { LessonMarkdown } from './LessonMarkdown'
-import { languages } from '../../data/curriculum'
+import { Modal } from '../../components/ui'
 
 export default function PublishedLibrary({ sessions }: { sessions: Session[] }) {
   const [catalogue, setCatalogue] = useState<PublishedCatalogue>()
   const [refreshing, setRefreshing] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [reading, setReading] = useState('')
+  const [confirm, setConfirm] = useState<PublishedQuiz>()
   const request = useRef(false)
   const navigate = useNavigate()
   useEffect(() => {
@@ -58,21 +56,11 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
   }
   const quizzes = catalogue ? publishedQuizzes(catalogue) : []
   const daily = catalogue && todayDaily(catalogue)
-  const docs = catalogue?.documents.map(row => row.document) ?? []
-  const courses = new Map(languages.map(item => [item.id, { id: item.id, title: item.name, description: item.description }]))
-  const topics = new Map(languages.flatMap(item => item.topics.map(topic => [topic.id, { ...topic, language: item.id }] as const)))
-  for (const doc of docs) {
-    if (doc.kind === 'language') courses.set(doc.id, { id: doc.id, title: doc.title, description: doc.data.description })
-    if (doc.kind === 'topic') topics.set(doc.id, { id: doc.id, title: doc.title, description: doc.data.description,
-      language: doc.data.language, level: doc.data.order, questionCount: 0 })
-  }
-  const lessons = docs.filter(doc => doc.kind === 'lesson')
-  const lesson = lessons.find(doc => doc.id === reading)
   const practice = (quiz: PublishedQuiz) => <button type="button" className="button primary" disabled={busy}
-    onClick={() => void start(quiz)}>Start {quiz.title}</button>
+    onClick={() => { if (sessions.some(session => session.status === 'active')) setConfirm(quiz); else void start(quiz) }}>Start {quiz.title}</button>
   return <div className="roadmap">
-    <header className="page-heading"><Link className="text-link" to="/learn">Back to Learn</Link>
-      <h1>Published library</h1><p>Explore courses, lessons, and quizzes published by Kidquill Studio.</p>
+    <header className="page-heading"><Link className="text-link" to="/practice">Back to Practice</Link>
+      <h1>Published quizzes</h1><p>Explore quizzes and assessments published by Kidquill Studio.</p>
     </header>
     {refreshing && <p role="status">Checking for published content…</p>}
     {catalogue?.source === 'cache' && <p role="status">Showing the last downloaded catalogue.</p>}
@@ -101,23 +89,9 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
       </article>)}
       {!quizzes.length && !refreshing && <p>No quizzes are currently published.</p>}
     </section>
-    {[...courses.values()].filter(course => lessons.some(item => item.data.language === course.id) ||
-      quizzes.some(quiz => quiz.data.language === course.id)).map(course => <section key={course.id} className="card reading-card">
-      <h2>{course.title}</h2><p>{course.description}</p>
-      {[...topics.values()].filter(topic => topic.language === course.id &&
-        lessons.some(item => item.data.topic === topic.id)).map(topic => <div key={topic.id}>
-        <h3>{topic.title}</h3><p>{topic.description}</p>
-        {lessons.filter(item => item.data.topic === topic.id).map(item =>
-          <button type="button" className="button secondary" key={item.id} onClick={() => setReading(item.id)}>Read {item.title}</button>)}
-      </div>)}
-    </section>)}
-    {lesson && <article className="card reading-card reading">
-      <h2>{lesson.title}</h2><p>{lesson.data.description}</p><p>{lesson.data.definition}</p>
-      <h3>Learning objectives</h3>
-      <ul className="reading-list">{lesson.data.objectives.map(item => <li key={item.id}>{item.text}</li>)}</ul>
-      {lesson.data.markdown && <LessonMarkdown markdown={lesson.data.markdown} language={lesson.data.language} />}
-      <LessonBody lesson={lesson.data} language={lesson.data.language} />
-      {quizzes.filter(quiz => quiz.data.lessonId === lesson.id).map(quiz => <div key={quiz.id}>{practice(quiz)}</div>)}
-    </article>}
+    {confirm && <Modal title="Start another quiz?" close={() => setConfirm(undefined)}><p>Your unfinished quiz will stay saved.</p>
+      <div className="dialog-actions"><button className="button secondary" onClick={() => setConfirm(undefined)}>Cancel</button>
+        <button className="button primary" onClick={() => { setConfirm(undefined); void start(confirm) }}>Start new quiz</button></div>
+    </Modal>}
   </div>
 }

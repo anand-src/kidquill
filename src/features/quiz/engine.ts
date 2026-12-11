@@ -12,20 +12,38 @@ export const sessionSchema = z.object({
   mode: z.enum(practiceModes).optional(),
   quiz: z.object({ id: z.string().min(1), version: z.number().int().positive(), title: z.string().min(1) }).optional(),
   questionVersions: z.array(z.number().int().positive()).optional(),
+  submittedEarly: z.literal(true).optional(),
+  assessment: z.object({
+    minutes: z.union([z.literal(10), z.literal(20), z.literal(30)]).nullable(),
+    picks: z.record(z.array(z.string()).min(1)),
+    flagged: z.array(z.string()),
+  }).optional(),
   questionIds: z.array(z.string()).min(1), index: z.number().int().nonnegative(),
   attempts: z.array(attemptSchema), startedAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(), status: z.enum(['active', 'complete']),
 }).refine(s => {
   const count = s.questionIds.length
+  if (s.assessment) {
+    const { picks, flagged } = s.assessment
+    const answered = s.questionIds.filter(id => Object.hasOwn(picks, id))
+    return s.kind === 'adaptive' && s.mode === 'mixed' && s.topic === 'adaptive' && !s.quiz && !s.questionVersions && !s.submittedEarly &&
+      count <= 20 && new Set(s.questionIds).size === count && s.index < count && s.updatedAt >= s.startedAt &&
+      answered.length === Object.keys(picks).length && new Set(flagged).size === flagged.length &&
+      flagged.every(id => s.questionIds.includes(id)) &&
+      (s.status === 'active' ? s.attempts.length === 0 : s.attempts.length === answered.length &&
+        s.attempts.every((a, index) => a.questionId === answered[index] && a.at === s.updatedAt &&
+          JSON.stringify(a.selected) === JSON.stringify(picks[a.questionId])))
+  }
   const shape = s.kind === 'adaptive'
     ? s.topic === 'adaptive' && s.mode !== undefined && !s.quiz && count <= 20
     : s.kind === 'quiz'
       ? s.topic !== 'adaptive' && s.mode === undefined && Boolean(s.quiz) && Boolean(s.questionVersions) && s.questionVersions?.length === count
       : s.topic !== 'adaptive' && s.mode === undefined && !s.quiz && !s.questionVersions
   return shape &&
+    (!s.submittedEarly || (s.kind === 'quiz' && s.status === 'complete' && s.attempts.length < count && s.attempts.length >= s.index)) &&
     (!s.questionVersions || s.questionVersions.length === count) &&
     new Set(s.questionIds).size === count && s.index < count && s.updatedAt >= s.startedAt &&
-    (s.status === 'complete' ? s.index === count - 1 && s.attempts.length === count :
+    (s.status === 'complete' ? (s.submittedEarly ? s.attempts.length <= s.index + 1 : s.index === count - 1 && s.attempts.length === count) :
       s.attempts.length === s.index || s.attempts.length === s.index + 1) &&
     s.attempts.every((a, i) => a.questionId === s.questionIds[i] && a.at >= (s.attempts[i - 1]?.at ?? s.startedAt) && a.at <= s.updatedAt)
 }, 'Invalid session state')

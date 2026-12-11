@@ -4,7 +4,7 @@ import { studioRowSchema, type Document, type StudioRow } from './engine/content
 import { z } from 'zod'
 
 export async function loadStudio(signal?: AbortSignal) {
-  const client = studioClient()
+  const client = await studioClient()
   let versionsQuery = client.from('kidquill_studio_versions').select('*').order('created_at', { ascending: false })
   let reportsQuery = client.from('kidquill_question_reports').select('id,question_id,question_version,category,detail,created_at,resolved_at').order('created_at', { ascending: false })
   let auditQuery = client.from('kidquill_studio_audit').select('*').order('at', { ascending: false }).limit(200)
@@ -32,7 +32,7 @@ export async function loadStudio(signal?: AbortSignal) {
 }
 
 export async function changeVersion(owner: string, action: string, doc: Document, row?: StudioRow, note = '') {
-  const { data, error } = await studioClient().rpc('kidquill_studio_change', {
+  const { data, error } = await (await studioClient()).rpc('kidquill_studio_change', {
     owner_id: owner, action, item_kind: doc.kind, item_id: doc.id, item_version: row?.version ?? 0,
     expected_sequence: row?.sequence ?? 0, document: doc as Json, note,
   })
@@ -40,7 +40,7 @@ export async function changeVersion(owner: string, action: string, doc: Document
   return studioRowSchema.parse(data)
 }
 export async function resolveReport(owner: string, id: string) {
-  const { error, data } = await studioClient().rpc('kidquill_resolve_report', { owner_id: owner, report_id: id })
+  const { error, data } = await (await studioClient()).rpc('kidquill_resolve_report', { owner_id: owner, report_id: id })
   if (error || data !== true) throw new Error('Could not resolve the report.')
 }
 
@@ -50,7 +50,7 @@ const importResult = z.array(z.object({
 }))
 /** A rejected write rolls back the confirmed batch. */
 export async function importDocuments(owner: string, documents: Document[], note = 'Phase 7 import', newQuestionsOnly = false) {
-  const { data, error } = await studioClient().rpc(newQuestionsOnly ? 'kidquill_import_new_questions' : 'kidquill_studio_import', {
+  const { data, error } = await (await studioClient()).rpc(newQuestionsOnly ? 'kidquill_import_new_questions' : 'kidquill_studio_import', {
     owner_id: owner, documents: documents as unknown as Json, note,
   })
   if (error) throw new Error(error.message)

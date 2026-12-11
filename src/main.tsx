@@ -12,6 +12,9 @@ applyAppearance()
 // (/kq-studio-7x9m4v2p, /auth/callback, /auth/reset-password…). The student app
 // keeps its existing hash routes. Both share the same route tree, so direct
 // links, refresh and back navigation work in each.
+if (/^\/(?:learn|practice)(?:\/|$)/.test(window.location.pathname)) {
+  window.history.replaceState(window.history.state, '', `/#${window.location.pathname}${window.location.search}`)
+}
 const clean = isAdminPath(window.location.pathname) || isAuthPath(window.location.pathname) || window.location.pathname === '/account'
 const Router = clean ? BrowserRouter : HashRouter
 createRoot(document.getElementById('root')!).render(<React.StrictMode><Router><App /></Router></React.StrictMode>)

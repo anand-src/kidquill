@@ -20,7 +20,7 @@ type Language = 'overall' | 'c' | 'python'
 type Dialog = { action: 'hide' | 'suspend' | 'restore' | 'adjust'; entry: AdminEntry }
 
 async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await studioClient().rpc(name as never, args as never)
+  const { data, error } = await (await studioClient()).rpc(name as never, args as never)
   if (error) throw new Error(error.message)
   return data as T
 }

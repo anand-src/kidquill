@@ -1,4 +1,5 @@
-import { startAdaptiveSession, startSession } from '../../services/database'
+import { startSession, workspaceDatabase } from '../../services/database'
+import { sameQuestions } from '../../data/practice'
 import { workspaceScope } from '../../services/database/workspace'
 import type { Session } from '../quiz/engine'
 import type { PracticeMode } from '../adaptive/modes'
@@ -15,15 +16,25 @@ async function issue(input: {
 }): Promise<string | undefined> {
   if (!workspaceScope()) return undefined
   if (typeof navigator !== 'undefined' && !navigator.onLine) return undefined
-  try { return (await startLearningSession(input)).sessionId } catch { return undefined }
+  try {
+    const grant = await startLearningSession(input)
+    if (grant.language === input.language && grant.topic === input.topic && grant.kind === input.kind &&
+        sameQuestions(grant.questionIds, input.questionIds) && grant.questionVersions.length === input.questionIds.length &&
+        grant.questionVersions.every(version => version === 1)) return grant.sessionId
+  } catch { /* personal practice remains available */ }
+  return undefined
 }
 
 export async function startVerifiedSession(language: string, topic: string, questionIds: string[], kind: 'lesson' | 'review' = 'lesson'): Promise<Session> {
+  const database = workspaceDatabase()
   const sessionId = await issue({ language, topic, kind, questionIds })
-  return startSession(language, topic, questionIds, kind, undefined, undefined, sessionId)
+  if (database.scope !== workspaceScope()) throw new Error('Workspace changed')
+  return startSession(language, topic, questionIds, kind, database, undefined, sessionId)
 }
 
 export async function startVerifiedAdaptiveSession(questionIds: string[], mode: PracticeMode, language = 'c'): Promise<Session> {
+  const database = workspaceDatabase()
   const sessionId = await issue({ language, topic: 'adaptive', kind: 'adaptive', mode, questionIds })
-  return startAdaptiveSession(questionIds, mode, language, sessionId)
+  if (database.scope !== workspaceScope()) throw new Error('Workspace changed')
+  return startSession(language, 'adaptive', questionIds, 'adaptive', database, mode, sessionId)
 }

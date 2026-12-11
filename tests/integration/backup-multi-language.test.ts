@@ -23,6 +23,8 @@ it('round-trips C and Python sessions, bookmarks and lesson completion without m
   await saveAnswer(pythonSession.id, first, first.correctOptionIds)
   await toggleBookmark(cLessonQuestions[0].id)
   await toggleBookmark(first.id)
+  const archivedBookmark = `lesson:${pythonLessonId}`
+  await toggleBookmark(archivedBookmark)
   await recordLessonVisit(pythonLessonId)
   const objectives = pythonLessons[pythonLessonId].objectives
   for (const objective of objectives) await setLessonObjective(pythonLessonId, objective.id, true, objectives.length)
@@ -35,7 +37,7 @@ it('round-trips C and Python sessions, bookmarks and lesson completion without m
   expect(restored.sessions.map(session => session.language).sort()).toEqual(['c', 'python'])
   expect(restored.sessions.find(session => session.language === 'c')?.attempts).toHaveLength(1)
   expect(restored.sessions.find(session => session.language === 'python')?.attempts).toHaveLength(1)
-  expect(restored.bookmarks.map(bookmark => bookmark.questionId).sort()).toEqual([cLessonQuestions[0].id, first.id].sort())
+  expect(restored.bookmarks.map(bookmark => bookmark.questionId).sort()).toEqual([cLessonQuestions[0].id, first.id, archivedBookmark].sort())
   expect(restored.lessons.find(lesson => lesson.lessonId === pythonLessonId)?.completedAt).not.toBeNull()
   // Restoring the same backup again must not duplicate or reorder records.
   await restoreLearning(await validateBackup(text))

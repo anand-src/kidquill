@@ -72,9 +72,11 @@ export async function validateBackup(text: string) {
   if (new Set(publicationRows.map(row => row.key)).size !== publicationRows.length) throw new Error('Duplicate published snapshots.')
   const quizBanks = new Map([...publicationRows, ...retained.values()].map(row =>
     [row.key, envelope.parse(row.document)]))
+  const archivedLessonIds = new Set(languages.flatMap(language => lessonsFor(language.id).map(lesson => lesson.id)))
   if (new Set(data.sessions.map(s => s.id)).size !== data.sessions.length ||
       new Set(data.bookmarks.map(b => b.questionId)).size !== data.bookmarks.length ||
-      data.bookmarks.some(b => !questions.has(b.questionId))) throw new Error('Duplicate or unavailable records.')
+      data.bookmarks.some(b => !questions.has(b.questionId) &&
+        !archivedLessonIds.has(b.questionId.replace(/^lesson:/, '')))) throw new Error('Duplicate or unavailable records.')
   for (const s of data.sessions) {
     if (s.quiz) {
       const quiz = quizBanks.get(`quiz/${s.quiz.id}/${s.quiz.version}`)
@@ -97,6 +99,7 @@ export async function validateBackup(text: string) {
     if (s.questionIds.some(id => !bank.some(q => q.id === id)) ||
         (s.kind === 'lesson' && !knownSet) ||
         s.attempts.some(a => grade(questions.get(a.questionId)!, a.selected) !== a.correct)) throw new Error('Invalid question or score.')
+    for (const [id, picks] of Object.entries(s.assessment?.picks ?? {})) grade(questions.get(id)!, picks)
   }
   if (data.lessons?.length) {
     const banks = await Promise.all(languages.map(course => loadLessonContent(course.id)))

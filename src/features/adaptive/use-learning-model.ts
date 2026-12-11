@@ -17,7 +17,7 @@ export interface LearningProps { sessions: Session[]; lessons: LessonProgress[];
 export function useLearningModel({ sessions, lessons, language }: LearningProps) {
   const selected = useCourse(state => state.course)
   const course = resolveCourse(language ?? selected)
-  const scopedSessions = useMemo(() => sessions.filter(session => session.language === course.id), [sessions, course.id])
+  const scopedSessions = useMemo(() => sessions.filter(session => session.language === course.id && !session.assessment), [sessions, course.id])
   const scopedLessons = useMemo(() => {
     const ids = new Set(lessonsFor(course.id).map(lesson => lesson.id))
     return lessons.filter(lesson => ids.has(lesson.lessonId))
@@ -53,5 +53,5 @@ export function useLearningModel({ sessions, lessons, language }: LearningProps)
       recommendation: recommendPractice(evidence, topics, revision),
     }
   }, [bank, evidence, records, now])
-  return { model, failed: failed || records === null, course }
+  return { model, failed: failed || records === null, course, bank }
 }

@@ -18,7 +18,7 @@ export function AuthLayout({ title, lead, children }: { title: string; lead: str
         <p className="auth-lead">{lead}</p>
         {children}
       </section>
-      <p className="auth-foot"><Link to="/learn">Continue as guest</Link><span aria-hidden="true">·</span><Link to="/">Kidquill home</Link></p>
+      <p className="auth-foot"><Link to="/practice">Continue as guest</Link><span aria-hidden="true">·</span><Link to="/">Kidquill home</Link></p>
     </div>
   </main>
 }
@@ -26,7 +26,7 @@ export function AuthLayout({ title, lead, children }: { title: string; lead: str
 function CloudUnavailable() {
   return <div className="auth-unavailable">
     <p><strong>Accounts are not available in this installation.</strong> Your practice still works and stays on this device.</p>
-    <Link className="button primary" to="/learn">Continue learning <ArrowRight size={16} /></Link>
+    <Link className="button primary" to="/practice">Continue to Practice <ArrowRight size={16} /></Link>
   </div>
 }
 
@@ -81,7 +81,7 @@ function EmailForm({ mode }: { mode: 'signup' | 'signin' }) {
       <button className="button primary auth-submit" disabled={busy}>{busy ? 'Sending…' : mode === 'signup' ? 'Send verification code' : 'Send sign-in code'} {busy ? null : <ArrowRight size={16} aria-hidden="true" />}</button>
     </form>
     <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : 'New to Kidquill?'} <Link to={`/${mode === 'signup' ? 'sign-in' : 'sign-up'}${destinationQuery()}`}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</Link></p>
-    <Link className="auth-guest" to="/learn">Continue as guest <ArrowRight size={14} /></Link>
+    <Link className="auth-guest" to="/practice">Continue as guest <ArrowRight size={14} /></Link>
   </>
 }
 
@@ -139,7 +139,7 @@ export function WelcomePage() {
     try {
       if (saveName && name.trim()) await updateDisplayName(name)
       await completeWelcome()
-      navigate(readDestination() ?? '/learn', { replace: true })
+      navigate(readDestination() ?? '/practice', { replace: true })
     } catch (cause) {
       setError(friendlyAuthError(cause as AuthErrorLike, 'Your workspace could not be updated. Try again.'))
     } finally { setBusy(false) }

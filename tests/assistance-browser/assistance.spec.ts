@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { checkAnswer, openCoreQuiz } from '../e2e/quiz-fixtures'
 
 test('progressive hints, instant feedback, Hinglish explanation and similar practice stay local', async ({ page, baseURL }, info) => {
   const external: string[] = []
@@ -10,8 +11,7 @@ test('progressive hints, instant feedback, Hinglish explanation and similar prac
   })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
-  await page.goto('/#/learn/c/operators')
-  await page.getByRole('button', { name: 'Start quiz' }).click()
+  await openCoreQuiz(page, 'operators')
   await page.getByText('Learning assistance · authored guidance', { exact: true }).click()
   await expect(page.getByRole('button', { name: 'Explain my mistake' })).toHaveCount(0)
   await page.getByLabel('Explanation language').selectOption('hinglish')
@@ -22,6 +22,7 @@ test('progressive hints, instant feedback, Hinglish explanation and similar prac
   await page.getByRole('button', { name: 'Hint level 3' }).click()
   await expect(page.getByRole('status')).toContainText('whole quotient')
   await page.getByRole('group', { name: 'Answer choices' }).getByRole('button', { name: '3.5', exact: true }).click()
+  await checkAnswer(page)
   await expect(page.getByRole('heading', { name: 'Not quite' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled()
   await page.getByRole('button', { name: 'Explain my mistake' }).click()
@@ -37,10 +38,8 @@ test('progressive hints, instant feedback, Hinglish explanation and similar prac
   await page.screenshot({ path: info.outputPath('quiz-dark.png'), fullPage: true, animations: 'disabled' })
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/#/learn/c/lesson/conversions-constants')
-  await page.getByText('Learning assistance · authored guidance', { exact: true }).click()
-  await page.getByLabel('Explanation language').selectOption('en')
-  await page.getByRole('button', { name: 'Explain code' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Authored guidance · English' })).toBeVisible()
-  await page.screenshot({ path: info.outputPath('lesson-light.png'), fullPage: true, animations: 'disabled' })
+  await expect(page).toHaveURL(/#\/practice\/c\/variables$/)
+  await expect(page.getByRole('heading', { name: 'Type conversion and constants' })).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('related-practice-light.png'), fullPage: true, animations: 'disabled' })
   expect(external).toEqual([])
 })

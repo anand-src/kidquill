@@ -113,7 +113,7 @@ export default function AssistancePanel(props: Props) {
         {result.reasoningSteps.length > 0 && <ol>{result.reasoningSteps.map(step => <li key={step}>{step}</li>)}</ol>}
       </div>}
     </div>
-    {visible && result.lessonIds.map(lesson => <Link key={lesson} className="button quiet" to={`/learn/c/lesson/${lesson}`}>Read the related lesson</Link>)}
+    {visible && 'question' in props && <Link className="button quiet" to={`/practice/${props.question.language}/${props.question.topic}`}>Practice this topic</Link>}
     {similar && <section>
       <h3>{similar.id.startsWith('c17-v1-') ? 'Template practice' : 'Similar verified question'} · unscored</h3>
       <p>{similar.question}</p>

@@ -14,6 +14,7 @@ async function loadHighlighter(language: keyof typeof grammars) {
 }
 export const CodeBlock = memo(function CodeBlock({ code, language, label }: { code: string; language: string; label?: string }) {
   const [highlight, setHighlight] = useState<{ code: string; language: string; html: string }>()
+  const [copied, setCopied] = useState('')
   useEffect(() => {
     if (!Object.hasOwn(grammars, language)) return
     let current = true
@@ -27,7 +28,11 @@ export const CodeBlock = memo(function CodeBlock({ code, language, label }: { co
     }).catch(() => {})
     return () => { current = false }
   }, [code, language])
-  return <div className="code-panel"><div className="code-label">{label ?? `${language.toUpperCase()} SNIPPET`}</div>
+  return <div className="code-panel"><div className="code-label">{label ?? `${language.toUpperCase()} SOURCE`}
+    {typeof navigator !== 'undefined' && navigator.clipboard && <button className="code-copy" type="button"
+      onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied('Copied')).catch(() => setCopied('Copy failed'))}>
+      <span aria-live="polite">{copied || 'Copy code'}</span></button>}
+  </div>
     <div className="code-scroll" tabIndex={0} role="region" aria-label={label ?? 'Code snippet'}>
       {highlight?.code === code && highlight.language === language ? <div dangerouslySetInnerHTML={{ __html: highlight.html }} /> : <pre><code>{code}</code></pre>}
     </div>

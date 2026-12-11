@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 
-const dir = 'artifacts/v1.4.0'
+const dir = 'artifacts/v1.5.0/screenshots/gamification'
 mkdirSync(dir, { recursive: true })
 
 const leaderboard = {
@@ -77,7 +77,24 @@ async function fit(page: Page, width: number) {
 }
 
 test.describe('guest gamification surfaces', () => {
-  for (const width of [320, 390, 768, 1440]) for (const scheme of ['light', 'dark'] as const) {
+  test('home previews up to three weekly overall leaders once the panel comes into view', async ({ page }) => {
+    await mockApi(page)
+    const requests: unknown[] = []
+    await page.route('**/rest/v1/rpc/kidquill_leaderboard', route => {
+      requests.push(route.request().postDataJSON())
+      return route.fulfill({ json: leaderboard })
+    })
+    await page.goto('/')
+    const preview = page.getByRole('region', { name: 'Weekly leaderboard' })
+    await preview.scrollIntoViewIfNeeded()
+    await expect(preview.getByText('@anand_codes', { exact: true })).toBeVisible()
+    await expect(preview.locator('li')).toHaveCount(3)
+    await expect(preview.getByText('@loop_lila')).toHaveCount(0)
+    expect(requests).toEqual([expect.objectContaining({ p_period: 'weekly', p_language: 'overall', p_limit: 3 })])
+    await preview.screenshot({ path: `${dir}/home-weekly-preview.png`, animations: 'disabled' })
+  })
+
+  for (const width of [320, 360, 390, 430, 768, 1024, 1366, 1440, 1920]) for (const scheme of ['light', 'dark'] as const) {
     test(`${width}px ${scheme}: leaderboard fits`, async ({ page }) => {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 950 })
       await theme(page, scheme)
@@ -111,7 +128,13 @@ test.describe('guest gamification surfaces', () => {
     const body = await page.locator('body').innerText()
     expect(body).not.toContain('@example.com')
     expect(body).not.toContain('00000000-0000')
-    await page.screenshot({ path: `${dir}/public-profile-390-light.png`, fullPage: true, animations: 'disabled' })
+    for (const width of [320, 360, 390, 430, 768, 1024, 1366, 1440, 1920]) for (const scheme of ['light', 'dark'] as const) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme)
+      await fit(page, width)
+      if ([390, 1440].includes(width)) await page.screenshot({ path: `${dir}/public-profile-${width}-${scheme}.png`, fullPage: true, animations: 'disabled' })
+    }
     await page.goto('/#/u/private_person')
     await expect(page.getByRole('heading', { name: 'Profile not available' })).toBeVisible()
   })
@@ -129,7 +152,7 @@ function storedSession(userId: string) {
   try {
     const env = readFileSync('.env.local', 'utf8')
     const url = env.match(/^VITE_SUPABASE_URL=(.*)$/m)?.[1]?.trim()
-    if (url) host = new URL(url).host
+    if (process.env.VITE_SUPABASE_URL || url) host = new URL(process.env.VITE_SUPABASE_URL ?? url!).host
   } catch { /* no local configuration */ }
   if (!host) return null
   const now = Math.floor(Date.now() / 1000)
@@ -154,8 +177,11 @@ test.describe('signed-in gamification surfaces', () => {
   test.skip(!session, 'Requires a local Supabase URL to name the auth storage key.')
 
   for (const [route, name, width, scheme, expected] of [
-    ['/#/', 'dashboard', 1440, 'light', '@anand_codes'],
+    ['/#/', 'dashboard', 1440, 'light', 'Verified complete · +20 XP earned'],
     ['/#/account', 'account', 390, 'dark', '@anand_codes'],
+    ['/#/account', 'account', 390, 'light', '@anand_codes'],
+    ['/#/account', 'account', 1440, 'dark', '@anand_codes'],
+    ['/#/account', 'account', 1440, 'light', '@anand_codes'],
     ['/#/achievements', 'achievements', 390, 'light', 'Milestones that reflect real practice'],
     ['/#/xp', 'xp-history', 390, 'light', 'Your XP history'],
     ['/#/leaderboard', 'leaderboard-signed-in', 1440, 'dark', 'Learn, earn and compete'],

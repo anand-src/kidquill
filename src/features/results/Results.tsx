@@ -1,126 +1,166 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
-import { ArrowRight, Check, Clock3, RotateCcw, Trophy, X } from 'lucide-react'
-import { animate } from 'motion/mini'
+import { ArrowRight, Bookmark, Check, ListChecks, RotateCcw, X } from 'lucide-react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { languages } from '../../data/curriculum'
-import { play } from '../../services/audio'
-import { startVerifiedAdaptiveSession, startVerifiedSession } from '../gamification/session'
-import type { Session } from '../quiz/engine'
+import { CodeBlock } from '../../components/CodeBlock'
+import { Modal } from '../../components/ui'
+import { resolveCourse } from '../../data/curriculum'
 import type { Question } from '../../data/schema'
-import { practiceLabels } from '../adaptive/modes'
-import { GuestAccountPrompt } from '../account/GuestAccountPrompt'
+import { assignPublishedQuiz, readQuizVersion } from '../../services/content'
+import { startMockTest, startQuizSession, toggleBookmark, workspaceDatabase } from '../../services/database'
+import { startVerifiedAdaptiveSession, startVerifiedSession } from '../gamification/session'
 import { ResultsGamification } from '../gamification/components/ResultsGamification'
+import { answerText, Explanation } from '../quiz/Explanation'
+import type { Session } from '../quiz/engine'
+import { sessionLabel, topicTitle } from '../practice/engine'
 
-export default function Results({ sessions }: { sessions: Session[] }) {
+export default function Results({ sessions, saved }: { sessions: Session[]; saved: Set<string> }) {
   const { sessionId } = useParams()
-  const navigate = useNavigate()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
-  const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong'>('all')
-  const [bank, setBank] = useState<Question[]>()
-  const emblem = useRef<HTMLDivElement>(null)
-  const session = sessions.find(s => s.id === sessionId)
-  const language = languages.find(l => l.id === session?.language)
-  const topic = language?.topics.find(t => t.id === session?.topic)
-  useEffect(() => {
-    const target = languages.find(item => item.id === session?.language)
-    if (!target) return
-    let active = true
-    void target.load().then(questions => { if (active) setBank(questions) }).catch(() => {})
-    return () => { active = false }
-  }, [session?.language])
-  useEffect(() => {
-    if (!emblem.current || document.documentElement.dataset.motion === 'reduced') return
-    const animation = animate(emblem.current, { opacity: [0.35, 1], transform: ['scale(.78)', 'scale(1)'] }, { duration: 0.28, ease: [0.2, 0.7, 0.3, 1.25] })
-    return () => animation.stop()
-  }, [sessionId])
-  if (!session || (!session.quiz && (!language || (!topic && !session.mode)))) return <div className="quiz-main"><h1>Results unavailable</h1><Link to="/">Back to overview</Link></div>
+  const session = sessions.find(item => item.id === sessionId)
+  if (!session) return <main className="quiz-main"><h1>Results unavailable</h1><Link to="/practice">Back to Practice</Link></main>
   if (session.status !== 'complete') return <Navigate to={`/quiz/${session.id}`} replace />
-  const correct = session.attempts.filter(a => a.correct).length
-  const wrong = session.attempts.filter(a => !a.correct)
-  const accuracy = session.attempts.length ? Math.round(correct / session.attempts.length * 100) : 0
+  return <ResultSummary key={session.id} session={session} saved={saved} active={sessions.find(item => item.status === 'active')} />
+}
+
+function ResultSummary({ session, saved, active }: { session: Session; saved: Set<string>; active?: Session }) {
+  const navigate = useNavigate()
+  const [bank, setBank] = useState<Question[] | null>()
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const [filter, setFilter] = useState<'all' | 'wrong'>('all')
+  const [openReviews, setOpenReviews] = useState<Set<string>>(() => new Set())
+  const [confirmation, setConfirmation] = useState<'retry' | 'mistakes'>()
+  const writing = useRef(false)
+  const language = resolveCourse(session.language)
+  const topic = topicTitle(session.language, session.topic)
+  const path = `/practice/${session.language}${topic ? `/${session.topic}` : ''}`
+  useEffect(() => {
+    let mounted = true
+    const source = session.quiz ? readQuizVersion(session.quiz.id, session.quiz.version).then(quiz => quiz?.data.questions ?? null) : language.load()
+    void source.then(questions => { if (mounted) setBank(questions) }).catch(() => { if (mounted) setBank(null) })
+    return () => { mounted = false }
+  }, [language, session.quiz])
+  const correct = session.attempts.filter(attempt => attempt.correct).length
+  const wrong = session.attempts.filter(attempt => !attempt.correct)
+  const total = session.questionIds.length
+  const unanswered = total - session.attempts.length
+  const accuracy = session.attempts.length ? `${Math.round(100 * correct / session.attempts.length)}%` : '—'
   const elapsed = Math.floor((session.updatedAt - session.startedAt) / 1000)
-  const reviewRows = session.attempts.map((attempt, index) => {
-    const question = bank?.find(item => item.id === attempt.questionId)
-    return { attempt, question, index }
-  })
-  const topicCounts = new Map<string, { correct: number; total: number }>()
-  for (const { attempt, question } of reviewRows) {
-    const key = question?.topic ?? 'unavailable'
-    const entry = topicCounts.get(key) ?? { correct: 0, total: 0 }
-    entry.total += 1
-    if (attempt.correct) entry.correct += 1
-    topicCounts.set(key, entry)
-  }
-  const shownReview = reviewRows.filter(({ attempt }) => reviewFilter === 'all' || !attempt.correct)
-  const next = topic && language?.topics.find(t => t.level === topic.level + 1)
-  async function review() {
-    if (!session || pending) return
-    play('click')
+  const questionMap = new Map(bank?.map(question => [question.id, question]))
+  const attempts = new Map(session.attempts.map(attempt => [attempt.questionId, attempt]))
+  const rows = session.questionIds.map((id, index) => ({ id, index, question: questionMap.get(id), attempt: attempts.get(id) }))
+  const eligible = wrong.filter(attempt => questionMap.has(attempt.questionId))
+  async function start(action: 'retry' | 'mistakes') {
+    if (writing.current) return
+    writing.current = true
     setPending(true)
+    setError('')
     try {
-      const ids = wrong.map(a => a.questionId)
-      const result = session.mode ? await startVerifiedAdaptiveSession(ids, 'mistakes', session.language) : await startVerifiedSession(session.language, session.topic, ids, 'review')
-      navigate(`/quiz/${result.id}`)
-    } catch { setError('Could not start review. Please try again.') }
-    finally { setPending(false) }
+      let next: Session
+      if (action === 'mistakes') {
+        const ids = eligible.map(attempt => attempt.questionId)
+        next = topic ? await startVerifiedSession(session.language, session.topic, ids, 'review')
+          : await startVerifiedAdaptiveSession(ids, 'mistakes', session.language)
+      } else if (session.assessment) {
+        next = await startMockTest(session.language, session.questionIds, session.assessment.minutes)
+      } else if (session.quiz) {
+        const database = workspaceDatabase()
+        const version = await readQuizVersion(session.quiz.id, session.quiz.version)
+        if (!version) throw new Error('Version unavailable')
+        next = await startQuizSession({ ...version.data, id: version.id, version: version.version, title: version.title }, database)
+        if (database.scope) await assignPublishedQuiz(next.id, version)
+      } else if (session.mode) {
+        next = await startVerifiedAdaptiveSession(session.questionIds, session.mode, session.language)
+      } else {
+        next = await startVerifiedSession(session.language, session.topic, session.questionIds, session.kind === 'lesson' ? 'lesson' : 'review')
+      }
+      navigate(`/quiz/${next.id}`)
+    } catch { setError('Could not start this quiz. Please try again.') }
+    finally { writing.current = false; setPending(false) }
   }
-  return <main className="quiz-main results page-enter">
-    <div ref={emblem} className="result-emblem" style={{ '--score': accuracy } as CSSProperties}><Trophy size={32} /></div>
-    <span className="eyebrow accent-text">{session.quiz ? 'QUIZ COMPLETE' : session.mode === 'revision' ? 'REVISION COMPLETE' : session.kind !== 'lesson' ? 'REVIEW COMPLETE' : 'LESSON COMPLETE'}</span>
-    <h1>{correct === session.attempts.length ? 'Perfect practice.' : 'Great work!'}</h1>
-    <p>{session.quiz ? `${session.quiz.title} · v${session.quiz.version}` : `${topic?.title ?? (session.mode && practiceLabels[session.mode])} · ${language?.name}`}</p>
-    <div className="stats-grid result-stats" aria-label="Session results">
-      <div className="stat"><span className="stat-icon green"><Check size={20} /></span><div><strong><span className="accessible-text">{correct}</span><span className="result-count" aria-hidden="true" style={{ '--total-count': correct } as CSSProperties} /></strong><small>Correct</small></div></div>
-      <div className="stat"><span className="stat-icon red"><X size={20} /></span><div><strong><span className="accessible-text">{wrong.length}</span><span className="result-count" aria-hidden="true" style={{ '--total-count': wrong.length } as CSSProperties} /></strong><small>Incorrect</small></div></div>
-      <div className="stat"><span className="stat-icon violet"><Clock3 size={20} /></span><div><strong>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</strong><small>Elapsed</small></div></div>
+  function request(action: 'retry' | 'mistakes') {
+    if (active) setConfirmation(action)
+    else void start(action)
+  }
+  function breakdown(key: 'topic' | 'difficulty') {
+    const groups = new Map<string, { correct: number; total: number }>()
+    for (const { question, attempt } of rows) {
+      if (!question || !attempt) continue
+      const id = question[key]
+      const tally = groups.get(id) ?? { correct: 0, total: 0 }
+      tally.total++
+      if (attempt.correct) tally.correct++
+      groups.set(id, tally)
+    }
+    return [...groups].filter(([, tally]) => tally.total >= 3)
+  }
+  return <main className="quiz-main quiz-results page-enter">
+    <header className="page-heading"><div><p className="eyebrow accent-text">{language.name} · {topic ?? 'Mixed topics'}</p>
+      <h1>Quiz results</h1><p>{sessionLabel(session)}{session.quiz && ` · v${session.quiz.version}`}</p></div>
+      <Link className="button secondary" to="/practice">Return to Practice</Link></header>
+    <section className="panel score-panel" aria-label="Session results">
+      <div><h2>Score</h2><p className="score-number">{correct}<span>/{total}</span></p></div>
+      <dl className="result-metrics">
+        <div><dt>Accuracy</dt><dd>{accuracy}</dd></div><div><dt>Correct</dt><dd>{correct}</dd></div>
+        <div><dt>Incorrect</dt><dd>{wrong.length}</dd></div><div><dt>Unanswered</dt><dd>{unanswered}</dd></div>
+        <div><dt>Elapsed</dt><dd>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</dd></div>
+      </dl>
+    </section>
+    {session.assessment ? <p className="muted">Personal mock test · no competitive XP.</p> : <ResultsGamification sessionId={session.id} />}
+    <div className="panel-actions">
+      <button className="button primary" type="button" onClick={() => document.getElementById('answer-review')?.focus()}><ListChecks size={17} /> Review Answers</button>
+      {!session.quiz && eligible.length > 0 && <button className="button secondary" disabled={pending} onClick={() => request('mistakes')}>Practice Mistakes</button>}
+      <button className="button secondary" disabled={pending || Boolean(session.quiz && !bank)} onClick={() => request('retry')}><RotateCcw size={17} /> Retry Quiz</button>
+      <Link className="button secondary" to={path}>Start Related Quiz <ArrowRight size={16} /></Link>
+      {!session.assessment && <Link className="button quiet" to="/leaderboard">View Leaderboard</Link>}
     </div>
-    <p>{accuracy}% accuracy · {correct} of {session.attempts.length} correct</p>
-    <ResultsGamification sessionId={session.id} />
-    <div className="result-actions">
-      {session.quiz ? <Link className="button primary" to="/library">Back to published library <ArrowRight size={18} /></Link> :
-        session.mode ? <Link className="button primary" to={`/adaptive?mode=${session.mode}`}>Back to personalized practice <ArrowRight size={18} /></Link> :
-        next ? <Link className="button primary" to={`/learn/${session.language}/${next.id}`} onClick={() => play('click')}>Continue to next level <ArrowRight size={18} /></Link> :
-        <Link className="button primary" to={`/learn/${session.language}`}>Back to roadmap <ArrowRight size={18} /></Link>}
-      {!session.quiz && wrong.length > 0 && <button className="button secondary" disabled={pending} onClick={() => void review()}><RotateCcw size={17} /> Review mistakes</button>}
-      {!session.quiz && topic && <Link className="button secondary" to={`/learn/${session.language}/${topic.id}`} onClick={() => play('click')}>More practice in this topic</Link>}
-      <Link className="button quiet" to="/">Back to overview</Link>
-    </div>
-    <GuestAccountPrompt />
-    {!session.quiz && <div className="results-columns">
-      <section className="panel results-review" aria-labelledby="review-title">
-        <div className="panel-head">
-          <h2 id="review-title">Question review</h2>
-          <div className="segmented results-filter" role="group" aria-label="Filter review">
-            <button type="button" aria-pressed={reviewFilter === 'all'} onClick={() => setReviewFilter('all')}>All {session.attempts.length}</button>
-            <button type="button" aria-pressed={reviewFilter === 'wrong'} onClick={() => setReviewFilter('wrong')}>Incorrect {wrong.length}</button>
-          </div>
-        </div>
-        {!bank ? <p className="muted" role="status">Loading question details…</p> : <div className="table-scroll">
-          <table className="quiet-table">
-            <thead><tr><th scope="col">#</th><th scope="col">Question</th><th scope="col">Topic</th><th scope="col">Result</th></tr></thead>
-            <tbody>{shownReview.map(({ attempt, question, index }) => <tr key={`${attempt.questionId}/${index}`}>
-              <td className="mono-figure">{index + 1}</td>
-              <th scope="row">{question?.question ?? attempt.questionId}</th>
-              <td>{question ? language?.topics.find(item => item.id === question.topic)?.title ?? question.topic : 'Unavailable'}</td>
-              <td><span className={`status-badge ${attempt.correct ? 'ok' : 'bad'}`}>{attempt.correct ? 'Correct' : 'Incorrect'}</span></td>
-            </tr>)}</tbody>
-          </table>
-        </div>}
-      </section>
-      <aside className="panel results-topics" aria-labelledby="topics-title">
-        <div className="panel-head"><h2 id="topics-title">By topic</h2></div>
-        {topicCounts.size ? <ul className="topic-counts">{ [...topicCounts].map(([id, entry]) => <li key={id}>
-          <span className="grow">{language?.topics.find(item => item.id === id)?.title ?? id}</span>
-          <span className="mono-figure">{entry.correct}/{entry.total}</span>
-          <div className="progress-inline"><span style={{ width: `${entry.correct / entry.total * 100}%` }} /></div>
-        </li>) }</ul> : <p className="muted">Topic details appear once the question bank is available.</p>}
-        <h2>Next step</h2>
-        <p className="muted">Review the misses or read the related lesson before starting the next set.</p>
-        {wrong.length > 0 && <button className="button secondary results-next" disabled={pending} onClick={() => void review()}><RotateCcw size={16} /> Retry incorrect</button>}
-      </aside>
-    </div>}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="error-text">{error}</p>}
+    <section className="panel">
+      <h2>Performance breakdown</h2>
+      {(['topic', 'difficulty'] as const).map(key => {
+        const groups = breakdown(key)
+        return <div key={key}><h3>By {key}</h3>
+          {groups.length ? <ul className="topic-counts">{groups.map(([id, entry]) => <li key={id}>
+            <span className="grow">{key === 'topic' ? topicTitle(session.language, id) ?? id : id}</span>
+            <span>{entry.correct}/{entry.total} correct</span></li>)}</ul> :
+            <p className="muted">At least three answers in a group are needed for a breakdown.</p>}</div>
+      })}
+    </section>
+    <section className="panel" aria-labelledby="answer-review">
+      <div className="panel-head"><h2 id="answer-review" tabIndex={-1}>Answer review</h2>
+        <div className="segmented results-filter" role="group" aria-label="Filter review">
+          <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All {total}</button>
+          <button aria-pressed={filter === 'wrong'} onClick={() => setFilter('wrong')}>Incorrect {wrong.length}</button>
+        </div></div>
+      {bank === undefined && <p role="status">Loading question details…</p>}
+      {bank === null && <p role="status">The original question details are unavailable.</p>}
+      {rows.filter(({ attempt }) => filter === 'all' || attempt?.correct === false).map(({ id, index, question, attempt }) =>
+        <details className="answer-review-row" key={id} onToggle={event => {
+          const open = event.currentTarget.open
+          setOpenReviews(previous => {
+            const next = new Set(previous)
+            if (open) next.add(id)
+            else next.delete(id)
+            return next
+          })
+        }}>
+          <summary><span>{index + 1}. {question?.question ?? id}</span>
+            <span className={`status-badge ${attempt?.correct ? 'ok' : attempt ? 'bad' : ''}`}>
+              {attempt?.correct ? <><Check size={15} /> Correct</> : attempt ? <><X size={15} /> Incorrect</> : 'Unanswered'}</span>
+          </summary>
+          {question && openReviews.has(id) && <div className="answer-review-content">
+            {question.code && <CodeBlock code={question.code} language={question.language} />}
+            <p><strong>Your answer:</strong> {attempt ? answerText(question, attempt.selected) : 'No answer submitted'}</p>
+            <Explanation question={question} />
+            {!session.quiz && <button className="button secondary" aria-pressed={saved.has(id)}
+              onClick={() => void toggleBookmark(id).catch(() => setError('Could not update saved questions.'))}>
+              <Bookmark size={17} /> {saved.has(id) ? 'Saved' : 'Save question'}</button>}
+          </div>}
+        </details>)}
+      {filter === 'wrong' && !wrong.length && <p className="muted">No incorrect answers in this quiz.</p>}
+    </section>
+    {confirmation && <Modal title="Start another quiz?" close={() => setConfirmation(undefined)}><p>Your unfinished quiz will stay saved.</p>
+      <div className="dialog-actions"><button className="button secondary" onClick={() => setConfirmation(undefined)}>Cancel</button>
+        <button className="button primary" onClick={() => { setConfirmation(undefined); void start(confirmation) }}>Start new quiz</button></div>
+    </Modal>}
   </main>
 }

@@ -34,19 +34,20 @@ export function allocateMixed(size: number) {
 }
 
 export function selectPractice({
-  bank, evidence, topics, concepts, revision, mode, size, now,
+  bank, evidence, topics, concepts, revision, mode, size, now, quizFirst = false,
 }: {
   bank: Question[]; evidence: LearningEvidence; topics: Mastery[]; concepts: Mastery[]
-  revision: RevisionItem[]; mode: PracticeMode; size: number; now: number
+  revision: RevisionItem[]; mode: PracticeMode; size: number; now: number; quizFirst?: boolean
 }) {
   const studied = new Set(evidence.lessons.filter(item => item.objectiveIds.length).map(item => item.lessonId))
   const completed = new Set(evidence.lessons.filter(item => item.completedAt !== null).map(item => item.lessonId))
   const due = revision.filter(item => item.status !== 'upcoming')
   const effective = evidence.first.length < 5 && ['weak', 'mixed', 'challenge'].includes(mode) ? 'diagnostic' : mode
-  const levels = new Map(Object.keys(topicReadings).map(topic => [topic, recommendDifficulty(evidence, topic).level]))
+  const levels = new Map([...new Set(bank.map(q => q.topic))].map(topic => [topic, recommendDifficulty(evidence, topic).level]))
   const difficulty = (item: Question) => difficultyLevels.indexOf(item.difficulty)
-  const studiedTopic = (item: Question) => topicReadings[item.topic]?.some(id => studied.has(id))
+  const studiedTopic = (item: Question) => !quizFirst && topicReadings[item.topic]?.some(id => studied.has(id))
   const eligible = bank.filter(item => {
+    if (quizFirst) return difficulty(item) <= difficultyLevels.indexOf(levels.get(item.topic) ?? 'beginner')
     if (untaught.test(item.id) || prerequisites[item.id]?.some(id => !studied.has(id))) return false
     if (difficulty(item) > difficultyLevels.indexOf(levels.get(item.topic) ?? 'beginner')) return false
     if (item.difficulty !== 'beginner' && !studiedTopic(item)) return false
@@ -55,11 +56,13 @@ export function selectPractice({
   })
   const weak = new Set([...topics, ...concepts].filter(item => item.score !== null && item.score < 0.7).map(item => item.id))
   const recent = (item: Question) => (evidence.latest.get(item.id)?.at ?? -Infinity) > now - 3 * dayMs
-  const rank = (a: Question, b: Question) => Number(recent(a)) - Number(recent(b)) ||
+  const rank = (a: Question, b: Question) =>
+    (quizFirst ? Number(evidence.latest.has(a.id)) - Number(evidence.latest.has(b.id)) : 0) ||
+    Number(recent(a)) - Number(recent(b)) ||
     Number(Boolean(studiedTopic(b))) - Number(Boolean(studiedTopic(a))) || difficulty(a) - difficulty(b) ||
     a.level - b.level || a.id.localeCompare(b.id, 'en')
   const eligibleSorted = [...eligible].sort(rank)
-  const earlyTopics = ['fundamentals', 'variables', 'operators', 'io']
+  const earlyTopics = quizFirst ? [...levels.keys()] : ['fundamentals', 'variables', 'operators', 'io']
   const diagnosticGroups = earlyTopics.map(topic => eligibleSorted.filter(item => item.difficulty === 'beginner' && item.topic === topic && !prerequisites[item.id]))
   const basics = Array.from({ length: Math.max(...diagnosticGroups.map(group => group.length)) }, (_, index) =>
     diagnosticGroups.flatMap(group => group[index] ? [group[index]] : [])).flat()
@@ -67,11 +70,12 @@ export function selectPractice({
   const challenge = eligibleSorted.filter(item => item.difficulty !== 'beginner')
     .sort((a, b) => Number(recent(a)) - Number(recent(b)) || difficulty(b) - difficulty(a) || rank(a, b))
   const selected = new Map<string, Question>()
+  const availableIds = new Set(bank.map(question => question.id))
   function pick(pool: Question[], count: number) {
     let available = Math.min(size - selected.size, count)
     for (const item of pool) {
       if (available <= 0) break
-      if (selected.has(item.id)) continue
+      if (selected.has(item.id) || (quizFirst && !availableIds.has(item.id))) continue
       selected.set(item.id, item)
       available--
     }

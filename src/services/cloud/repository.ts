@@ -20,7 +20,7 @@ function checkOwner(row: CloudRecord, owner: string) {
   return row
 }
 export async function pushRecord(owner: string, record: PendingRecord, signal: AbortSignal) {
-  const { data, error } = await cloudClient().rpc('kidquill_write_learning', {
+  const { data, error } = await (await cloudClient()).rpc('kidquill_write_learning', {
     owner_id: owner, record_kind: record.kind, stable_id: record.id, proposed: record.content as Json,
     base_revision: record.base, keep_existing: record.preserve,
   }).abortSignal(signal)
@@ -29,7 +29,7 @@ export async function pushRecord(owner: string, record: PendingRecord, signal: A
   return { ...reply, record: checkOwner(reply.record, owner) }
 }
 export async function pullRecords(owner: string, after: number, signal: AbortSignal) {
-  const { data, error } = await cloudClient().from('kidquill_learning').select('*')
+  const { data, error } = await (await cloudClient()).from('kidquill_learning').select('*')
     .eq('user_id', owner).gt('revision', after).order('revision').limit(100).abortSignal(signal)
   if (error) throw error
   return z.array(rows).parse(data).map(row => checkOwner(row, owner))

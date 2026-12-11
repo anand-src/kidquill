@@ -13,6 +13,7 @@ export default function Bookmarks({ saved }: { saved: Set<string> }) {
   const [pending, setPending] = useState(false)
   const [query, setQuery] = useState('')
   const [courseFilter, setCourseFilter] = useState('all')
+  const [topicFilter, setTopicFilter] = useState('all')
   const navigate = useNavigate()
   const hasSaved = saved.size > 0
   useEffect(() => {
@@ -33,21 +34,29 @@ export default function Bookmarks({ saved }: { saved: Set<string> }) {
     const q = bank?.find(item => item.id === id)
     const topic = languages.find(l => l.id === q?.language)?.topics.find(t => t.id === q?.topic)
     return { id, q, topic }
-  }).filter(({ q, topic }) => (!query.trim() || `${q?.question} ${topic?.title}`.toLowerCase().includes(query.trim().toLowerCase())) &&
-    (courseFilter === 'all' || q?.language === courseFilter))
+  }).filter(({ q, topic }) => q && (!query.trim() || `${q.question} ${topic?.title}`.toLowerCase().includes(query.trim().toLowerCase())) &&
+    (courseFilter === 'all' || q.language === courseFilter) && (topicFilter === 'all' || `${q.language}/${q.topic}` === topicFilter))
+  const topics = languages.filter(language => courseFilter === 'all' || language.id === courseFilter)
+    .flatMap(language => language.topics.filter(topic => bank?.some(q => saved.has(q.id) && q.language === language.id && q.topic === topic.id))
+      .map(topic => ({ key: `${language.id}/${topic.id}`, title: `${topic.title} · ${language.mark}` })))
+  const scope = topicFilter === 'all' ? (courseFilter === 'all' ? '' : `/${courseFilter}`) : `/${topicFilter}`
   return <div className="page-enter">
     <header className="page-heading"><h1>Saved questions</h1><p>Revisit the questions you want to remember.</p></header>
     {error && <p role="alert" className="error-text">{error}</p>}
-    {!saved.size ? <section className="card empty"><Bookmark size={26} /><h2>No saved questions</h2><p>Use Save during a quiz to keep a question for later.</p><Link to="/learn" className="button primary">Explore lessons</Link></section> :
+    {!saved.size ? <section className="card empty"><Bookmark size={26} /><h2>No saved questions</h2><p>Use Save during a quiz to keep a question for later.</p><Link to="/practice" className="button primary">Explore Practice</Link></section> :
       !bank ? !error && <p role="status">Loading saved questions…</p> :
         <section className="roadmap" aria-label="Saved questions">
           <div className="saved-controls">
             <label className="saved-filter">Filter by question or topic<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
-            {languages.length > 1 && <label className="saved-filter">Course<select value={courseFilter} onChange={event => setCourseFilter(event.target.value)}>
-              <option value="all">All courses</option>
+            {languages.length > 1 && <label className="saved-filter">Language<select value={courseFilter} onChange={event => { setTopicFilter('all'); setCourseFilter(event.target.value) }}>
+              <option value="all">All languages</option>
               {languages.map(course => <option key={course.id} value={course.id}>{course.name}</option>)}
             </select></label>}
+            <label className="saved-filter">Topic<select value={topicFilter} onChange={event => setTopicFilter(event.target.value)}>
+              <option value="all">All topics</option>{topics.map(topic => <option key={topic.key} value={topic.key}>{topic.title}</option>)}
+            </select></label>
           </div>
+          {rows.length > 0 && <div><Link className="button primary" to={`/practice${scope}?status=bookmarked`}>Practice bookmarked questions</Link></div>}
           {rows.length === 0 && <p role="status">No saved questions match that search.</p>}
           {rows.map(({ id, q, topic }) => {
           return <article className="card topic-row saved-row" key={id}><span className="topic-copy"><strong>{q?.question ?? 'Unavailable question'}</strong><small>{topic?.title}{q && ` · ${q.difficulty}`}</small></span>

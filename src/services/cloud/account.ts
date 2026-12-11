@@ -87,7 +87,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     if (cloudConfig.state !== 'configured') return Promise.resolve()
     restoreVerification()
     return initialization ??= (async () => {
-      const auth = cloudClient().auth
+      const auth = (await cloudClient()).auth
       let processingCallback = true
       auth.onAuthStateChange((event, session) => {
         if (processingCallback || signingOut) return
@@ -142,12 +142,16 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
         const fallback = workspace === 'studio' ? 'The Studio session could not be restored. Sign in again.' : 'The account could not be restored. Guest practice is available.'
         useAccount.setState({ ready: true, notice: callback ? friendlyAuthError(cause as AuthErrorLike, 'This sign-in link could not be used. Request a new link or sign in again.') : fallback })
       } finally { processingCallback = false }
-    })()
+    })().catch(error => {
+      initialization = undefined
+      useAccount.setState({ ready: true, notice: 'The account connection could not open. Check your network and try again.' })
+      throw error
+    })
   }
 
   async function emailAction(mode: EmailMode, email: string, password: string) {
     email = email.trim()
-    const auth = cloudClient().auth
+    const auth = (await cloudClient()).auth
     if (mode === 'resend') {
       const { error } = await auth.resend({ type: 'signup', email })
       if (error) throw error
@@ -181,7 +185,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     const pending = useAccount.getState().verification
     if (!pending) throw new Error('Start again from sign in.')
     const type = pending.purpose === 'recovery' ? 'recovery' : pending.purpose === 'signup' ? 'signup' : 'email'
-    const { data, error } = await cloudClient().auth.verifyOtp({ email: pending.email, token, type })
+    const { data, error } = await (await cloudClient()).auth.verifyOtp({ email: pending.email, token, type })
     if (error) throw error
     acceptSession(data.session)
     if (pending.purpose === 'recovery' && data.session) useAccount.setState({ recovery: true })
@@ -196,7 +200,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
    */
   async function sendEmailOtp(email: string, mode: 'signup' | 'signin' = 'signup') {
     const address = email.trim()
-    const { error } = await cloudClient().auth.signInWithOtp({ email: address, options: { shouldCreateUser: mode === 'signup' } })
+    const { error } = await (await cloudClient()).auth.signInWithOtp({ email: address, options: { shouldCreateUser: mode === 'signup' } })
     if (error) throw error
     persistVerification({ email: address, purpose: 'email', createUser: mode === 'signup' })
     return 'If the address is valid, a six-digit code will arrive shortly.'
@@ -206,7 +210,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
   async function resendVerification() {
     const pending = useAccount.getState().verification
     if (!pending) throw new Error('Start again from sign in.')
-    const auth = cloudClient().auth
+    const auth = (await cloudClient()).auth
     const { error } = pending.purpose === 'recovery'
       ? await auth.resetPasswordForEmail(pending.email, { redirectTo: authRedirect('recovery') })
       : pending.purpose === 'email'
@@ -221,7 +225,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
    */
   async function updateDisplayName(displayName: string) {
     const name = normalizeDisplayName(displayName)
-    const { error } = await cloudClient().auth.updateUser({ data: { display_name: name || null } })
+    const { error } = await (await cloudClient()).auth.updateUser({ data: { display_name: name || null } })
     if (error) throw error
     const user = useAccount.getState().user
     if (user) useAccount.setState({ user: { ...user, displayName: name || undefined } })
@@ -230,13 +234,13 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
 
   /** Records optional onboarding completion in account metadata (no migration). */
   async function completeWelcome() {
-    const { error } = await cloudClient().auth.updateUser({ data: { welcome_completed: true } })
+    const { error } = await (await cloudClient()).auth.updateUser({ data: { welcome_completed: true } })
     if (error) throw error
     const user = useAccount.getState().user
     if (user) useAccount.setState({ user: { ...user, welcomeCompleted: true } })
   }
   async function googleSignIn() {
-    const { error } = await cloudClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirect('oauth') } })
+    const { error } = await (await cloudClient()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirect('oauth') } })
     if (error) throw error
   }
   async function updatePassword(password: string) {
@@ -244,13 +248,13 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     // Supabase also enforces the session server-side; this guard only prevents
     // a password update from a screen that has neither recovery nor a session.
     if (!state.recovery && !state.user) throw new Error('Request a fresh password reset link.')
-    const { error } = await cloudClient().auth.updateUser({ password })
+    const { error } = await (await cloudClient()).auth.updateUser({ password })
     if (error) throw error
     useAccount.setState({ recovery: false, notice: 'Password updated.' })
   }
   function retrySync() { sync?.retry() }
   async function signOut() {
-    const auth = cloudClient().auth
+    const auth = (await cloudClient()).auth
     signingOut = true
     persistVerification(null)
     acceptSession(null)
@@ -272,7 +276,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
   async function deleteAccount() {
     const user = useAccount.getState().user
     if (!user) throw new Error('Sign in again before deleting your account.')
-    const { data, error } = await cloudClient().functions.invoke<{ deleted: boolean }>('delete-account', { body: { owner_id: user.id, confirmation: 'DELETE' } })
+    const { data, error } = await (await cloudClient()).functions.invoke<{ deleted: boolean }>('delete-account', { body: { owner_id: user.id, confirmation: 'DELETE' } })
     if (error || data?.deleted !== true) throw new Error('Account deletion was not confirmed. Try again when online.')
     const sameAccount = useAccount.getState().user?.scope === user.scope
     if (sameAccount) acceptSession(null)

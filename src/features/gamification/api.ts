@@ -97,7 +97,7 @@ export const startLearningSession = (input: {
 }, sessionGrantSchema)
 
 async function rpc<T>(name: string, args: Record<string, Json | undefined>, schema: z.ZodType<T>): Promise<T> {
-  const { data, error } = await cloudClient().rpc(name as never, args as never)
+  const { data, error } = await (await cloudClient()).rpc(name as never, args as never)
   if (error) throw new Error(error.message)
   return schema.parse(data)
 }

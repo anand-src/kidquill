@@ -48,7 +48,7 @@ export default function AdminLogin({ initialMode = 'signin' }: { initialMode?: '
     // Never leave the operator on an indefinite loading indicator.
     const timer = setTimeout(() => { if (active) { setAccess({ state: 'failed' }); controller.abort() } }, 20_000)
     setAccess({ state: 'checking' })
-    void studioClient().rpc('kidquill_is_admin').abortSignal(controller.signal).then(({ data, error }) => {
+    void studioClient().then(client => client.rpc('kidquill_is_admin').abortSignal(controller.signal)).then(({ data, error }) => {
       if (!active) return
       if (error) {
         // A rejected JWT is a session problem, not a permission decision.

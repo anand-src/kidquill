@@ -72,7 +72,7 @@ export async function loadPublishedCatalogue(options: { refresh?: boolean } = {}
   const online = typeof navigator === 'undefined' || navigator.onLine !== false
   if (cloudConfig.state !== 'configured' || options.refresh === false || !online) return base
   try {
-    const { data, error } = await cloudClient().rpc('kidquill_published_catalog')
+    const { data, error } = await (await cloudClient()).rpc('kidquill_published_catalog')
     if (error) throw new Error(error.message)
     const fresh = decode(z.array(publicationRow).parse(data))
     await writePublishedCache(fresh, database)
@@ -122,14 +122,14 @@ export async function readQuizVersion(id: string, version: number) {
 }
 
 export async function assignPublishedQuiz(run: string, quiz: PublishedQuiz) {
-  const { data, error } = await cloudClient().rpc('kidquill_start_published', {
+  const { data, error } = await (await cloudClient()).rpc('kidquill_start_published', {
     run, quiz_id: quiz.id, quiz_version: quiz.version,
   })
   if (error || data !== true) throw new Error(error?.message ?? 'Could not assign this quiz.')
 }
 
 export async function gradePublishedAnswer(run: string, questionId: string, selected: string[]) {
-  const { data, error } = await cloudClient().rpc('kidquill_grade_published', {
+  const { data, error } = await (await cloudClient()).rpc('kidquill_grade_published', {
     run, question_id: questionId, selected,
   })
   if (error) throw new Error(error.message)

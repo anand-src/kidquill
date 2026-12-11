@@ -1,9 +1,9 @@
 {
   "name": "kidquill",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
-  "description": "Kidquill — a local-first C and Python learning platform.",
+  "description": "Kidquill — local-first C and Python programming quizzes.",
   "engines": {
     "node": "^22.12.0"
   },

@@ -73,7 +73,7 @@ export default function Account() {
       retrySync()
     }, 'Could not prepare the transfer. Guest records were not changed.')
   }
-  if (!ready) return <p role="status">Opening the account connection. <Link className="text-link" to="/learn">Continue to Learn</Link></p>
+  if (!ready) return <p role="status">Opening the account connection. <Link className="text-link" to="/practice">Continue to Practice</Link></p>
   if (!user && verification) return <div className="page-enter account-page">
     <header className="page-heading"><h1>Account</h1></header>
     <VerifyEmail />
@@ -87,7 +87,7 @@ export default function Account() {
         <label>New password<input type="password" name="password" required minLength={8} maxLength={128} autoComplete="new-password" /></label>
         <button className="button primary" disabled={busy}>Save new password</button>
       </form>
-      <Link className="text-link" to="/learn">Continue learning</Link>
+      <Link className="text-link" to="/practice">Continue to Practice</Link>
     </section> : <section className="card settings-card">
       <h2>Continue with email</h2>
       <p>Enter your email and we will send a six-digit code. New and returning students use the same step, and no password is needed.</p>
@@ -99,7 +99,7 @@ export default function Account() {
         {googleEnabled && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn, 'Google sign-in could not start. You can still use email or practice as a guest.')}>Continue with Google</button>}
         <Link className="button secondary" to="/sign-up">Create an account</Link>
       </div>
-      <Link className="text-link" to="/learn">Continue as guest</Link>
+      <Link className="text-link" to="/practice">Continue as guest</Link>
     </section>}
     {(status || notice) && <p role="status">{status || notice}</p>}
     {error && <p role="alert" className="error-text">{error}</p>}

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AppShell } from '../components/layout/AppShell'
 import { Dashboard } from '../features/dashboard/Dashboard'
@@ -8,16 +8,15 @@ import { useWorkspace } from '../services/database/workspace'
 import { authStorageKey } from '../services/cloud/config'
 import { isAdminPath, isDeprecatedAdminPath, adminPaths, adminRoute } from '../features/admin/routes'
 import { callbackWorkspace, isAuthPath, readAuthFragment } from '../features/auth/routing'
+import { LegacyPracticeRedirect } from '../features/practice/routes'
 
-const Learn = lazy(() => import('../features/learn/Learn'))
-const LessonPage = lazy(() => import('../features/learn/LessonPage'))
+const Practice = lazy(() => import('../features/practice/Practice'))
 const Quiz = lazy(() => import('../features/quiz/Quiz'))
 const Results = lazy(() => import('../features/results/Results'))
 const Progress = lazy(() => import('../features/progress/Progress'))
 const Settings = lazy(() => import('../features/settings/Settings'))
 const Bookmarks = lazy(() => import('../features/bookmarks/Bookmarks'))
 const Account = lazy(() => import('../features/account/AccountGate'))
-const AdaptivePage = lazy(() => import('../features/adaptive/AdaptivePage'))
 const PublishedLibrary = lazy(() => import('../features/learn/PublishedLibrary'))
 const LeaderboardPage = lazy(() => import('../features/gamification/pages/LeaderboardPage'))
 const AchievementsPage = lazy(() => import('../features/gamification/pages/AchievementsPage'))
@@ -62,7 +61,7 @@ export function App() {
   return <Workspace key={scope ?? 'guest'} />
 }
 function Workspace() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const previous = useRef(pathname)
   useEffect(() => {
     if (previous.current !== pathname) {
@@ -109,16 +108,16 @@ function Workspace() {
   return <>
     <Suspense fallback={status}><Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Dashboard sessions={sessions} lessons={lessons} />} />
-        <Route path="learn/:language/lesson/:lessonId" element={<LessonPage progress={lessons} />} />
-        <Route path="learn/:language?/:topic?" element={<Learn sessions={sessions} progress={lessons} />} />
+        <Route index element={<Dashboard sessions={sessions} />} />
+        <Route path="practice/:language?/:topic?" element={<Practice sessions={sessions} lessons={lessons} saved={saved} />} />
+        <Route path="learn/*" element={<LegacyPracticeRedirect />} />
         <Route path="library" element={<PublishedLibrary sessions={sessions} />} />
         <Route path="progress" element={<Progress sessions={sessions} lessons={lessons} />} />
         <Route path="leaderboard" element={<LeaderboardPage />} />
         <Route path="achievements" element={<AchievementsPage />} />
         <Route path="xp" element={<XpHistoryPage />} />
         <Route path="u/:username" element={<PublicProfilePage />} />
-        <Route path="adaptive" element={<AdaptivePage sessions={sessions} lessons={lessons} />} />
+        <Route path="adaptive" element={<Navigate replace to={`/practice${search || '?mode=mixed'}`} />} />
         <Route path="bookmarks" element={<Bookmarks saved={saved} />} />
         <Route path="settings" element={<Settings />} />
         <Route path="account" element={<Account />} />
@@ -127,7 +126,7 @@ function Workspace() {
       <Route path="quiz/:sessionId" element={<Quiz sessions={sessions} saved={saved} />} />
       <Route path="auth/callback" element={<AuthCallback />} />
       <Route path="auth/reset-password" element={<ResetPassword />} />
-      <Route path="results/:sessionId" element={<Results sessions={sessions} />} />
+      <Route path="results/:sessionId" element={<Results sessions={sessions} saved={saved} />} />
     </Routes></Suspense>
   </>
 }

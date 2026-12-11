@@ -5,6 +5,7 @@ import { sameQuestions } from '../../data/practice'
 import { workspaceScope } from './workspace'
 import type { Preferences } from '../../stores/preferences'
 import { isHostedBookmark, isHostedPractice } from '../../data/curriculum'
+import { localDay } from '../../features/progress/date'
 import type { PracticeMode } from '../../features/adaptive/modes'
 import type { RevisionPostponement } from '../../features/adaptive/engine/revision'
 import { evidenceEnabled, hintEvidence, postponementEvidence, queueEvidence, type PendingEvidence } from './evidence'
@@ -107,7 +108,7 @@ export async function startSession(language: string, topic: string, questionIds:
   const { sessionSchema } = await import('../../features/quiz/engine')
   return database.transaction('rw', writableTables(database), async () => {
     const matching = await database.sessions.where('[language+topic]').equals([language, topic]).toArray()
-    const active = matching.find(s => s.status === 'active' && s.kind === kind && s.mode === mode && sameQuestions(s.questionIds, questionIds))
+    const active = matching.find(s => s.status === 'active' && !s.assessment && s.kind === kind && s.mode === mode && sameQuestions(s.questionIds, questionIds))
     if (active) return active
     const now = Date.now()
     const session = sessionSchema.parse({
@@ -121,6 +122,61 @@ export async function startSession(language: string, topic: string, questionIds:
 }
 export function startAdaptiveSession(questionIds: string[], mode: PracticeMode, language = 'c', issuedId?: string) {
   return startSession(language, 'adaptive', questionIds, 'adaptive', workspaceDatabase(), mode, issuedId)
+}
+
+/** Personal assessments stay in this workspace and never enter either reward protocol. */
+export async function startMockTest(language: string, questionIds: string[], minutes: NonNullable<Session['assessment']>['minutes']) {
+  const database = workspaceDatabase()
+  const { sessionSchema } = await import('../../features/quiz/engine')
+  const now = Date.now()
+  const session = sessionSchema.parse({
+    id: crypto.randomUUID(), language, topic: 'adaptive', kind: 'adaptive', mode: 'mixed', questionIds,
+    index: 0, attempts: [], startedAt: now, updatedAt: now, status: 'active',
+    assessment: { minutes, picks: {}, flagged: [] },
+  })
+  await database.sessions.add(session)
+  return session
+}
+
+export async function updateMockTest(id: string, action:
+  { index: number } | { question: Question; optionId: string } | { flag: string } | { submit: Question[] }) {
+  const database = workspaceDatabase()
+  const { grade, sessionSchema } = await import('../../features/quiz/engine')
+  return database.transaction('rw', database.sessions, async () => {
+    const session = await database.sessions.get(id)
+    if (!session?.assessment || session.status !== 'active') return
+    const assessment = { ...session.assessment }
+    const deadline = assessment.minutes ? session.startedAt + assessment.minutes * 60_000 : Infinity
+    const now = Date.now()
+    let next: Session = { ...session, assessment, updatedAt: Math.max(session.updatedAt, now) }
+    if ('submit' in action) {
+      const questions = new Map(action.submit.map(question => [question.id, question]))
+      const at = Math.max(session.updatedAt, Math.min(deadline, now))
+      const attempts = session.questionIds.flatMap(questionId => {
+        const selected = assessment.picks[questionId]
+        if (!selected) return []
+        const question = questions.get(questionId)
+        if (!question || question.language !== session.language) throw new Error('Question unavailable.')
+        return [{ questionId, selected, correct: grade(question, selected), at, day: localDay(new Date(at)) }]
+      })
+      next = { ...next, attempts, status: 'complete', updatedAt: at }
+    } else if (now >= deadline) return
+    else if ('index' in action) next.index = action.index
+    else if ('flag' in action) {
+      assessment.flagged = assessment.flagged.includes(action.flag)
+        ? assessment.flagged.filter(item => item !== action.flag) : [...assessment.flagged, action.flag]
+    } else {
+      const { question, optionId } = action
+      if (question.id !== session.questionIds[session.index] || !question.options.some(option => option.id === optionId)) return
+      const previous = assessment.picks[question.id] ?? []
+      const picks = previous.includes(optionId) ? previous.filter(option => option !== optionId)
+        : question.type === 'multiple' ? [...previous, optionId] : [optionId]
+      assessment.picks = { ...assessment.picks }
+      if (picks.length) assessment.picks[question.id] = picks
+      else delete assessment.picks[question.id]
+    }
+    await database.sessions.put(sessionSchema.parse(next))
+  })
 }
 /** Starts a session against one immutable published quiz version. */
 export async function startQuizSession(quiz: {
@@ -175,6 +231,7 @@ async function updateSession(database: LearningDatabase, id: string, update: (pr
   return database.transaction('rw', tables, async () => {
     const previous = await database.sessions.get(id)
     if (!previous) throw new Error('This session is no longer available.')
+    if (previous.assessment) throw new Error('Use assessment controls to update this session.')
     const next = update(previous)
     if (next !== previous) {
       await database.sessions.put(next)
@@ -203,6 +260,17 @@ export async function saveGradedQuizAnswer(id: string, question: Question, answe
   return updateSession(database, id, session => {
     if (session.kind !== 'quiz' || question.version !== session.questionVersions?.[session.index]) return session
     return submitGraded(session, question, answer.selected, answer.correct, answer.at)
+  })
+}
+export async function finishPublishedQuiz(id: string) {
+  const database = workspaceDatabase()
+  const { sessionSchema } = await import('../../features/quiz/engine')
+  return updateSession(database, id, session => {
+    if (session.kind !== 'quiz' || session.status !== 'active') return session
+    const full = session.attempts.length === session.questionIds.length
+    return sessionSchema.parse({
+      ...session, submittedEarly: full ? undefined : true, status: 'complete', updatedAt: Math.max(Date.now(), session.updatedAt),
+    })
   })
 }
 export async function recordHintOpened(sessionId: string, questionId: string) {

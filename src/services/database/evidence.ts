@@ -14,7 +14,7 @@ export const evidenceKey = (item: Pick<Evidence, 'kind' | 'id'>) => `${item.kind
 export const attemptEvidenceId = (session: string, question: string, at: number) => `${session}/${question}/${at}`
 
 export async function queueEvidence(database: LearningDatabase, item: Evidence) {
-  if (!database.scope || !evidenceEnabled) return
+  if (!database.scope || !evidenceEnabled || (item.kind === 'session' && item.content.assessment)) return
   const key = evidenceKey(item)
   const record = { ...item, key, nonce: crypto.randomUUID() }
   await database.evidencePending.put(record)

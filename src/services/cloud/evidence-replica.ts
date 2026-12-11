@@ -130,7 +130,7 @@ export async function syncEvidence(database: LearningDatabase, owner: string, si
   let conflicts = 0
   for (const sent of [...sessions, ...other]) {
     signal.throwIfAborted()
-    const { data, error } = await cloudClient().rpc('kidquill_write_evidence', {
+    const { data, error } = await (await cloudClient()).rpc('kidquill_write_evidence', {
       owner_id: owner, record_kind: sent.kind, stable_id: sent.id, proposed: sent.content as Json,
     }).abortSignal(signal)
     signal.throwIfAborted()
@@ -147,7 +147,7 @@ export async function syncEvidence(database: LearningDatabase, owner: string, si
     await acceptEvidence(database, [row], undefined, sent)
   }
   const cursor = (await database.metadata.get('evidenceCursor'))?.value ?? 0
-  const { data, error } = await cloudClient().from('kidquill_evidence').select('*').eq('user_id', owner)
+  const { data, error } = await (await cloudClient()).from('kidquill_evidence').select('*').eq('user_id', owner)
     .gt('revision', cursor).order('revision').limit(100).abortSignal(signal)
   signal.throwIfAborted()
   if (error) throw error

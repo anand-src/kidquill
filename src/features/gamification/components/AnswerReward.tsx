@@ -35,9 +35,9 @@ export function AnswerReward({ sessionId, attempt }: {
   }, [sessionId, attempt, user])
 
   if (!user || !attempt || !line) return null
-  if (line.pending) return <p className="reward-pending"><CloudOff size={13} aria-hidden="true" /> XP pending synchronization</p>
+  if (line.pending) return <p className="reward-pending"><CloudOff size={13} aria-hidden="true" /> XP pending verification.</p>
   if (!attempt.correct) return <p className="reward-line is-empty">No XP for an incorrect answer · review the explanation and retry</p>
   if (line.points > 0) return <p className="reward-line"><Zap size={13} aria-hidden="true" /> +{line.points} verified XP</p>
   if (!line.eligible) return <p className="reward-line is-empty"><CloudOff size={13} aria-hidden="true" /> Practice saved · competitive XP needs a verified online session</p>
-  return <p className="reward-line is-empty"><Sparkles size={13} aria-hidden="true" /> No additional XP · this question was already rewarded</p>
+  return <p className="reward-line is-empty"><Sparkles size={13} aria-hidden="true" /> You have already earned XP for this question. Practicing it again helps strengthen your understanding.</p>
 }

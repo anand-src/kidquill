@@ -35,10 +35,9 @@ const { initializeCloud, signOut, useAccount } = studioAccount
 interface NavEntry { key: string; label: string; Icon: LucideIcon }
 const navGroups: { label: string; items: NavEntry[] }[] = [
   { label: 'Workspace', items: [{ key: 'overview', label: 'Overview', Icon: LayoutDashboard }] },
-  { label: 'Learning content', items: [
-    { key: 'curriculum', label: 'Curriculum', Icon: BookOpen },
-    { key: 'lessons', label: 'Lessons', Icon: FileText },
+  { label: 'Practice content', items: [
     { key: 'questions', label: 'Question bank', Icon: Library },
+    { key: 'curriculum', label: 'Curriculum', Icon: BookOpen },
     { key: 'sets', label: 'Practice sets', Icon: ListChecks },
   ] },
   { label: 'Quiz management', items: [
@@ -50,6 +49,7 @@ const navGroups: { label: string; items: NavEntry[] }[] = [
     { key: 'import', label: 'Import and export', Icon: ArrowDownUp },
     { key: 'history', label: 'Version history', Icon: History },
   ] },
+  { label: 'Archive', items: [{ key: 'lessons', label: 'Archived Content', Icon: FileText }] },
   { label: 'Administration', items: [
     { key: 'gamification', label: 'Gamification', Icon: Trophy },
     { key: 'reports', label: 'Reports', Icon: Flag },
@@ -103,7 +103,7 @@ export default function Studio() {
   useEffect(() => {
     if (!user || !ready) return
     const controller = new AbortController()
-    void studioClient().rpc('kidquill_is_admin').abortSignal(controller.signal).then(({ data, error }) => {
+    void studioClient().then(client => client.rpc('kidquill_is_admin').abortSignal(controller.signal)).then(({ data, error }) => {
       if (!controller.signal.aborted) setAccess({ owner: user.id, allowed: data === true && !error, failed: Boolean(error) })
     }, () => { if (!controller.signal.aborted) setAccess({ owner: user.id, allowed: false, failed: true }) })
     return () => controller.abort()
@@ -370,7 +370,6 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
             <div className="studio-menu-popover">
               <Link to={adminHref('questions/new')}>Add questions</Link>
               <Link to={adminHref('quizzes/new')}>Create quiz</Link>
-              <Link to={adminHref('lessons?new=lesson')}>Create lesson</Link>
               <Link to={adminHref('daily?new=daily')}>Schedule daily quiz</Link>
               <Link to={adminHref('import')}>Import content</Link>
             </div>
@@ -491,7 +490,7 @@ function Overview({ catalog, library, remote, problems }: { catalog: Catalog; li
   const stats = [
     { label: 'Courses', value: catalog.filter(item => item.kind === 'language').length, to: 'curriculum' },
     { label: 'Questions', value: catalog.filter(item => item.kind === 'question').length, to: 'questions' },
-    { label: 'Lessons', value: catalog.filter(item => item.kind === 'lesson').length, to: 'lessons' },
+    { label: 'Archived Content', value: catalog.filter(item => item.kind === 'lesson').length, to: 'lessons' },
     { label: 'Practice sets', value: catalog.filter(item => item.kind === 'set').length, to: 'sets' },
   ]
   const secondary = [
@@ -525,7 +524,6 @@ function Overview({ catalog, library, remote, problems }: { catalog: Catalog; li
         <div className="studio-quick-actions">
           <Link className="button primary" to={adminHref('questions/new')}>Add questions</Link>
           <Link className="button secondary" to={adminHref('quizzes/new')}>Create quiz</Link>
-          <Link className="button secondary" to={adminHref('lessons?new=lesson')}>Create lesson</Link>
           <Link className="button secondary" to={adminHref('daily?new=daily')}>Schedule daily quiz</Link>
           <Link className="button secondary" to={adminHref('import')}>Import content</Link>
         </div>
@@ -575,7 +573,7 @@ function CurriculumTree({ library }: { library: Catalog }) {
               <span className="muted">{questions} questions · {lessons} lessons · {sets} practice sets · order {topic.data.order}</span></div>
             <div className="curriculum-links">
               <Link to={adminHref(`questions?language=${course.id}&topic=${topic.id}`)}>Questions</Link>
-              <Link to={adminHref(`lessons?language=${course.id}&topic=${topic.id}`)}>Lessons</Link>
+              <Link to={adminHref(`lessons?language=${course.id}&topic=${topic.id}`)}>Archived Content</Link>
               <Link to={adminHref(`sets?language=${course.id}&topic=${topic.id}`)}>Sets</Link>
             </div>
           </li>

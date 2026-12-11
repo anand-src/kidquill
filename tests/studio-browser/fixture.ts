@@ -24,6 +24,11 @@ const map = {
   kidquill_published_catalog: [],
   kidquill_start_published: ['run','quiz_id','quiz_version'],
   kidquill_grade_published: ['run','question_id','selected'],
+  kidquill_start_learning_session: ['p_language','p_topic','p_kind','p_mode','p_question_ids','p_question_versions'],
+  kidquill_my_profile: [],
+  kidquill_gamification_summary: [],
+  kidquill_session_rewards: ['p_session'],
+  kidquill_leaderboard: ['p_period','p_language','p_limit','p_offset'],
 }
 const reads: Record<string,string> = {
   kidquill_studio_versions: 'select * from public.kidquill_studio_versions order by created_at desc limit 200 offset $1',
@@ -74,7 +79,7 @@ export async function studioFixture() {
       const token=request.headers().authorization?.split('.')[1]
       const user=token ? (JSON.parse(Buffer.from(token,'base64url').toString()) as {sub?:string}).sub : undefined
       const email=Object.keys(users).find(email=>users[email]===user)
-       if ((!user || !email) && url.pathname!=='/rest/v1/rpc/kidquill_published_catalog') return send({message:'Sign in required'},401)
+       if ((!user || !email) && !['/rest/v1/rpc/kidquill_published_catalog','/rest/v1/rpc/kidquill_leaderboard'].includes(url.pathname)) return send({message:'Sign in required'},401)
        if (url.pathname==='/auth/v1/user' && email) return send(principal(email))
       try {
         if (url.pathname==='/functions/v1/delete-account') {
