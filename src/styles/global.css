@@ -736,6 +736,8 @@ dialog { background: color-mix(in srgb, var(--surface) 96%, transparent); }
 .header-rewards { font: 650 var(--type-meta)/1.15 var(--mono); gap: 8px; }
 .header-rewards span svg, .header-rewards a svg { color: var(--warning); }
 .profile-links { display: grid; gap: 4px; }
+.guest-auth-actions { display: grid; gap: 8px; padding: 2px 0 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.guest-auth-actions .button { width: 100%; justify-content: center; }
 .profile-links a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-inline: 12px; border-radius: var(--button-radius); }
 .profile-links a:hover { background: var(--surface-2); }
 .quiz-home, .practice-page, .quiz-results, .mock-screen { display: grid; gap: clamp(16px, 2.4vw, 26px); min-width: 0; }

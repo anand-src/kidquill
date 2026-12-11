@@ -1,5 +1,13 @@
 # Changelog
 
+## Kidquill v1.5.0 authentication — full-page auth experience (2026-12-11)
+
+- Replaced the compact email-only auth pages with full-page Sign in, Sign up, Verify email, Forgot password and Reset password routes, styled as a standalone dark premium card that follows the Stitch tokens.
+- Sign up now collects name, email, password and confirmation; passwords are validated (length, letter + number, match) and the display name is stored as account metadata. Sign in uses email + password, with Google sign-in when the provider is configured.
+- First-time signups still require Supabase email verification; the verify screen has mobile OTP boxes, a resend cooldown, masked email and change-email/back links. Forgot password sends a recovery code/link and Reset password requires a recovery session.
+- The guest profile menu now offers Sign in and Create an account as full-page actions, with Saved, Achievements and Settings below. Guest practice, Account sync, Studio auth separation and all quiz/XP systems are unchanged.
+- Requires Supabase dashboard settings (confirm email, optional Google provider, redirect URLs); see [release notes](RELEASE_V1_5_0.md).
+
 ## Kidquill v1.5.0 UI integration — Stitch design system (2026-12-11)
 
 - Integrated the supplied Stitch HTML as one shared charcoal/blue token system rather than new documents: updated `tokens.css`, added a scoped layer to `global.css`, and restyled every student surface without changing routes, stores, services, grading or XP rules.

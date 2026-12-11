@@ -67,7 +67,9 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
       id: session.user.id,
       email: session.user.email,
       scope,
-      displayName: typeof metadata.display_name === 'string' ? metadata.display_name : undefined,
+      displayName: typeof metadata.display_name === 'string' ? metadata.display_name
+        : typeof metadata.full_name === 'string' ? metadata.full_name
+          : typeof metadata.name === 'string' ? metadata.name : undefined,
       welcomeCompleted: metadata.welcome_completed === true,
       emailVerified: Boolean(session.user.email_confirmed_at || session.user.confirmed_at),
       createdAt: session.user.created_at,
@@ -149,7 +151,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     })
   }
 
-  async function emailAction(mode: EmailMode, email: string, password: string) {
+  async function emailAction(mode: EmailMode, email: string, password: string, displayName?: string) {
     email = email.trim()
     const auth = (await cloudClient()).auth
     if (mode === 'resend') {
@@ -164,7 +166,8 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
       return 'If the address has an account, a recovery code will arrive by email.'
     }
     if (mode === 'signup') {
-      const response = await auth.signUp({ email, password })
+      const name = displayName?.trim()
+      const response = await auth.signUp({ email, password, options: name ? { data: { display_name: name } } : undefined })
       if (response.error) throw response.error
       if (response.data.session) { acceptSession(response.data.session); return 'Signed in.' }
       persistVerification({ email, purpose: 'signup' })

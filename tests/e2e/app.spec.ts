@@ -193,6 +193,20 @@ test('opens dedicated sign-up and sign-in routes', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible()
 })
 
+test('validates the full-page sign-up form and opens forgot password', async ({ page }) => {
+  await page.goto('/#/sign-up')
+  await page.getByLabel('Your name').fill('Test Learner')
+  await page.getByLabel('Email address').fill('learner@example.com')
+  await page.getByLabel('Password', { exact: true }).fill('Correct-Horse9')
+  await page.getByLabel('Confirm password').fill('Correct-Horse8')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('alert')).toContainText('The passwords do not match.')
+  await page.goto('/#/sign-in')
+  await page.getByRole('link', { name: 'Forgot password?' }).click()
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Back to sign in/ })).toBeVisible()
+})
+
 test('fails safely on an unknown course route', async ({ page }) => {
   await page.goto('/#/learn/xyz/lesson/program-structure')
   await expect(page.getByText('That lesson has been archived.', { exact: false })).toBeVisible()

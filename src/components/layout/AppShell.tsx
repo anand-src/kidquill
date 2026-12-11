@@ -64,10 +64,10 @@ export function AppShell() {
     </nav>
     {profileOpen && <Modal title={user?.displayName || 'Profile'} close={close}>
       <nav className="profile-links" aria-label="Profile links">
-        {user ? <Link to="/account" onClick={close}><UserRound size={17} /> Account</Link> : <>
-          <Link to={`/sign-in${next}`} onClick={close}><UserRound size={17} /> Sign in</Link>
-          <Link to={`/sign-up${next}`} onClick={close}>Create an account</Link>
-        </>}
+        {user ? <Link to="/account" onClick={close}><UserRound size={17} /> Account</Link> : <div className="guest-auth-actions">
+          <Link className="button primary" to={`/sign-in${next}`} onClick={close}><UserRound size={17} aria-hidden="true" /> Sign in</Link>
+          <Link className="button secondary" to={`/sign-up${next}`} onClick={close}>Create an account</Link>
+        </div>}
         <Link to="/bookmarks" onClick={close}><Bookmark size={17} /> Saved Questions</Link>
         <Link to="/achievements" onClick={close}><Trophy size={17} /> Achievements</Link>
         <Link to="/settings" onClick={close}><Settings2 size={17} /> Settings</Link>

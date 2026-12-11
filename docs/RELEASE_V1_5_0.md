@@ -24,6 +24,25 @@ Primary navigation remains Home, Practice, Leaderboard and Progress. Saved Quest
 - The broken font preload pointing at `/node_modules/...`, which is not served in production.
 - The Home entrance fade, so the largest text is painted immediately.
 
+## Full-page authentication (v1.5.0)
+
+The student auth flow now uses dedicated pages: `/sign-in`, `/sign-up`, `/verify-email`, `/forgot-password` and `/reset-password`. Clean URLs are rewritten to the student hash router (the same pattern as `/practice`). The pages share a standalone dark auth surface built from the Stitch tokens: centered card, brand, Google button when configured, icon-led fields, show/hide password, inline validation, OTP entry with resend cooldown, and recovery states. The guest profile menu links into these pages and keeps Saved, Achievements and Settings below the two primary actions.
+
+Behaviour:
+
+- **Sign up:** name, email, password and confirmation → Supabase `signUp` with `display_name` metadata → email verification → session → intended destination or the app. An existing session (project with confirmation disabled) goes straight in.
+- **Sign in:** email + password (`signInWithPassword`). An unconfirmed account is routed to verification instead of a dead end.
+- **Google:** `signInWithOAuth` with the existing callback; the button appears only when `VITE_SUPABASE_GOOGLE_ENABLED=true`.
+- **Forgot / reset:** `resetPasswordForEmail` sends a recovery code or link; the code is verified with Supabase OTP, and `updateUser({ password })` only runs with a recovery or authenticated session.
+- Session persistence, sign out, sync, guest practice and the separate Studio auth are unchanged.
+
+Required dashboard configuration (no database migration):
+
+1. **Authentication → Providers → Email:** enable **Confirm email**, so first-time signup must verify.
+2. **Authentication → URL Configuration:** Site URL `https://learn-kidquill.vercel.app`; redirect URLs `https://learn-kidquill.vercel.app/auth/callback` (plus localhost equivalents for development).
+3. **Email templates:** include `{{ .Token }}` in the confirmation and recovery templates if code entry is wanted; the recovery link path works without it.
+4. **Optional Google:** configure the Google provider in Supabase and set `VITE_SUPABASE_GOOGLE_ENABLED=true` in Vercel.
+
 ## Practice workflows
 
 | Mode | How it works |
@@ -67,8 +86,10 @@ All gates were run on the final local tree:
 
 - `npm run typecheck`, `npm run lint` and `npm run build` pass.
 - Vitest: **154 passed** in 40 files, including C17 and CPython execution, evidence protocol, gamification, publishing, backup compatibility and a new guard that keeps curriculum topic counts equal to the shipped banks.
-- Student Playwright: **73 passed, 0 failed**. The set includes the responsive matrix at 320/360/390/430/768/1024/1366/1440/1920 px in both themes, the Home, configuration and code-question axe WCAG checks in both themes, and the leaderboard test at 320 px dark that previously timed out. That test now waits for the `kidquill_leaderboard` response instead of racing the lazy route and RPC; the timeout was not increased and no test was skipped.
-- Studio Playwright: **44 passed** across Chrome, Edge, Firefox and WebKit. Two WebKit-only flakes were root-caused and fixed by synchronizing the tests: the publishing test waits for the results route, and the axe audit disables theme transitions before sampling colours. No timeout was raised and no test was skipped.
+- Student Playwright: **74 passed, 0 failed**. The set includes the responsive matrix at 320/360/390/430/768/1024/1366/1440/1920 px in both themes, the Home, configuration and code-question axe WCAG checks in both themes, the full-page sign-up validation test, and the leaderboard test at 320 px dark that previously timed out. That test now waits for the `kidquill_leaderboard` response instead of racing the lazy route and RPC; the timeout was not increased and no test was skipped.
+- Studio Playwright: 44 scenarios across Chrome, Edge, Firefox and WebKit. The last full run reported 43 passed and one Firefox timeout in the long two-context offline/sync test at its 30 s cap; that test passes in isolation in 14.6 s. Two earlier WebKit flakes were root-caused and fixed by synchronization (results-route wait; transitions disabled during axe sampling), not by raising timeouts. The shared student sign-in fixture now uses the new password form.
+- Cloud account Playwright: **3 passed**, covering progress transfer, confirmation and recovery callbacks, and offline/reconnect queueing.
+- Auth surface: 30 browser checks (sign-in, sign-up, forgot password, verify, reset × desktop/390/320) with **0 axe violations**, no horizontal overflow and no console errors.
 - Secret scan: 414 files scanned, **0 findings**. Database compatibility: 11 existing migrations, **440 question keys/versions, 85 lesson sets, 34 readings**; no schema or content change was made.
 - Evidence synchronization was compiled both with `VITE_KIDQUILL_EVIDENCE_SYNC=true` and with it unset (the shipped default). The evidence protocol is covered by the passing integration tests. Extended sync remains disabled in the production build until the owner enables it in Vercel and redeploys.
 

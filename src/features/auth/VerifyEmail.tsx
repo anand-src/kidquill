@@ -34,9 +34,9 @@ export default function VerifyEmail({ onVerified, onChangeEmail, embedded, studi
     const timer = setTimeout(() => setCooldown(value => value - 1), 1000)
     return () => clearTimeout(timer)
   }, [cooldown])
-  const surface = embedded ? 'verify-panel' : 'verify-card'
+  const surface = embedded ? 'verify-panel' : 'auth-card'
   if (!pending) return <section className={surface} role="status">
-    <p>No verification is in progress. <Link to={studio ? adminPaths.login : '/account'}>Return to sign in</Link>.</p>
+    <p>No verification is in progress. <Link to={studio ? adminPaths.login : '/sign-in'}>Return to sign in</Link>.</p>
   </section>
   async function verify() {
     if (busy || code.length !== otpLength) return
@@ -62,23 +62,24 @@ export default function VerifyEmail({ onVerified, onChangeEmail, embedded, studi
     finally { setBusy(false) }
   }
   return <section className={surface} aria-labelledby="verify-title">
-    <MailCheck size={26} aria-hidden="true" className="verify-icon" />
-    <h2 id="verify-title">{pending.purpose === 'recovery' ? 'Enter your recovery code' : 'Verify your email'}</h2>
-    <p>Enter the {otpLength}-digit code sent to <strong>{maskEmail(pending.email)}</strong>.</p>
-    <form onSubmit={event => { event.preventDefault(); void verify() }}>
+    <div className="auth-verify-head">
+      <span className="auth-done-icon"><MailCheck size={22} aria-hidden="true" /></span>
+      <h2 id="verify-title">{pending.purpose === 'recovery' ? 'Enter your recovery code' : 'Check your inbox'}</h2>
+      <p>Enter the {otpLength}-digit code sent to <strong>{maskEmail(pending.email)}</strong>.</p>
+    </div>
+    <form className="auth-form" onSubmit={event => { event.preventDefault(); void verify() }}>
       <OtpInput label="Email verification code" value={code} onChange={setCode} disabled={busy} />
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {status && <p role="status">{status}</p>}
-      <div className="auth-actions">
-        <button className="button primary" disabled={busy || code.length !== otpLength}>{busy ? 'Checking…' : 'Verify and continue'}</button>
-        <button type="button" className="button secondary" disabled={busy || cooldown > 0} onClick={() => void resend()}>
-          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
-        </button>
-      </div>
+      {error && <p className="auth-alert" role="alert">{error}</p>}
+      {status && <p className="auth-status" role="status">{status}</p>}
+      <button className="button primary auth-submit" disabled={busy || code.length !== otpLength}>{busy ? 'Checking…' : 'Verify and continue'}</button>
+      <button type="button" className="button secondary auth-resend" disabled={busy || cooldown > 0} onClick={() => void resend()}>
+        {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+      </button>
     </form>
     <div className="auth-links">
       <button type="button" className="text-link" onClick={() => { account.persistVerification(null); onChangeEmail?.() }}>Change email</button>
-      {!studio && <Link to="/learn">Continue as guest</Link>}
+      <Link to={studio ? adminPaths.login : '/sign-in'}>Back to sign in</Link>
+      {!studio && <Link to="/practice">Continue as guest</Link>}
     </div>
     <div className="auth-help">
       <p><strong>Didn’t get the email?</strong></p>

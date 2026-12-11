@@ -7,7 +7,7 @@ export function safeDestination(raw: string | null | undefined): string | undefi
   try { value = decodeURIComponent(raw) } catch { return }
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return
   const route = value.replace(/^\//, '').split(/[?#]/)[0]
-  if (['sign-in', 'sign-up', 'verify-email', 'welcome', 'account'].includes(route) || route.startsWith('auth/')) return
+  if (['sign-in', 'sign-up', 'verify-email', 'welcome', 'account', 'forgot-password', 'reset-password'].includes(route) || route.startsWith('auth/')) return
   return value
 }
 

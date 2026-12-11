@@ -1,4 +1,4 @@
-// Password guidance shared by the reset screen and its tests.
+// Password guidance shared by the auth screens, the reset screen and tests.
 
 export interface PasswordCheck {
   id: string
@@ -17,9 +17,14 @@ export function passwordChecks(password: string): PasswordCheck[] {
   ]
 }
 
-/** Returns the blocking problem for a new password, or an empty string. */
+/**
+ * Returns the blocking problem for a new password, or an empty string.
+ * The minimum rules are deliberately modest (Supabase may enforce more):
+ * length, at least one letter and one number, and a matching confirmation.
+ */
 export function passwordProblem(password: string, confirmation: string): string {
   if (password.length < 8) return 'Use at least 8 characters.'
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Use at least one letter and one number.'
   if (password !== confirmation) return 'The passwords do not match.'
   return ''
 }

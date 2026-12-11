@@ -126,9 +126,8 @@ export async function signIn(page: Page,email:string) {
 
 export async function signInStudent(page: Page, email: string) {
   await page.goto('/#/sign-in')
-  await page.getByRole('textbox', { name: 'Email address' }).fill(email)
-  await page.getByRole('button', { name: 'Send sign-in code' }).click()
-  await page.getByRole('group', { name: 'Email verification code' }).getByRole('textbox').first().fill('112233')
-  await page.getByRole('button', { name: 'Verify and continue' }).click()
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill('isolated-fixture-only')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Signed in', exact: true })).toBeVisible()
 }

@@ -15,6 +15,11 @@ applyAppearance()
 if (/^\/(?:learn|practice)(?:\/|$)/.test(window.location.pathname)) {
   window.history.replaceState(window.history.state, '', `/#${window.location.pathname}${window.location.search}`)
 }
+// Dedicated student auth URLs are shareable as clean paths and then handled by
+// the hash router, which owns the rest of the student application.
+if (/^\/(?:sign-in|sign-up|verify-email|forgot-password|reset-password|welcome)\/?$/.test(window.location.pathname)) {
+  window.history.replaceState(window.history.state, '', `/#${window.location.pathname}${window.location.search}`)
+}
 const clean = isAdminPath(window.location.pathname) || isAuthPath(window.location.pathname) || window.location.pathname === '/account'
 const Router = clean ? BrowserRouter : HashRouter
 createRoot(document.getElementById('root')!).render(<React.StrictMode><Router><App /></Router></React.StrictMode>)

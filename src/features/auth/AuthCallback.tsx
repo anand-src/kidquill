@@ -4,6 +4,7 @@ import { Brand } from '../../components/ui'
 import { initializeCloud, studioAccount, useAccount } from '../../services/cloud/account'
 import { adminPaths } from '../admin/routes'
 import { callbackWorkspace, resetPasswordPath } from './routing'
+import { clearDestination, readDestination } from './destination'
 import './auth.css'
 
 /**
@@ -22,19 +23,22 @@ export default function AuthCallback() {
       if (!active) return
       const state = (studio ? studioAccount.useAccount : useAccount).getState()
       if (state.recovery) navigate(studio ? adminPaths.resetPassword : resetPasswordPath, { replace: true })
-      else if (state.user) navigate(studio ? adminPaths.login : '/account', { replace: true })
-      else setError(state.notice || 'This sign-in link could not be used.')
+      else if (state.user) {
+        const next = studio ? undefined : readDestination()
+        if (!studio) clearDestination()
+        navigate(studio ? adminPaths.login : next ?? '/account', { replace: true })
+      } else setError(state.notice || 'This sign-in link could not be used.')
     }).catch(() => { if (active) setError('The account connection could not open. Check your network.') })
     return () => { active = false }
   }, [navigate, studio])
-  return <main className="auth-screen">
+  return <main className="auth-screen" data-theme="dark">
     <section className="auth-card" aria-labelledby="auth-callback-title">
       <Brand />
       {error ? <>
         <h1 id="auth-callback-title">Sign-in link unavailable</h1>
         <p role="alert">{error}</p>
         <div className="auth-actions">
-          <Link className="button primary" to={studio ? adminPaths.recovery : '/account'}>Request a new link</Link>
+          <Link className="button primary" to={studio ? adminPaths.recovery : '/forgot-password'}>Request a new link</Link>
           {!studio && <Link className="button secondary" to="/">Continue as guest</Link>}
         </div>
       </> : <>
