@@ -34,13 +34,13 @@ export default function Progress({ sessions, lessons }: LearningProps) {
         <span className={`course-mark mark-${item.id}`} aria-hidden="true"><CourseMark id={item.id} size={16} /></span>{item.name}
       </button>)}
     </div>}
-    <p className="account-total">{course.name} shown below · all courses: <strong>{account.xp} XP</strong> · {account.attempted} questions attempted</p>
+    <p className="account-total">{course.name} shown below · all courses: <strong>{account.xp} practice XP</strong> · {account.attempted} questions attempted</p>
     <div className="stats-grid progress-stats">
       {[
         { label: 'Distinct questions attempted', value: first?.length ?? '—', icon: BookOpen, tone: 'violet' },
         { label: 'First-attempt accuracy', value: accuracy, icon: Target, tone: 'green' },
         { label: 'Lessons completed', value: courseLessons.filter(lesson => lesson.completedAt !== null).length, icon: CheckCircle2, tone: 'green' },
-        { label: 'Total XP', value: stats.xp, icon: Zap, tone: 'amber' },
+        { label: 'Practice XP', value: stats.xp, icon: Zap, tone: 'amber' },
       ].map(({ label, value, icon: Icon, tone }) => <div className="stat" key={label}><span className={`stat-icon ${tone}`}><Icon size={20} /></span><div><strong>{value}</strong><small>{label}</small></div></div>)}
     </div>
     {failed && <p role="alert">Learning estimates could not be loaded.</p>}

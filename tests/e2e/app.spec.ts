@@ -23,7 +23,7 @@ test('completes a perfect quiz and preserves real progress', async ({ page }) =>
     await page.getByRole('button', { name: index === lesson.length - 1 ? 'See results' : 'Continue' }).click()
   }
   await expect(page.getByRole('heading', { name: 'Perfect practice.' })).toBeVisible()
-  await expect(page.getByText('+60 XP earned · 100% accuracy')).toBeVisible()
+  await expect(page.getByText('100% accuracy · 6 of 6 correct')).toBeVisible()
   await page.getByRole('link', { name: 'Back to overview' }).click()
   await page.getByRole('link', { name: 'Progress', exact: true }).click()
   await expect(page.getByText('Strong understanding')).toBeVisible()
@@ -46,7 +46,7 @@ test('locks fast clicks, restores feedback, confirms exit, resumes and reviews m
     await choose(page, index, false)
     await page.getByRole('button', { name: index === 5 ? 'See results' : 'Continue' }).click()
   }
-  await expect(page.getByText('+0 XP earned · 0% accuracy')).toBeVisible()
+  await expect(page.getByText('0% accuracy · 0 of 6 correct')).toBeVisible()
   await page.getByRole('button', { name: 'Review mistakes' }).click()
   await expect(page.getByRole('heading', { name: lesson[0].question })).toBeVisible()
 })

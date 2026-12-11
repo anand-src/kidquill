@@ -9,6 +9,7 @@ import { sectionsFor } from '../../data/course-sections'
 import { useCourse } from '../../stores/course'
 import { play } from '../../services/audio'
 import { GuestAccountPrompt } from '../account/GuestAccountPrompt'
+import { DashboardGamification } from '../gamification/components/DashboardGamification'
 import { lazy, Suspense } from 'react'
 
 const DashboardRecommendations = lazy(() => import('../adaptive/DashboardRecommendations'))
@@ -48,6 +49,7 @@ export function Dashboard({ sessions, lessons }: { sessions: Session[]; lessons:
     </header>
     <div className="overview-grid">
       <GuestAccountPrompt />
+      <DashboardGamification />
       <section className="panel next-up" aria-labelledby="next-title">
         <div className="panel-head"><h2 id="next-title">Next up</h2><span className="mono-figure">{hasDone.size} of {entries.length} lessons</span></div>
         <div className="next-up-body">
@@ -58,7 +60,7 @@ export function Dashboard({ sessions, lessons }: { sessions: Session[]; lessons:
             <span style={{ width: `${entries.length ? Math.round(hasDone.size / entries.length * 100) : 0}%` }} />
           </div>
           <div className="next-up-foot">
-            <span className="meta-line"><Zap size={14} aria-hidden="true" /> Account: {stats.xp} XP · <Target size={14} aria-hidden="true" /> {stats.accuracy === null ? 'No accuracy yet' : `${stats.accuracy}% accuracy`} · {attempts} answers in this course</span>
+            <span className="meta-line"><Zap size={14} aria-hidden="true" /> Practice XP: {stats.xp} · <Target size={14} aria-hidden="true" /> {stats.accuracy === null ? 'No accuracy yet' : `${stats.accuracy}% accuracy`} · {attempts} answers in this course</span>
             <Link className="button primary" to={action.to} onClick={() => play('click')}>{action.label} <ArrowRight size={16} /></Link>
           </div>
         </div>

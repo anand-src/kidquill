@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { CodeBlock } from '../../components/CodeBlock'
 import { LessonBody } from '../learn/LessonBody'
@@ -6,8 +7,18 @@ import { LessonMarkdown } from '../learn/LessonMarkdown'
 import type { Question } from '../../data/schema'
 import { questionSchema } from '../../data/schema'
 import type { Catalog, ContentKind, Document } from './engine/content'
-import { validateDocument } from './engine/content'
+import { parseImport, validateDocument } from './engine/content'
 import { newDocument } from './engine/catalog'
+import { parseQuestionCsv } from './engine/import'
+import { parsePastedQuestions } from './engine/paste'
+import { friendlyIssue } from './engine/messages'
+import { clearDraft, readDraft, writeDraft } from './engine/drafts'
+import { generateStableId } from './engine/ids'
+import { importLimits } from './engine/import'
+import { quizLimits } from './engine/quiz'
+import { adminHref } from '../admin/routes'
+
+const StudioQuizPreview = lazy(() => import('./StudioQuizPreview'))
 
 const fields: Record<ContentKind, string[]> = {
   language: ['description'],
@@ -74,6 +85,8 @@ function QuizBuilder({ value, language, topic, format, catalog, change }: {
   const [inlineDraft, setInlineDraft] = useState({ question: '', correct: '', distractor: '', explanation: '', code: '' })
   const [query, setQuery] = useState('')
   const [chosen, setChosen] = useState<Set<string>>(new Set())
+  const [pasteText, setPasteText] = useState('')
+  const [pasteError, setPasteError] = useState('')
   let current: Question[]
   try {
     const parsed: unknown = JSON.parse(value)
@@ -92,10 +105,10 @@ function QuizBuilder({ value, language, topic, format, catalog, change }: {
     write(next)
   }
   function add(ids: string[]) {
-    const picks = ids.map(id => all.find(item => item.id === id))
+    const picks = [...new Set(ids)].filter(id => !current.some(question => question.id === id)).map(id => all.find(item => item.id === id))
       .filter((item): item is Extract<(typeof all)[number], { kind: 'question' }> => item?.kind === 'question')
       .map(item => item.data.question)
-    if (!picks.length) return
+    if (!picks.length || current.length + picks.length > quizLimits.questions) return
     write([...current, ...picks])
     setChosen(new Set())
   }
@@ -113,11 +126,64 @@ function QuizBuilder({ value, language, topic, format, catalog, change }: {
     write([...current, question])
     setInlineDraft({ question: '', correct: '', distractor: '', explanation: '', code: '' })
   }
+  function addBatch(questions: Question[], existing: Question[]) {
+    if (!questions.length) { setPasteError('No questions were found.'); return false }
+    if (existing.length + questions.length > quizLimits.questions) {
+      setPasteError(`This batch would exceed ${quizLimits.questions} questions. Remove questions or use a smaller batch.`)
+      return false
+    }
+    const ids = new Set(existing.map(question => question.id))
+    const fingerprint = (question: Question) => JSON.stringify([question.question.trim(), question.code])
+    const prompts = new Set(existing.map(fingerprint))
+    for (const question of questions) {
+      if (ids.has(question.id) || prompts.has(fingerprint(question))) {
+        setPasteError(`“${question.question}” is repeated. Remove the duplicate and try again.`)
+        return false
+      }
+      if (question.language !== language || (format === 'topic' && question.topic !== topic)) {
+        setPasteError(`“${question.question}” does not match the selected course and topic.`)
+        return false
+      }
+      ids.add(question.id); prompts.add(fingerprint(question))
+    }
+    write([...existing, ...questions])
+    return true
+  }
+  function addPasted() {
+    setPasteError('')
+    const parsed = parsePastedQuestions(pasteText, { difficulty: 'beginner' })
+    if (parsed.error) { setPasteError(parsed.error); return }
+    const invalid = parsed.questions.find(item => item.errors.length)
+    if (invalid) { setPasteError(`Question ${invalid.index}: ${invalid.errors[0]}`); return }
+    const questions: Question[] = parsed.questions.map(item => ({
+      id: `inline-${crypto.randomUUID()}`, language, topic, level: 1, difficulty: item.difficulty,
+      type: item.correctOptionIds.length > 1 ? 'multiple' : 'single_choice', question: item.question,
+      code: item.code, options: item.options, correctOptionIds: item.correctOptionIds,
+      explanation: item.explanation, tags: [], version: 1,
+    }))
+    if (addBatch(questions, current)) setPasteText('')
+  }
+  async function importFile(file: File) {
+    setPasteError('')
+    if (file.size > importLimits.bytes) { setPasteError('Import exceeds 512 KB.'); return }
+    try {
+      const text = await file.text()
+      const parsed = file.name.toLowerCase().endsWith('.csv')
+        ? (() => { const csv = parseQuestionCsv(text, catalog); return { error: csv.error, items: csv.rows } })()
+        : parseImport(text, catalog)
+      if (parsed.error) { setPasteError(parsed.error); return }
+      const invalid = parsed.items.findIndex(item => item.errors.length || item.document?.kind !== 'question')
+      if (invalid >= 0) { setPasteError(`Item ${invalid + 1}: ${parsed.items[invalid].errors[0] ?? 'Choose a question-only export.'}`); return }
+      addBatch(parsed.items.flatMap(item => item.document?.kind === 'question' ? [item.document.data.question] : []), current)
+    } catch { setPasteError('Could not read this question file.') }
+  }
+  const repeated = current.length - new Set(current.map(question => question.id)).size
   return <div className="studio-set-order studio-builder">
     <div className="studio-builder-head">
       <h3>Questions</h3>
       <span className="studio-badge" aria-label={`${current.length} of 50 questions`}>{current.length} / 50</span>
     </div>
+    {repeated > 0 && <p className="error-text" role="alert">This quiz repeats {repeated} question{repeated === 1 ? '' : 's'}. Remove the duplicate before publishing.</p>}
     {current.length === 0
       ? <div className="studio-builder-empty"><p>No questions yet. Add existing questions from the bank or write one inline.</p></div>
       : <ol className="studio-question-list" aria-label="Ordered quiz questions">
@@ -169,6 +235,22 @@ function QuizBuilder({ value, language, topic, format, catalog, change }: {
       </select></label>
     </div>
     <details className="studio-inline-edit">
+      <summary>Paste or import questions into this quiz</summary>
+      <label>Paste questions<textarea rows={6} value={pasteText} onChange={event => setPasteText(event.target.value)}
+        placeholder={`Q1. Which data type stores whole numbers?\nA. int\nB. float\nAnswer: A\nExplanation: int stores whole numbers.`} /></label>
+      <div className="studio-actions">
+        <button className="button secondary" type="button" disabled={!pasteText.trim() || current.length >= 50} onClick={addPasted}>Add pasted questions</button>
+        <label className="button secondary upload-button">Import CSV or JSON
+          <input type="file" accept=".csv,text/csv,.json,application/json" onChange={event => {
+            const file = event.target.files?.[0]
+            if (file) void importFile(file)
+            event.target.value = ''
+          }} />
+        </label>
+      </div>
+      {pasteError && <p className="error-text" role="alert">{pasteError}</p>}
+    </details>
+    <details className="studio-inline-edit">
       <summary className="button quiet">Write an inline question</summary>
       <div className="studio-fields">
         {Object.entries({ question: 'Question text', correct: 'Correct option', distractor: 'Distractor',
@@ -205,7 +287,9 @@ export function StudioPreview({ doc, catalog }: { doc: Document; catalog: Catalo
     {doc.kind === 'quiz' && <>
       <p>{doc.data.description}</p>
       <p><strong>{doc.data.questions.length}</strong> questions · {doc.data.difficulty} · {doc.data.timeLimitMinutes ? `${doc.data.timeLimitMinutes} minute limit` : 'no time limit'}</p>
-      <ol className="reading-list">{doc.data.questions.map(question => <li key={question.id}><QuestionBody q={question} /></li>)}</ol>
+      <Suspense fallback={<p role="status">Loading learner preview…</p>}>
+        <StudioQuizPreview key={JSON.stringify(doc.data.questions)} questions={doc.data.questions} title={doc.title} />
+      </Suspense>
     </>}
     {doc.kind === 'daily' && <p>Daily quiz <strong>{doc.data.quizId}</strong> scheduled for {doc.data.date} in {doc.data.timezone}.</p>}
   </section>
@@ -220,9 +304,10 @@ function QuestionBody({ q }: { q: Question }) {
   </div>
 }
 
-export default function StudioEditor({ kind, initial, catalog, published, lockedId, busy, save, onDirty }: {
+export default function StudioEditor({ kind, initial, catalog, published, lockedId, busy, save, onDirty, draftScope, draftKey }: {
   kind: ContentKind; initial?: Document; catalog: Catalog; published: Catalog; lockedId: boolean; busy: boolean
   save: (doc: Document) => void; onDirty: (dirty: boolean) => void
+  draftScope: string; draftKey: string
 }) {
   const draft = initial ?? newDocument(kind)
   const data = draft.data as Record<string, unknown>
@@ -237,12 +322,36 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
   const [validation, setValidation] = useState<{ errors: string[]; warnings: string[]; document?: Document }>()
   const [preview, setPreview] = useState(false)
   const [quizStep, setQuizStep] = useState(1)
-  const [baseline] = useState(() => JSON.stringify([id, title, provenance, values]))
-  const dirty = baseline !== JSON.stringify([id, title, provenance, values])
+  const snapshot = JSON.stringify([id, title, provenance, values, quizStep])
+  const contentSnapshot = JSON.stringify([id, title, provenance, values])
+  const [baseline] = useState(contentSnapshot)
+  const dirty = baseline !== contentSnapshot
+  const recoverable = kind === 'quiz' || kind === 'lesson' || kind === 'set'
+  const [recovery, setRecovery] = useState(() => recoverable ? readDraft<string>(draftScope, kind, draftKey) : undefined)
+  const [localStatus, setLocalStatus] = useState('')
+  const savedId = id || (kind === 'quiz' && title.trim()
+    ? generateStableId({ language: values.language, topic: values.topic, text: title }, catalog.map(item => item.id))
+    : '')
+  const selectedQuiz = kind === 'daily' ? published.find(item => item.kind === 'quiz' && item.id === values.quizId) : undefined
+  useEffect(() => { onDirty(dirty) }, [dirty, onDirty])
+  useEffect(() => () => onDirty(false), [onDirty])
   useEffect(() => {
-    onDirty(dirty)
-    return () => onDirty(false)
-  }, [dirty, onDirty])
+    if (!recoverable || !dirty || recovery) return
+    const timer = setTimeout(() => {
+      setLocalStatus(writeDraft(draftScope, kind, draftKey, snapshot) ? 'Draft recovery copy saved on this device.' : 'Could not save a recovery copy on this device.')
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [draftScope, draftKey, kind, snapshot, dirty, recoverable, recovery])
+  function restore() {
+    try {
+      const [nextId, nextTitle, nextProvenance, nextValues, step] = JSON.parse(recovery!.data)
+      if (![nextId, nextTitle, nextProvenance].every(value => typeof value === 'string') ||
+        !nextValues || fields[kind].some(field => typeof nextValues[field] !== 'string') ||
+        !Number.isInteger(step) || step < 1 || step > 5) throw new Error()
+      setId(nextId); setTitle(nextTitle); setProvenance(nextProvenance); setValues(nextValues); setQuizStep(step)
+    } catch { setLocalStatus('This recovery copy could not be read.') }
+    setRecovery(undefined)
+  }
   function check(action: 'save' | 'preview' | 'check') {
     const result: Record<string, unknown> = {}
     const question: Record<string, unknown> = { ...q, id }
@@ -266,10 +375,13 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
     if (kind === 'question' && initial?.kind === 'question' && question.type === 'output' &&
       JSON.stringify([question.code, question.options, question.correctOptionIds]) !== JSON.stringify([q.code, q.options, q.correctOptionIds]) &&
       JSON.stringify(result.verification) === JSON.stringify(initial.data.verification)) result.verification = undefined
-    const checked = validateDocument({ id, title, kind, provenance: source, data: result }, catalog)
+    const validationCatalog = kind === 'daily'
+      ? [...published, ...catalog.filter(item => item.kind === 'daily')]
+      : catalog
+    const checked = validateDocument({ id: savedId, title, kind, provenance: source, data: result }, validationCatalog)
     setValidation(checked)
     setPreview(action === 'preview')
-    if (action === 'save' && checked.document) save(checked.document)
+    if (action === 'save' && checked.document && (kind !== 'daily' || !checked.errors.length)) save(checked.document)
   }
   const fieldLabel = (field: string) => <>
     {headings[field] ?? `${field[0].toUpperCase()}${field.slice(1)}`}{jsonFields.has(field) && ' (JSON)'}
@@ -279,10 +391,15 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
   const lessonOptions = catalog.filter(item => item.kind === 'lesson' &&
     (!values.language || item.data.language === values.language) && (!values.topic || item.data.topic === values.topic))
   const renderControl = (field: string) => field === 'quizId'
-    ? <select value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })}>
-      <option value="">Choose a published quiz</option>
-      {published.filter(item => item.kind === 'quiz').map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-    </select>
+    ? published.filter(item => item.kind === 'quiz').length
+      ? <select value={values[field]} onChange={event => setValues({ ...values, [field]: event.target.value })}>
+        <option value="">Choose a published quiz</option>
+        {published.filter(item => item.kind === 'quiz').map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+      </select>
+      : <div className="studio-field-empty" role="note">
+        <p>No published quizzes are available. Create and publish a quiz before scheduling a daily quiz.</p>
+        <Link className="text-link" to={adminHref('quizzes/new')}>Create a quiz</Link>
+      </div>
     : field === 'language'
       ? <select value={values.language} onChange={event => {
         const language = event.target.value
@@ -324,6 +441,14 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
     { title: 'Review and publish', hint: 'Validate the content, then save the draft.' },
   ]
   return <div className="studio-editor">
+    {recovery && <section className="studio-recovery" aria-label="Draft recovery">
+      <p>A local copy is available for this version.</p>
+      <button type="button" className="button secondary" onClick={restore}>Restore local draft</button>
+      <button type="button" className="button quiet" onClick={() => {
+        clearDraft(draftScope, kind, draftKey); setRecovery(undefined)
+      }}>Discard local draft</button>
+    </section>}
+    {recoverable && dirty && <p role="status">{localStatus || 'Unsaved changes'}</p>}
     {kind === 'quiz' && <>
       <nav className="studio-steps" aria-label="Quiz builder steps">
         <ol>{steps.map((step, index) => <li key={step.title} className={quizStep === index + 1 ? 'is-active' : quizStep > index + 1 ? 'is-done' : ''}>
@@ -335,7 +460,7 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
       {quizStep === 1 && <section className="studio-step" aria-labelledby="quiz-step-title">
         <header><span className="studio-step-number" aria-hidden="true">1</span><div><h2 id="quiz-step-title">Quiz information</h2><p>{steps[0].hint}</p></div></header>
         <div className="studio-fields">
-          <label>Stable ID<input value={id} disabled={lockedId} onChange={event => setId(event.target.value)} /></label>
+          <label>Stable ID<input value={savedId} readOnly={lockedId} onChange={event => setId(event.target.value)} /></label>
           <label>Title<input value={title} onChange={event => setTitle(event.target.value)} /></label>
           {['language','topic','lessonId','description','difficulty'].map(renderField)}
         </div>
@@ -351,7 +476,10 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
         <div className="studio-actions"><button className="button secondary" type="button" onClick={() => check('check')}>Validate configuration</button></div>
         {validation && <div role="status" className="studio-validation">
           {!validation.errors.length ? <p>Structure is valid. Educational correctness requires review.</p> : <p>Fix these before continuing:</p>}
-          <ul className="reading-list">{[...validation.errors, ...validation.warnings].map((message, i) => <li key={i}>{message}</li>)}</ul>
+          <ul className="reading-list">
+            {validation.errors.map((message, index) => <li key={`error-${index}`}>{friendlyIssue(message).text}</li>)}
+            {validation.warnings.map((message, index) => <li key={`warning-${index}`} className="muted">Warning: {friendlyIssue(message, 'warning').text}</li>)}
+          </ul>
         </div>}
       </section>}
       {quizStep === 4 && <section className="studio-step" aria-labelledby="quiz-step-title">
@@ -365,7 +493,10 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
         <header><span className="studio-step-number" aria-hidden="true">5</span><div><h2 id="quiz-step-title">Review and publish</h2><p>{steps[4].hint}</p></div></header>
         {validation && <div role="status" className="studio-validation">
           {!validation.errors.length ? <p>Structure is valid. Educational correctness requires review.</p> : <p>Fix these before saving:</p>}
-          <ul className="reading-list">{[...validation.errors, ...validation.warnings].map((message, i) => <li key={i}>{message}</li>)}</ul>
+          <ul className="reading-list">
+            {validation.errors.map((message, index) => <li key={`error-${index}`}>{friendlyIssue(message).text}</li>)}
+            {validation.warnings.map((message, index) => <li key={`warning-${index}`} className="muted">Warning: {friendlyIssue(message, 'warning').text}</li>)}
+          </ul>
         </div>}
         <div className="studio-actions">
           <button className="button secondary" type="button" onClick={() => check('check')}>Check content</button>
@@ -387,14 +518,18 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
       </div>
       {kind === 'set' && <OrderedQuestions value={values.questionIds} language={values.language} topic={values.topic}
         catalog={catalog} change={questionIds => setValues({ ...values, questionIds })} />}
+      {selectedQuiz?.kind === 'quiz' && <p>{selectedQuiz.title} · {selectedQuiz.data.questions.length} questions · {selectedQuiz.data.difficulty}</p>}
       <div className="studio-actions">
-        <button className="button primary" type="button" disabled={busy} onClick={() => check('save')}>Save draft</button>
+        <button className="button primary" type="button" disabled={busy || (kind === 'daily' && !selectedQuiz)} onClick={() => check('save')}>Save draft</button>
         <button className="button secondary" type="button" onClick={() => check('check')}>Check content</button>
         <button className="button secondary" type="button" onClick={() => check('preview')}>Preview content</button>
       </div>
       {validation && <div role="status">
         {!validation.errors.length && <p>Structure is valid. Educational correctness requires review.</p>}
-        <ul className="reading-list">{[...validation.errors, ...validation.warnings].map((message, i) => <li key={i}>{message}</li>)}</ul>
+        <ul className="reading-list">
+          {validation.errors.map((message, index) => <li key={`error-${index}`}>{friendlyIssue(message).text}</li>)}
+          {validation.warnings.map((message, index) => <li key={`warning-${index}`} className="muted">Warning: {friendlyIssue(message, 'warning').text}</li>)}
+        </ul>
       </div>}
       {preview && validation?.document && !validation.errors.length && <StudioPreview doc={validation.document} catalog={catalog} />}
       {advanced}

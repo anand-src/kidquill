@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { questionCsvTemplate } from '../../src/features/studio/engine/import'
-import { adminEmail, signIn, studentEmail, studioFixture } from './fixture'
+import { adminEmail, signIn, signInStudent, studentEmail, studioFixture } from './fixture'
 
 async function publish(page: Page) {
   await page.getByRole('button', { name: 'Mark structurally validated' }).click()
@@ -75,7 +75,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await guest.getByRole('button', { name: 'Exit quiz' }).click()
     await guest.getByRole('link', { name: 'Save and exit' }).click()
     await expect(guest.getByRole('link', { name: 'Resume Fixture return types · v1' })).toBeVisible()
-    await signIn(learner, studentEmail)
+    await signInStudent(learner, studentEmail)
     await learner.goto('/#/library')
     await learner.getByRole('button', { name: 'Start Fixture return types' }).click()
     await learner.getByRole('button', { name: 'int', exact: true }).click()

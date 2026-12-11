@@ -12,6 +12,7 @@ import { advance, type Session, shuffleOptions, submit } from './engine'
 import { CodeBlock } from '../../components/CodeBlock'
 import { practiceLabels } from '../adaptive/modes'
 import { evidenceEnabled } from '../../services/database/evidence'
+import { AnswerReward } from '../gamification/components/AnswerReward'
 
 const QuestionReport = lazy(() => import('./QuestionReport'))
 const AssistancePanel = lazy(() => import('../assistance/AssistancePanel'))
@@ -57,11 +58,12 @@ export default function Quiz({ sessions, saved }: { sessions: Session[]; saved: 
     recent={sessions.flatMap(item => item.attempts.map(attempt => attempt.questionId))} />
 }
 
-export function QuestionScreen({ session, question, saved, finishesTopic, local, recent, published }: {
+export function QuestionScreen({ session, question, saved, finishesTopic, local, recent, published, studioPreview = false }: {
   session: Session; question: Question; saved: boolean; finishesTopic: boolean
   local?: { label: string; commit: (session: Session) => void; leave: () => void }
   recent?: string[]
   published?: { grade?: (ids: string[]) => Promise<Session>; seconds?: number }
+  studioPreview?: boolean
 }) {
   const navigate = useNavigate()
   const [selected, setSelected] = useState<string[]>([])
@@ -76,11 +78,13 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
   const writing = useRef(false)
   const bookmarking = useRef(false)
   const title = useRef<HTMLHeadingElement>(null)
+  const screen = useRef<HTMLDivElement>(null)
   useEffect(() => { title.current?.focus() }, [])
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
       const target = event.target as HTMLElement
+      if (studioPreview && !screen.current?.contains(target)) return
       if (target.closest('input, textarea, select, [contenteditable="true"]')) return
       if (event.key === 'Enter') {
         if (target.closest('button, a, summary')) return
@@ -161,13 +165,14 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
     catch { setError('Could not update saved questions.') }
     finally { bookmarking.current = false }
   }
-  return <div className="focused">
+  const QuestionLayout = studioPreview ? 'div' : 'main'
+  return <div className="focused" ref={screen}>
     <header className="quiz-top"><div className="quiz-top-inner">
       <button className="icon-button" aria-label="Exit quiz" onClick={() => { if (!local) play('click'); setExit(true) }}><X size={22} aria-hidden="true" /></button>
       <div className="quiz-meter"><ProgressBar value={Math.round((session.index + Number(Boolean(attempt))) / session.questionIds.length * 100)} label="Quiz completion" /><span>{session.index + 1}/{session.questionIds.length}</span></div>
       {!local && <SoundButton />}
     </div></header>
-    <main className="quiz-main quiz-main-with-map">
+    <QuestionLayout className="quiz-main quiz-main-with-map">
       <section className="quiz-question" aria-labelledby="question-title">
         <div className="question-meta"><span className="eyebrow accent-text">{language?.name ?? session.language} · {session.quiz?.title ?? local?.label ?? (session.mode ? practiceLabels[session.mode] : session.kind === 'review' ? 'Review' : `Level ${topic?.level ?? question.level}`)}</span><span className="difficulty-chip">{question.difficulty}</span></div>
         {timeLeft !== undefined && <p>{expired ? 'Time is up. Your answers are saved.' :
@@ -198,6 +203,7 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
           {attempt && <section className={`feedback ${attempt.correct ? 'correct' : 'incorrect'}`}>
             <h2>{attempt.correct ? <Check size={19} aria-hidden="true" /> : <CircleX size={19} aria-hidden="true" />}{attempt.correct ? 'Correct!' : 'Not quite'}</h2>
             <p>{question.explanation.split('`').map((text, i) => i % 2 ? <code key={i}>{text}</code> : text)}</p>
+            {!studioPreview && <AnswerReward sessionId={session.id} attempt={attempt} />}
           </section>}
           {hint && !attempt && <p className="hint-box">{question.hint}</p>}
         </div>
@@ -249,9 +255,9 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
           <p>{timeLeft !== undefined ? 'This quiz is timed. Answers are locked once submitted.' : 'Questions stay in order. Exit to save and resume later.'}</p>
         </div>
       </aside>
-    </main>
-    {exit && <Modal title="Leave this quiz?" close={() => setExit(false)}><p>Your saved answers are here when you return.</p><div className="dialog-actions"><button className="button secondary" onClick={() => setExit(false)}>Keep practicing</button>{local
-      ? <button className="button primary" onClick={local.leave}>Save and exit</button>
+    </QuestionLayout>
+    {exit && <Modal title={studioPreview ? 'Exit preview?' : 'Leave this quiz?'} close={() => setExit(false)}><p>{studioPreview ? 'Preview answers are temporary.' : 'Your saved answers are here when you return.'}</p><div className="dialog-actions"><button className="button secondary" onClick={() => setExit(false)}>Keep practicing</button>{local
+      ? <button className="button primary" onClick={local.leave}>{studioPreview ? 'Exit preview' : 'Save and exit'}</button>
       : <Link className="button primary" to={published ? '/library' : '/'} onClick={() => play('click')}>Save and exit</Link>}</div></Modal>}
     {report && <Suspense fallback={<p role="status">Opening report…</p>}><QuestionReport id={question.id} version={question.version} close={() => setReport(false)} /></Suspense>}
   </div>

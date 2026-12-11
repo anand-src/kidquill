@@ -10,6 +10,7 @@ import type { Session } from '../quiz/engine'
 import type { Question } from '../../data/schema'
 import { practiceLabels } from '../adaptive/modes'
 import { GuestAccountPrompt } from '../account/GuestAccountPrompt'
+import { ResultsGamification } from '../gamification/components/ResultsGamification'
 
 export default function Results({ sessions }: { sessions: Session[] }) {
   const { sessionId } = useParams()
@@ -75,7 +76,8 @@ export default function Results({ sessions }: { sessions: Session[] }) {
       <div className="stat"><span className="stat-icon red"><X size={20} /></span><div><strong><span className="accessible-text">{wrong.length}</span><span className="result-count" aria-hidden="true" style={{ '--total-count': wrong.length } as CSSProperties} /></strong><small>Incorrect</small></div></div>
       <div className="stat"><span className="stat-icon violet"><Clock3 size={20} /></span><div><strong>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</strong><small>Elapsed</small></div></div>
     </div>
-    <p>+{correct * 10} XP earned · {accuracy}% accuracy</p>
+    <p>{accuracy}% accuracy · {correct} of {session.attempts.length} correct</p>
+    <ResultsGamification sessionId={session.id} />
     <div className="result-actions">
       {session.quiz ? <Link className="button primary" to="/library">Back to published library <ArrowRight size={18} /></Link> :
         session.mode ? <Link className="button primary" to={`/adaptive?mode=${session.mode}`}>Back to personalized practice <ArrowRight size={18} /></Link> :

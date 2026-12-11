@@ -8,6 +8,7 @@ export const adminPaths = {
   login: `${adminBase}/login`,
   dashboard: adminBase,
   recovery: `${adminBase}/recovery`,
+  resetPassword: `${adminBase}/reset-password`,
 } as const
 
 /** Absolute href for a Studio section (dashboard when omitted). */

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { Brand } from '../../components/ui'
 import { adminPaths } from '../admin/routes'
-import { initializeCloud, updatePassword, useAccount } from '../../services/cloud/account'
+import { initializeCloud, studioAccount, updatePassword, useAccount } from '../../services/cloud/account'
 import { friendlyAuthError, type AuthErrorLike } from './errors'
 import { passwordChecks, passwordProblem } from './password'
 import './auth.css'
@@ -14,7 +14,8 @@ type Phase = 'loading' | 'ready' | 'invalid' | 'done'
  * New-password screen reached from a recovery link. It never updates a
  * password without a recovery or authenticated Supabase session.
  */
-export default function ResetPassword() {
+export default function ResetPassword({ workspace = 'student' }: { workspace?: 'student' | 'studio' }) {
+  const studio = workspace === 'studio'
   const [phase, setPhase] = useState<Phase>('loading')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -25,19 +26,20 @@ export default function ResetPassword() {
   const problem = passwordProblem(password, confirmation)
   useEffect(() => {
     let active = true
-    void initializeCloud().then(() => {
+    const initialize = studio ? studioAccount.initializeCloud : initializeCloud
+    void initialize().then(() => {
       if (!active) return
-      const state = useAccount.getState()
+      const state = (studio ? studioAccount.useAccount : useAccount).getState()
       setPhase(state.recovery || state.user ? 'ready' : 'invalid')
     }).catch(() => { if (active) setPhase('invalid') })
     return () => { active = false }
-  }, [])
+  }, [studio])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || problem) return
     setBusy(true)
     setError('')
-    try { await updatePassword(password); setPhase('done') }
+    try { await (studio ? studioAccount.updatePassword : updatePassword)(password); setPhase('done') }
     catch (cause) { setError(friendlyAuthError(cause as AuthErrorLike, 'The password could not be updated. Request a new reset link.')) }
     finally { setBusy(false) }
   }
@@ -52,7 +54,7 @@ export default function ResetPassword() {
         <h1 id="reset-title">This reset link is invalid or expired</h1>
         <p role="alert">Recovery links can be used once and expire quickly. Request a new one to continue.</p>
         <div className="auth-actions">
-          <Link className="button primary" to="/account">Request a new link</Link>
+          <Link className="button primary" to={studio ? adminPaths.recovery : '/account'}>Request a new link</Link>
           <Link className="button secondary" to={adminPaths.login}>Administrator sign in</Link>
         </div>
       </>}
@@ -85,14 +87,14 @@ export default function ResetPassword() {
         </form>
         <div className="auth-links">
           <Link to={adminPaths.login}>Administrator sign in</Link>
-          <Link to="/account">Use a different account</Link>
+          {!studio && <Link to="/account">Use a different account</Link>}
         </div>
       </>}
       {phase === 'done' && <>
         <h1 id="reset-title">Password updated</h1>
         <p role="status">Your new password is active. Sign in with it on this device or any other.</p>
         <div className="auth-actions">
-          <Link className="button primary" to="/account">Sign in</Link>
+          {!studio && <Link className="button primary" to="/account">Sign in</Link>}
           <Link className="button secondary" to={adminPaths.login}>Administrator sign in</Link>
         </div>
       </>}

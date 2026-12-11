@@ -3,13 +3,18 @@
 // verifiable without a live project.
 
 export type AuthMode = 'confirm' | 'recovery' | 'oauth'
+export type AuthWorkspace = 'student' | 'studio'
 
 export const authCallbackPath = '/auth/callback'
 export const resetPasswordPath = '/auth/reset-password'
 
 /** Relative redirect target handed to Supabase for every email/OAuth flow. */
-export function authRedirectTarget(mode: AuthMode): string {
-  return `${authCallbackPath}?kidquill_auth=${mode}`
+export function authRedirectTarget(mode: AuthMode, workspace: AuthWorkspace = 'student'): string {
+  return `${authCallbackPath}?kidquill_auth=${mode}${workspace === 'studio' ? '&workspace=studio' : ''}`
+}
+
+export function callbackWorkspace(url: URL): AuthWorkspace {
+  return url.pathname === authCallbackPath && url.searchParams.get('workspace') === 'studio' ? 'studio' : 'student'
 }
 
 /** Absolute redirect URL for the current deployment origin. */

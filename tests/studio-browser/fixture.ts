@@ -4,11 +4,13 @@ import { openIsolatedPostgres } from '../../scripts/isolated-postgres'
 
 export const adminEmail = 'studio-fixture@example.test'
 export const studentEmail = 'learner-fixture@example.test'
+export const secondStudentEmail = 'second-learner@example.test'
 const base = `http://127.0.0.1:${process.env.KIDQUILL_STUDIO_TEST_PORT ?? '4182'}`
 const project = 'http://127.0.0.1:54322'
 const users: Record<string, string> = {
   [adminEmail]: '00000000-0000-4000-8000-000000000061',
   [studentEmail]: '00000000-0000-4000-8000-000000000062',
+  [secondStudentEmail]: '00000000-0000-4000-8000-000000000063',
 }
 const map = {
   kidquill_is_admin: [],
@@ -18,6 +20,7 @@ const map = {
   kidquill_report_question: ['report_id','item_id','item_version','reason','message'],
   kidquill_resolve_report: ['owner_id','report_id'],
   kidquill_studio_import: ['owner_id','documents','note'],
+  kidquill_import_new_questions: ['owner_id','documents','note'],
   kidquill_published_catalog: [],
   kidquill_start_published: ['run','quiz_id','quiz_version'],
   kidquill_grade_published: ['run','question_id','selected'],
@@ -32,7 +35,7 @@ const reads: Record<string,string> = {
 
 export async function studioFixture() {
   const database = await openIsolatedPostgres()
-  await database.query('insert into auth.users values ($1),($2)', Object.values(users))
+  await database.query('insert into auth.users values ($1),($2),($3)', Object.values(users))
   // Explicit fixture provisioning. No hosted Auth identity or admin role is assumed.
   await database.query('insert into kidquill_private.admin_roles(user_id) values($1)', [users[adminEmail]])
   const principal = (email: string) => ({
@@ -57,7 +60,16 @@ export async function studioFixture() {
       }
       const send = (json:unknown,status=200) => route.fulfill({status,headers,json})
       if (request.method()==='OPTIONS') return route.fulfill({status:204,headers})
-      if (url.pathname==='/auth/v1/token' && body?.password==='isolated-fixture-only' && typeof body.email==='string' && users[body.email]) return send(session(body.email))
+      if (url.pathname==='/auth/v1/token') {
+        if (body?.password==='isolated-fixture-only' && typeof body.email==='string' && users[body.email]) return send(session(body.email))
+        return send({ code: 'invalid_credentials', message: 'Invalid login credentials' }, 400)
+      }
+      if (url.pathname==='/auth/v1/otp' || url.pathname==='/auth/v1/recover') return send({})
+      if (url.pathname==='/auth/v1/verify') {
+        if (body?.type === 'recovery' && body.token_hash === 'studio-fixture-recovery') return send(session(adminEmail))
+        if (body?.token === '112233' && typeof body.email === 'string' && users[body.email]) return send(session(body.email))
+        return send({ code: 'otp_expired', message: 'Code is invalid or expired' }, 403)
+      }
       if (url.pathname==='/auth/v1/logout') return route.fulfill({status:204,headers})
       const token=request.headers().authorization?.split('.')[1]
       const user=token ? (JSON.parse(Buffer.from(token,'base64url').toString()) as {sub?:string}).sub : undefined
@@ -102,6 +114,15 @@ export async function signIn(page: Page,email:string) {
   await page.getByLabel('Email',{exact:true}).fill(email)
   await page.getByLabel('Password',{exact:true}).fill('isolated-fixture-only')
   await page.getByRole('button',{name:'Sign in',exact:true}).click()
-  await expect(page.getByRole('heading',{name:'Overview'}).or(page.getByRole('heading',{name:'Not an administrator'})))
+  await expect(page.getByRole('heading',{name:'Overview',exact:true}).or(page.getByRole('heading',{name:'Not an administrator'})))
     .toBeVisible({timeout:20_000})
+}
+
+export async function signInStudent(page: Page, email: string) {
+  await page.goto('/#/sign-in')
+  await page.getByRole('textbox', { name: 'Email address' }).fill(email)
+  await page.getByRole('button', { name: 'Send sign-in code' }).click()
+  await page.getByRole('group', { name: 'Email verification code' }).getByRole('textbox').first().fill('112233')
+  await page.getByRole('button', { name: 'Verify and continue' }).click()
+  await expect(page.getByRole('heading', { name: 'Signed in', exact: true })).toBeVisible()
 }

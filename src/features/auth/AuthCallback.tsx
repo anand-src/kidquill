@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Brand } from '../../components/ui'
-import { initializeCloud, useAccount } from '../../services/cloud/account'
-import { resetPasswordPath } from './routing'
+import { initializeCloud, studioAccount, useAccount } from '../../services/cloud/account'
+import { adminPaths } from '../admin/routes'
+import { callbackWorkspace, resetPasswordPath } from './routing'
 import './auth.css'
 
 /**
@@ -12,18 +13,20 @@ import './auth.css'
  */
 export default function AuthCallback() {
   const navigate = useNavigate()
+  const [studio] = useState(() => callbackWorkspace(new URL(location.href)) === 'studio')
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
-    void initializeCloud().then(() => {
+    const initialize = studio ? studioAccount.initializeCloud : initializeCloud
+    void initialize().then(() => {
       if (!active) return
-      const state = useAccount.getState()
-      if (state.recovery) navigate(resetPasswordPath, { replace: true })
-      else if (state.user) navigate('/account', { replace: true })
+      const state = (studio ? studioAccount.useAccount : useAccount).getState()
+      if (state.recovery) navigate(studio ? adminPaths.resetPassword : resetPasswordPath, { replace: true })
+      else if (state.user) navigate(studio ? adminPaths.login : '/account', { replace: true })
       else setError(state.notice || 'This sign-in link could not be used.')
     }).catch(() => { if (active) setError('The account connection could not open. Check your network.') })
     return () => { active = false }
-  }, [navigate])
+  }, [navigate, studio])
   return <main className="auth-screen">
     <section className="auth-card" aria-labelledby="auth-callback-title">
       <Brand />
@@ -31,8 +34,8 @@ export default function AuthCallback() {
         <h1 id="auth-callback-title">Sign-in link unavailable</h1>
         <p role="alert">{error}</p>
         <div className="auth-actions">
-          <Link className="button primary" to="/account">Request a new link</Link>
-          <Link className="button secondary" to="/">Continue as guest</Link>
+          <Link className="button primary" to={studio ? adminPaths.recovery : '/account'}>Request a new link</Link>
+          {!studio && <Link className="button secondary" to="/">Continue as guest</Link>}
         </div>
       </> : <>
         <h1 id="auth-callback-title">Completing sign-in…</h1>

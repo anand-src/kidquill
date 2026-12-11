@@ -1,39 +1,71 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
+import {
+  ArrowDownUp, ArrowLeft, BookOpen, CalendarDays, ClipboardCheck, FileText, Flag, History,
+  LayoutDashboard, Library, ListChecks, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, ScrollText,
+  Settings2, ShieldCheck, UserRound, Trophy, type LucideIcon,
+} from 'lucide-react'
 import { Brand, Modal } from '../../components/ui'
-import { initializeCloud, useAccount } from '../../services/cloud/account'
-import { cloudClient } from '../../services/cloud/client'
+import { studioAccount } from '../../services/cloud/account'
+import { studioClient } from '../../services/cloud/client'
 import { cloudConfig } from '../../services/cloud/config'
-import { readImportHistory, recordImport } from '../../services/database'
+import { readImportHistory, recordImport, workspaceDatabase } from '../../services/database'
 import { useSettings } from '../../stores/settings'
 import { bundledCatalog } from './engine/catalog'
-import { documentSchema, identity, parseImport, validateDocument, type Catalog, type ContentKind, type Document, type StudioRow } from './engine/content'
-import { exportQuestionsCsv, parseQuestionCsv, questionCsvTemplate, questionJsonTemplate, summarizeImport, type ImportRow } from './engine/import'
+import {
+  decodeStudioRow, identity, validateDocument, type Catalog, type ContentKind, type Document, type StudioRow,
+} from './engine/content'
+import { friendlyIssue } from './engine/messages'
 import { changeVersion, importDocuments, loadStudio, resolveReport } from './repository'
 import StudioEditor, { StudioPreview } from './StudioEditor'
+import QuestionEditor from './QuestionEditor'
+import { AddQuestionsHub, PasteQuestions } from './AddQuestions'
+import { ImportWizard, type ImportOutcome } from './ImportWizard'
+import { QuestionBank, collectQuestionItems, type BulkPatch } from './QuestionBank'
+import { download } from './download'
+import { clearDraft } from './engine/drafts'
+import { VersionComparison } from './VersionComparison'
 import { adminHref, adminPaths, adminSection } from '../admin/routes'
+import GamificationAdmin from '../admin/GamificationAdmin'
 import './studio.css'
 
-const sections = [
-  ['overview', 'Overview'], ['curriculum', 'Curriculum'], ['lessons', 'Lessons'], ['quizzes', 'Quizzes'],
-  ['questions', 'Question bank'], ['sets', 'Practice sets'], ['daily', 'Daily quizzes'], ['validation', 'Content validation'],
-  ['import', 'Import and export'], ['history', 'Version history'], ['reports', 'Reports'], ['audit', 'Audit log'], ['settings', 'Settings'],
-] as const
+const { initializeCloud, signOut, useAccount } = studioAccount
+
+interface NavEntry { key: string; label: string; Icon: LucideIcon }
+const navGroups: { label: string; items: NavEntry[] }[] = [
+  { label: 'Workspace', items: [{ key: 'overview', label: 'Overview', Icon: LayoutDashboard }] },
+  { label: 'Learning content', items: [
+    { key: 'curriculum', label: 'Curriculum', Icon: BookOpen },
+    { key: 'lessons', label: 'Lessons', Icon: FileText },
+    { key: 'questions', label: 'Question bank', Icon: Library },
+    { key: 'sets', label: 'Practice sets', Icon: ListChecks },
+  ] },
+  { label: 'Quiz management', items: [
+    { key: 'quizzes', label: 'Quizzes', Icon: ClipboardCheck },
+    { key: 'daily', label: 'Daily quizzes', Icon: CalendarDays },
+  ] },
+  { label: 'Content operations', items: [
+    { key: 'validation', label: 'Content validation', Icon: ShieldCheck },
+    { key: 'import', label: 'Import and export', Icon: ArrowDownUp },
+    { key: 'history', label: 'Version history', Icon: History },
+  ] },
+  { label: 'Administration', items: [
+    { key: 'gamification', label: 'Gamification', Icon: Trophy },
+    { key: 'reports', label: 'Reports', Icon: Flag },
+    { key: 'audit', label: 'Audit log', Icon: ScrollText },
+    { key: 'settings', label: 'Settings', Icon: Settings2 },
+  ] },
+]
+const sectionTitles = Object.fromEntries(navGroups.flatMap(group => group.items.map(item => [item.key, item.label])))
 const sectionKinds: Record<string, ContentKind[]> = {
-  curriculum: ['language','topic'], lessons: ['lesson'], quizzes: ['quiz'], questions: ['question'],
+  curriculum: ['language', 'topic'], lessons: ['lesson'], quizzes: ['quiz'], questions: ['question'],
   sets: ['set'], daily: ['daily'], settings: ['settings'],
 }
 const pageSize = 15
 const stableKey = (row: StudioRow) => `${row.kind}/${row.content_id}/${row.version}`
-function decode(row: StudioRow) {
-  const result = documentSchema.safeParse(row.payload)
-  if (!result.success) return
-  const doc = result.data
-  if (doc.kind === 'question') doc.data.question.version = row.version
-  return doc
-}
-/** Language and topic are shared by every language-aware document kind. */
+const canEditVersion = (row?: StudioRow) => !row || ['draft', 'validated', 'reviewed'].includes(row.state)
+
 function documentLanguage(doc: Document) {
   switch (doc.kind) {
     case 'language': return doc.id
@@ -49,9 +81,21 @@ function documentTopic(doc: Document) {
     default: return undefined
   }
 }
+function studioSectionFor(kind: ContentKind) {
+  if (kind === 'question') return 'questions'
+  if (kind === 'lesson') return 'lessons'
+  if (kind === 'quiz') return 'quizzes'
+  if (kind === 'set') return 'sets'
+  if (kind === 'daily') return 'daily'
+  if (kind === 'language' || kind === 'topic') return 'curriculum'
+  return 'history'
+}
 
 export default function Studio() {
-  const section = adminSection(useParams().section)
+  const params = useParams()
+  const section = adminSection(params.section)
+  const action = params.action
+  const itemId = params.id
   const user = useAccount(state => state.user)
   const ready = useAccount(state => state.ready)
   const [access, setAccess] = useState<{ owner: string; allowed: boolean; failed: boolean }>()
@@ -59,7 +103,7 @@ export default function Studio() {
   useEffect(() => {
     if (!user || !ready) return
     const controller = new AbortController()
-    void cloudClient().rpc('kidquill_is_admin').abortSignal(controller.signal).then(({ data,error }) => {
+    void studioClient().rpc('kidquill_is_admin').abortSignal(controller.signal).then(({ data, error }) => {
       if (!controller.signal.aborted) setAccess({ owner: user.id, allowed: data === true && !error, failed: Boolean(error) })
     }, () => { if (!controller.signal.aborted) setAccess({ owner: user.id, allowed: false, failed: true }) })
     return () => controller.abort()
@@ -71,21 +115,58 @@ export default function Studio() {
     <p>{access?.failed ? 'Administrator access could not be verified online.' : 'Sign in with an account provisioned by the project owner to use Kidquill Studio.'}</p>
     <Link className="button secondary" to={adminPaths.login}>Use an administrator account</Link>
   </section></main>
-  return <Workspace key={user.id} owner={user.id} section={section} />
+  return <Workspace key={user.id} owner={user.id} scope={user.scope} email={user.email ?? ''} section={section} action={action} itemId={itemId} />
 }
 
-function Workspace({ owner, section }: { owner: string; section: string }) {
+type Remote = Awaited<ReturnType<typeof loadStudio>>
+interface ValidationProblem {
+  row: StudioRow
+  document?: Document
+  message: string
+  severity: 'error' | 'warning'
+  friendly: ReturnType<typeof friendlyIssue>
+}
+
+function Workspace({ owner, scope, email, section, action, itemId }: {
+  owner: string; scope: string; email: string; section: string; action?: string; itemId?: string
+}) {
+  const navigate = useNavigate()
+  const location = useLocation()
   const [library, setLibrary] = useState<Catalog>()
-  const [remote, setRemote] = useState<Awaited<ReturnType<typeof loadStudio>>>()
+  const [remote, setRemote] = useState<Remote>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [dirty, setDirty] = useState(false)
   const [collapsed, setCollapsed] = useState(() => readStored('kidquill.studio-sidebar') === 'collapsed')
+  const [navOpen, setNavOpen] = useState(false)
+  const drawer = useRef<HTMLElement>(null)
+  const drawerTrigger = useRef<HTMLButtonElement>(null)
   const [compact, setCompact] = useState(() => readStored('kidquill.studio-compact') === '1')
   const [theme, cycleTheme] = useStudioTheme()
+  const [questionNote, setQuestionNote] = useState('')
+  const [questionConfirm, setQuestionConfirm] = useState<'publish' | 'archive' | 'restore'>()
+  const importHistory = useLiveQuery(() => readImportHistory(workspaceDatabase(scope)).catch(() => []), [scope])
   useEffect(() => { writeStored('kidquill.studio-sidebar', collapsed ? 'collapsed' : 'expanded') }, [collapsed])
   useEffect(() => { writeStored('kidquill.studio-compact', compact ? '1' : '0') }, [compact])
+  useEffect(() => { setNavOpen(false) }, [section, action, itemId])
+  useEffect(() => {
+    if (!navOpen) return
+    const media = matchMedia('(max-width: 900px)')
+    const closeOnDesktop = () => { if (!media.matches) setNavOpen(false) }
+    const panel = drawer.current
+    const trigger = drawerTrigger.current
+    const focusTimer = setTimeout(() => {
+      const button = panel?.querySelector<HTMLButtonElement>('.studio-drawer-close')
+      button?.focus({ preventScroll: true })
+    }, 60)
+    media.addEventListener('change', closeOnDesktop)
+    return () => {
+      media.removeEventListener('change', closeOnDesktop)
+      clearTimeout(focusTimer)
+      if (media.matches) setTimeout(() => trigger?.focus({ preventScroll: true }), 0)
+    }
+  }, [navOpen])
   useEffect(() => {
     const controller = new AbortController()
     void Promise.all([bundledCatalog(), loadStudio(controller.signal)]).then(([baseline, result]) => {
@@ -94,132 +175,303 @@ function Workspace({ owner, section }: { owner: string; section: string }) {
     return () => controller.abort()
   }, [])
   const catalog = useMemo(() => {
-    const map = new Map((library ?? []).map(item => [identity(item), item]))
+    const map = new Map<string, Document>((library ?? []).map(item => [identity(item), item]))
     for (const row of [...(remote?.versions ?? [])].reverse()) {
-      const doc = decode(row)
+      const doc = decodeStudioRow(row)
       if (doc && row.state !== 'archived') map.set(identity(doc), doc)
     }
     return [...map.values()]
   }, [library, remote])
   const published = useMemo(() => {
-    const map = new Map((library ?? []).map(item => [identity(item), item]))
+    const map = new Map<string, Document>((library ?? []).map(item => [identity(item), item]))
     for (const row of remote?.versions ?? []) {
       if (row.state !== 'published') continue
-      const doc = decode(row)
+      const doc = decodeStudioRow(row)
       if (doc) map.set(identity(doc), doc)
     }
     return [...map.values()]
   }, [library, remote])
   useEffect(() => {
     if (!dirty) return
-    function warn(event: BeforeUnloadEvent) {
-      event.preventDefault()
-      event.returnValue = ''
-    }
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = '' }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  const problems = useMemo(() => (remote?.versions ?? []).filter(row => row.state !== 'archived' && row.state !== 'published')
+  const validationProblems = useMemo<ValidationProblem[]>(() => (remote?.versions ?? [])
+    .filter(row => row.state !== 'archived' && row.state !== 'published')
     .flatMap(row => {
-      const validation = validateDocument(row.payload, catalog)
-      return validation.errors.map(text => ({ row: stableKey(row), text }))
+      const result = validateDocument(row.payload, catalog)
+      const document = decodeStudioRow(row)
+      return [
+        ...result.errors.map(message => ({ row, document, message, severity: 'error' as const, friendly: friendlyIssue(message) })),
+        ...result.warnings.map(message => ({ row, document, message, severity: 'warning' as const, friendly: friendlyIssue(message, 'warning') })),
+      ]
     }), [remote, catalog])
+  const questionItems = useMemo(() => collectQuestionItems(remote?.versions ?? [], library ?? []), [remote, library])
+
   async function mutate(task: () => Promise<void>, success: string) {
     if (busy) return
-    setError('')
-    setNotice('')
-    setBusy(true)
-    try {
-      await task()
-      setRemote(await loadStudio())
-      setNotice(success)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Operation could not be completed.') }
+    setError(''); setNotice(''); setBusy(true)
+    try { await task(); setRemote(await loadStudio()); setNotice(success) }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Operation could not be completed.') }
     finally { setBusy(false) }
   }
-  return <div className={`studio-shell${collapsed ? ' studio-collapsed' : ''}${compact ? ' is-compact' : ''}`} onClickCapture={event => {
+  async function saveQuestion(doc: Document, row?: StudioRow) {
+    const updated = await changeVersion(owner, row ? 'edit' : 'create', doc, row)
+    setRemote(await loadStudio())
+    setNotice('Draft saved.')
+    return updated
+  }
+  async function importDrafts(documents: Document[], meta: { source: string; total: number; rejected: number; unchanged: number }): Promise<ImportOutcome[]> {
+    const outcomes = await importDocuments(owner, documents, meta.source, meta.source === 'Excel import')
+    await recordImport({
+      id: crypto.randomUUID(), at: Date.now(), source: meta.source, total: meta.total,
+      accepted: outcomes.filter(outcome => outcome.ok).length, rejected: meta.rejected, unchanged: meta.unchanged,
+    }, workspaceDatabase(scope)).catch(() => { /* The server has already committed the import. */ })
+    setRemote(await loadStudio())
+    setNotice('Import finished.')
+    return outcomes
+  }
+  async function archiveMany(items: { doc: Document; row?: StudioRow }[]) {
+    const saved = items.filter(item => item.row && item.row.state !== 'archived')
+    if (!saved.length) throw new Error('Bundled questions have no saved version to archive.')
+    const failures: string[] = []
+    let archived = 0
+    for (const item of saved) {
+      try { await changeVersion(owner, 'archive', item.doc, item.row); archived++ }
+      catch (cause) { failures.push(`${item.doc.id}: ${cause instanceof Error ? cause.message : 'failed'}`) }
+    }
+    setRemote(await loadStudio())
+    setNotice(`${archived} version${archived === 1 ? '' : 's'} archived.`)
+    if (failures.length) throw new Error(`${archived} archived, ${failures.length} failed. ${failures.slice(0, 3).join('; ')}`)
+  }
+  async function patchMany(items: { doc: Document; row?: StudioRow }[], patch: BulkPatch) {
+    const editable = items.filter(item => item.doc.kind === 'question' && canEditVersion(item.row))
+    const skipped = items.length - editable.length
+    const failures: string[] = []
+    let updated = 0
+    for (const item of editable) {
+      if (item.doc.kind !== 'question') continue
+      const topicId = patch.topic ?? item.doc.data.question.topic
+      const topic = catalog.find(entry => entry.kind === 'topic' && entry.id === topicId)
+      const question = {
+        ...item.doc.data.question,
+        topic: topicId,
+        ...(patch.difficulty ? { difficulty: patch.difficulty as typeof item.doc.data.question.difficulty } : {}),
+        ...(patch.topic ? { tags: [] } : {}),
+      }
+      const next: Document = {
+        ...item.doc,
+        data: {
+          ...item.doc.data, question,
+          ...(patch.topic ? { objective: topic?.kind === 'topic' ? topic.data.objectives[0]?.id ?? '' : '', lessonId: undefined } : {}),
+        },
+      }
+      const validation = validateDocument(next, catalog)
+      if (validation.errors.length) { failures.push(`${item.doc.id}: ${validation.errors[0]}`); continue }
+      try { await changeVersion(owner, item.row ? 'edit' : 'create', validation.document!, item.row); updated++ }
+      catch (cause) { failures.push(`${item.doc.id}: ${cause instanceof Error ? cause.message : 'failed'}`) }
+    }
+    setRemote(await loadStudio())
+    setNotice(`${updated} question${updated === 1 ? '' : 's'} updated${skipped ? `, ${skipped} skipped because they are published or archived` : ''}.`)
+    if (failures.length) throw new Error(`${updated} updated, ${failures.length} could not be changed. ${failures.slice(0, 3).join('; ')}`)
+  }
+  const editingItem = itemId ? questionItems.find(item => item.doc.id === itemId) : undefined
+  const editingQuestion = editingItem?.doc.kind === 'question' ? editingItem.doc : undefined
+  function cancelEditor() {
+    if (dirty && !window.confirm('Discard unsaved changes?')) return
+    setDirty(false)
+    navigate(adminHref('questions'))
+  }
+  async function operateQuestion(action: 'validate' | 'review' | 'publish' | 'archive' | 'restore') {
+    const item = editingItem
+    const document = editingQuestion
+    if (!item?.row || !document) return
+    await mutate(async () => {
+      const validation = validateDocument(document, ['publish', 'restore'].includes(action) ? published : catalog)
+      if (['validate', 'review', 'publish', 'restore'].includes(action) && validation.errors.length) throw new Error(validation.errors.join(' '))
+      if (action === 'review' && document.data.question.language === 'c' && document.data.question.type === 'output' &&
+        document.data.verification?.method !== 'gcc-c17') {
+        throw new Error('Record controlled GCC C17 evidence before reviewing this output question.')
+      }
+      await changeVersion(owner, action, document, item.row, questionNote)
+      setQuestionConfirm(undefined)
+      setQuestionNote('')
+    }, `${action[0].toUpperCase()}${action.slice(1)} recorded.`)
+  }
+  const duplicateState = (location.state as { duplicate?: Document } | null)?.duplicate
+  const duplicateQuestion = duplicateState?.kind === 'question' ? duplicateState : undefined
+  const title = section === 'questions' && action ? (action === 'new' ? 'Add questions' : 'Edit question')
+    : section === 'quizzes' && action ? 'Quiz builder' : sectionTitles[section] ?? 'Page unavailable'
+  return <div className={`studio-shell${collapsed ? ' is-collapsed' : ''}${navOpen ? ' nav-open' : ''}`} onClickCapture={event => {
     const target = event.target as Element
-    if (dirty && target.closest('a')?.getAttribute('href')?.startsWith('#/') &&
+    const link = target.closest('a')
+    if (dirty && link && new URL(link.href).origin === window.location.origin &&
       !window.confirm('Discard unsaved Studio edits?')) {
       event.preventDefault()
       event.stopPropagation()
     }
   }}>
     <meta name="robots" content="noindex, nofollow" />
-    <aside className="studio-sidebar"><Link to={adminHref()} aria-label="Studio overview"><Brand /></Link><strong>Studio</strong>
-      <button type="button" className="button quiet" aria-expanded={!collapsed}
-        aria-controls="studio-navigation" onClick={() => setCollapsed(value => !value)}>{collapsed ? 'Show navigation' : 'Hide navigation'}</button>
-      <nav id="studio-navigation" aria-label="Studio navigation" hidden={collapsed}>{sections.map(([key, label]) =>
-        <NavLink end key={key} to={adminHref(key)}>{label}</NavLink>)}</nav>
-      <Link className="text-link" to="/">Student workspace</Link>
+    {navOpen && <div className="studio-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} />}
+    <aside ref={drawer} id="studio-sidebar" className="studio-sidebar" role={navOpen ? 'dialog' : undefined}
+      aria-modal={navOpen || undefined} aria-label="Studio sidebar" onKeyDown={event => {
+        if (!navOpen) return
+        if (event.key === 'Escape') { event.preventDefault(); setNavOpen(false); return }
+        if (event.key !== 'Tab') return
+        const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
+          .filter(element => element.getClientRects().length > 0)
+        const edge = event.shiftKey ? stops[0] : stops.at(-1)
+        if (event.target !== edge) return
+        event.preventDefault()
+        ;(event.shiftKey ? stops.at(-1) : stops[0])?.focus()
+      }}>
+      <div className="studio-sidebar-top">
+        <Link to={adminHref()} aria-label="Studio overview" className="studio-sidebar-brand">
+          {collapsed ? <img className="brand-logo" src="/icon.svg" alt="" width={30} height={30} /> : <Brand />}
+        </Link>
+        <button type="button" className="icon-button studio-collapse" aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          aria-expanded={!collapsed} aria-controls="studio-navigation" onClick={() => setCollapsed(value => !value)}>
+          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>
+        <button type="button" className="icon-button studio-drawer-close" aria-label="Close navigation" onClick={() => setNavOpen(false)}>×</button>
+      </div>
+      <nav id="studio-navigation" aria-label="Studio navigation">
+        {navGroups.map(group => <div className="studio-nav-group" key={group.label}>
+          <p className="studio-nav-label">{group.label}</p>
+          <ul>{group.items.map(({ key, label, Icon }) => <li key={key}>
+            <NavLink end={key === 'overview'} to={key === 'overview' ? adminHref() : adminHref(key)} title={collapsed ? label : undefined} aria-label={label}>
+              <Icon size={17} aria-hidden="true" /><span>{label}</span>
+            </NavLink>
+          </li>)}</ul>
+        </div>)}
+      </nav>
+      <a className="studio-student-link" href="/"><ArrowLeft size={16} aria-hidden="true" /> Student workspace</a>
     </aside>
-    <main className="studio-main">
-      <header className="between studio-header"><div><span className="eyebrow accent-text">KIDQUILL STUDIO</span>
-        <h1>{sections.find(([key]) => key === section)?.[1] ?? 'Page unavailable'}</h1></div>
-        <button className="button secondary" type="button" onClick={() => cycleTheme()}>Theme: {theme}</button>
-        <button className="button secondary" type="button" aria-pressed={compact} onClick={() => setCompact(value => !value)}>Compact rows</button>
+    <main className="studio-main" id="studio-main" inert={navOpen}>
+      <header className="studio-header">
+        <div className="studio-header-title">
+          <button ref={drawerTrigger} type="button" className="icon-button studio-menu-button" aria-label="Open Studio navigation" aria-expanded={navOpen}
+            aria-controls="studio-sidebar" onClick={() => setNavOpen(value => !value)}><Menu size={18} /></button>
+          <div>
+            <nav className="studio-breadcrumbs" aria-label="Breadcrumb"><ol>
+              <li><Link to={adminHref()}>Studio</Link></li>
+              {section !== 'overview' && <li><Link to={adminHref(section)}>{sectionTitles[section] ?? section}</Link></li>}
+              {action && <li aria-current="page">{action === 'new' ? 'New' : 'Edit'}</li>}
+            </ol></nav>
+            <h1>{title}</h1>
+          </div>
+        </div>
+        <div className="studio-header-actions">
+          <details className="studio-create-menu">
+            <summary className="button primary"><Plus size={16} aria-hidden="true" /> Create</summary>
+            <div className="studio-menu-popover">
+              <Link to={adminHref('questions/new')}>Add questions</Link>
+              <Link to={adminHref('quizzes/new')}>Create quiz</Link>
+              <Link to={adminHref('lessons?new=lesson')}>Create lesson</Link>
+              <Link to={adminHref('daily?new=daily')}>Schedule daily quiz</Link>
+              <Link to={adminHref('import')}>Import content</Link>
+            </div>
+          </details>
+          <button className="button secondary" type="button" onClick={() => cycleTheme()}>Theme: {theme}</button>
+          <details className="studio-account-menu">
+            <summary aria-label="Administrator account menu"><span className="avatar" aria-hidden="true">{(email || 'A').slice(0, 2).toUpperCase()}</span>
+              <span className="studio-account-email">{email || 'Administrator'}</span></summary>
+            <div className="studio-menu-popover">
+              <p className="studio-account-head"><UserRound size={16} aria-hidden="true" /><span>{email}</span></p>
+              <a href="/#/account">Student account</a>
+              <a href="/#/settings">Student preferences</a>
+              <button type="button" onClick={() => void signOut()}><LogOut size={15} aria-hidden="true" /> Sign out</button>
+            </div>
+          </details>
+        </div>
       </header>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status" className="studio-notice">{notice}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {!remote || !library ? !error && <p role="status">Loading content catalog…</p> : <>
-        {section === 'overview' && <>
-          <dl className="studio-overview">
-            {[
-              ['Courses', catalog.filter(item => item.kind === 'language').length],
-              ['Topics', catalog.filter(item => item.kind === 'topic').length],
-              ['Questions', catalog.filter(item => item.kind === 'question').length],
-              ['Lessons', catalog.filter(item => item.kind === 'lesson').length],
-              ['Bundled practice sets', library.filter(item => item.kind === 'set').length],
-              ['Published quizzes', remote.versions.filter(item => item.kind === 'quiz' && item.state === 'published').length],
-              ['Working quizzes', remote.versions.filter(item => item.kind === 'quiz' && ['draft','validated','reviewed'].includes(item.state)).length],
-              ['Archived quizzes', remote.versions.filter(item => item.kind === 'quiz' && item.state === 'archived').length],
-              ['Validation issues', new Set(problems.map(item => item.row)).size],
-              ['Open reports', remote.reports.filter(item => !item.resolved_at).length],
-            ].map(([name, count]) => <div className="card reading-card" key={name}><dt>{name}</dt><dd>{count}</dd></div>)}
-          </dl>
-          <section className="card reading-card" aria-labelledby="quick-create">
-            <h2 id="quick-create">Quick create</h2>
-            <p>New content is always saved as a draft and cannot reach students until it passes review and publication.</p>
-            <div className="studio-actions">
-              <Link className="button primary" to={adminHref('quizzes?new=quiz')}>New quiz</Link>
-              <Link className="button secondary" to={adminHref('questions?new=question')}>New question</Link>
-              <Link className="button secondary" to={adminHref('daily?new=daily')}>Schedule daily quiz</Link>
-              <Link className="button secondary" to={adminHref('import')}>Import content</Link>
+        {section === 'overview' && <Overview catalog={catalog} library={library} remote={remote} problems={validationProblems} />}
+        {section === 'curriculum' && <CurriculumTree library={library} />}
+
+        {section === 'questions' && !action && <QuestionBank
+          rows={remote.versions} library={library} catalog={catalog} busy={busy} compact={compact} onCompact={setCompact}
+          onEdit={item => navigate(adminHref(`questions/edit/${encodeURIComponent(item.doc.id)}`))}
+          onDuplicate={doc => navigate(adminHref('questions/new/manual'), { state: { duplicate: doc } })}
+          onArchive={async item => { await archiveMany([item]) }}
+          onBulkArchive={async items => { await archiveMany(items) }}
+          onBulkPatch={async (items, patch) => { await patchMany(items, patch) }} />}
+
+        {section === 'questions' && action === 'new' && !itemId && <AddQuestionsHub />}
+        {section === 'questions' && action === 'new' && itemId === 'manual' && <QuestionEditor
+          key={duplicateQuestion ? 'duplicate' : 'new'} owner={scope} initial={duplicateQuestion} copying={Boolean(duplicateQuestion)} catalog={catalog} busy={busy}
+          onDirty={setDirty}
+          onSave={async (doc, options) => {
+            await saveQuestion(doc)
+            if (!options.addAnother) navigate(adminHref(`questions/edit/${encodeURIComponent(doc.id)}`), { replace: true })
+          }}
+          onCancel={cancelEditor} />}
+        {section === 'questions' && action === 'new' && itemId === 'paste' && <PasteQuestions catalog={catalog} busy={busy}
+          onImport={documents => importDrafts(documents, { source: 'Pasted questions', total: documents.length, rejected: 0, unchanged: 0 })} />}
+        {section === 'questions' && action === 'new' && itemId === 'import' && <ImportWizard catalog={catalog} bundled={library} rows={remote.versions}
+          busy={busy} history={importHistory} onImport={(documents, meta) => importDrafts(documents, meta)} />}
+        {section === 'questions' && action === 'edit' && itemId && !editingQuestion && <section className="studio-empty card">
+          <h2>Question not found</h2><p>It may have been archived or renamed. Open the question bank to find the current version.</p>
+          <Link className="button secondary" to={adminHref('questions')}>Back to question bank</Link>
+        </section>}
+        {section === 'questions' && action === 'edit' && editingQuestion && editingItem && (canEditVersion(editingItem.row)
+          ? <>
+            <QuestionEditor key={`${editingQuestion.id}/${editingItem.row?.sequence ?? 0}`} owner={scope} initial={editingQuestion}
+              revision={`${editingQuestion.id}/${editingItem.row?.version ?? 0}/${editingItem.row?.sequence ?? 0}`}
+              catalog={catalog} busy={busy} onDirty={setDirty}
+              onSave={async doc => { await saveQuestion(doc, editingItem.row) }} onCancel={cancelEditor} />
+            {editingItem.row && <section className="studio-editor card reading-card" aria-labelledby="question-lifecycle">
+              <div className="question-editor-head"><div><span className="eyebrow accent-text">Publication</span>
+                <h2 id="question-lifecycle">Review and publish</h2>
+                <p>Version {editingItem.row.version} · {editingItem.row.state}. Publication always follows validation and review.</p></div></div>
+              <div className="studio-actions">
+                {editingItem.row.state === 'draft' && <button className="button secondary" disabled={busy} onClick={() => void operateQuestion('validate')}>Mark structurally validated</button>}
+                {editingItem.row.state === 'validated' && <>
+                  <label className="studio-wide-field">Educational review notes
+                    <textarea rows={2} value={questionNote} onChange={event => setQuestionNote(event.target.value)} /></label>
+                  <button className="button secondary" disabled={busy || questionNote.trim().length < 12} onClick={() => void operateQuestion('review')}>Record review</button>
+                </>}
+                {editingItem.row.state === 'reviewed' && <button className="button primary" disabled={busy} onClick={() => setQuestionConfirm('publish')}>Publish to learners</button>}
+                {editingItem.row.state !== 'archived' && <button className="button secondary" disabled={busy} onClick={() => setQuestionConfirm('archive')}>Archive version</button>}
+                {editingItem.row.state === 'archived' && editingItem.row.published_at && <button className="button secondary" disabled={busy} onClick={() => setQuestionConfirm('restore')}>Restore approved version</button>}
+              </div>
+            </section>}
+            {questionConfirm && <Modal title={questionConfirm === 'publish' ? 'Publish this version to learners?' : `${questionConfirm === 'archive' ? 'Archive' : 'Restore'} this version?`}
+              close={() => setQuestionConfirm(undefined)}>
+              <p>{questionConfirm === 'publish'
+                ? 'This creates an immutable published version. Learners see it on their next catalogue refresh; drafts never reach them.'
+                : 'Historical versions and attempts are retained. Published student content changes on the next catalogue refresh.'}</p>
+              <div className="studio-actions"><button className="button secondary" onClick={() => setQuestionConfirm(undefined)}>Cancel</button>
+                <button className="button primary" disabled={busy} onClick={() => void operateQuestion(questionConfirm)}>Confirm {questionConfirm}</button></div>
+            </Modal>}
+          </>
+          : <section className="studio-editor" aria-labelledby="locked-question-title">
+            <header className="question-editor-head"><div><span className="eyebrow accent-text">Read only</span>
+              <h2 id="locked-question-title">{editingQuestion.title}</h2>
+              <p>Version {editingItem.row?.version} is {editingItem.row?.state}. Published and archived versions are immutable.</p></div></header>
+            <StudioPreview doc={editingQuestion} catalog={catalog} />
+            <div className="studio-action-bar">
+              <button type="button" className="button secondary" onClick={cancelEditor}>Back to question bank</button>
+              <button type="button" className="button primary" disabled={busy} onClick={() => void saveQuestion(editingQuestion)
+                .then(() => navigate(adminHref(`questions/edit/${encodeURIComponent(editingQuestion.id)}`), { replace: true }))}>
+                Create new working version</button>
             </div>
-          </section>
-          <section className="card reading-card" aria-labelledby="recent-publishing">
-            <h2 id="recent-publishing">Recent publishing activity</h2>
-            {remote.audit.length ? <ul className="reading-list">{remote.audit.slice(0, 8).map(entry =>
-              <li key={entry.id}>{new Date(entry.at).toLocaleString()} · {entry.operation} · {entry.kind} <strong>{entry.content_id}</strong> v{entry.version}</li>
-            )}</ul> : <p>No publication activity has been recorded yet.</p>}
-          </section>
-        </>}
-        {sectionKinds[section] && <ContentList owner={owner} key={section} kinds={sectionKinds[section]} library={library}
-          rows={remote.versions} catalog={catalog} published={published} busy={busy} mutate={mutate} dirty={dirty} onDirty={setDirty} />}
-        {section === 'history' && <ContentList owner={owner} key="history" kinds={[]} library={[]} rows={remote.versions}
-          catalog={catalog} published={published} busy={busy} mutate={mutate} dirty={dirty} onDirty={setDirty} />}
-        {section === 'validation' && <section className="card reading-card"><h2>Structural checks</h2>
-          <p>Schema, references and duplicate checks cannot verify educational correctness. C output questions require controlled C17 review evidence.</p>
-          {problems.length ? <ul className="reading-list">{problems.map((issue,i) => <li key={i}>{issue.row}: {issue.text}</li>)}</ul> : <p>No structural failures in the current working versions.</p>}
-        </section>}
-        {section === 'import' && <ImportPanel owner={owner} catalog={catalog} bundled={library} rows={remote.versions} busy={busy} mutate={mutate} />}
-        {section === 'reports' && <div className="roadmap">{remote.reports.length ? remote.reports.map(item =>
-          <article className="card reading-card" key={item.id}>
-            <h2>{item.question_id} · v{item.question_version}</h2><p>{item.category}{item.detail && `: ${item.detail}`}</p>
-            {item.resolved_at ? <small>Resolved</small> : <button className="button secondary" disabled={busy}
-              onClick={() => void mutate(() => resolveReport(owner, item.id), 'Report resolved.')}>Resolve report</button>}
-          </article>) : <p>No question reports have been received.</p>}</div>}
-        {section === 'audit' && <section className="card reading-card" aria-labelledby="audit-heading">
-          <h2 id="audit-heading">Publication audit log</h2>
-          <p>Every create, edit, import, publish, archive and restore is recorded with its actor and affected version. Records cannot be edited from Studio.</p>
-          {remote.audit.length ? <div className="studio-table"><table>
-            <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Content</th><th scope="col">Version</th></tr></thead>
-            <tbody>{remote.audit.map(entry => <tr key={entry.id}>
-              <td>{new Date(entry.at).toLocaleString()}</td>
-              <td>{entry.actor_id ? `${entry.actor_id.slice(0, 8)}…` : 'system'}</td>
-              <td>{entry.operation}</td><th scope="row">{entry.kind} · {entry.content_id}</th><td>{entry.version}</td>
-            </tr>)}</tbody>
-          </table></div> : <p>No audit records yet.</p>}
-        </section>}
+          </section>)}
+
+        {sectionKinds[section] && section !== 'questions' && <ContentList owner={owner} scope={scope} key={section} kinds={sectionKinds[section]} library={library}
+          rows={remote.versions} catalog={catalog} published={published} busy={busy} mutate={mutate} dirty={dirty} onDirty={setDirty}
+          compact={compact} onCompact={setCompact} />}
+        {section === 'history' && <ContentList owner={owner} scope={scope} key="history" kinds={[]} library={[]} rows={remote.versions}
+          catalog={catalog} published={published} busy={busy} mutate={mutate} dirty={dirty} onDirty={setDirty} compact={compact} onCompact={setCompact} />}
+        {section === 'validation' && <ValidationPage problems={validationProblems} />}
+        {section === 'import' && <ImportWizard catalog={catalog} bundled={library} rows={remote.versions} busy={busy}
+          history={importHistory} onImport={(documents, meta) => importDrafts(documents, meta)} />}
+        {section === 'reports' && <ReportsPage owner={owner} reports={remote.reports} busy={busy} mutate={mutate} />}
+        {section === 'gamification' && <GamificationAdmin />}
+        {section === 'audit' && <AuditPage audit={remote.audit} />}
       </>}
     </main>
   </div>
@@ -227,17 +479,206 @@ function Workspace({ owner, section }: { owner: string; section: string }) {
 
 type Mutate = (task: () => Promise<void>, success: string) => Promise<void>
 
-function ContentList({ owner, kinds, library, rows, catalog, published, busy, mutate, dirty, onDirty }: {
-  owner: string; kinds: ContentKind[]; library: Catalog; rows: StudioRow[]; catalog: Catalog; published: Catalog; busy: boolean
-  mutate: Mutate; dirty: boolean; onDirty: (dirty: boolean) => void
+function Overview({ catalog, library, remote, problems }: { catalog: Catalog; library: Catalog; remote: Remote; problems: ValidationProblem[] }) {
+  const latest = useMemo(() => {
+    const map = new Map<string, StudioRow>()
+    for (const row of [...remote.versions].reverse()) map.set(`${row.kind}/${row.content_id}`, row)
+    return [...map.values()]
+  }, [remote.versions])
+  const states = ['draft', 'validated', 'reviewed', 'published', 'archived'] as const
+  const stats = [
+    { label: 'Courses', value: catalog.filter(item => item.kind === 'language').length, to: 'curriculum' },
+    { label: 'Questions', value: catalog.filter(item => item.kind === 'question').length, to: 'questions' },
+    { label: 'Lessons', value: catalog.filter(item => item.kind === 'lesson').length, to: 'lessons' },
+    { label: 'Practice sets', value: catalog.filter(item => item.kind === 'set').length, to: 'sets' },
+  ]
+  const secondary = [
+    { label: 'Topics', value: catalog.filter(item => item.kind === 'topic').length, to: 'curriculum' },
+    { label: 'Bundled practice sets', value: library.filter(item => item.kind === 'set').length, to: 'sets' },
+    { label: 'Published quizzes', value: remote.versions.filter(item => item.kind === 'quiz' && item.state === 'published').length, to: 'quizzes' },
+    { label: 'Working quizzes', value: remote.versions.filter(item => item.kind === 'quiz' && ['draft', 'validated', 'reviewed'].includes(item.state)).length, to: 'quizzes' },
+    { label: 'Archived quizzes', value: remote.versions.filter(item => item.kind === 'quiz' && item.state === 'archived').length, to: 'quizzes' },
+    { label: 'Validation issues', value: new Set(problems.filter(problem => problem.severity === 'error').map(problem => `${problem.row.kind}/${problem.row.content_id}`)).size, to: 'validation' },
+    { label: 'Open reports', value: remote.reports.filter(item => !item.resolved_at).length, to: 'reports' },
+  ]
+  return <>
+    <section aria-labelledby="content-overview"><div className="section-title"><h2 id="content-overview">Content totals</h2>
+      <span className="muted">Real values from the current catalog</span></div>
+      <dl className="studio-overview">{stats.map(stat => <div className="card reading-card" key={stat.label}>
+        <dt><Link to={adminHref(stat.to)} aria-label={`Open ${stat.label} in Studio`}>{stat.label}</Link></dt><dd>{stat.value}</dd>
+      </div>)}</dl>
+    </section>
+    <div className="studio-dashboard-grid">
+      <section className="card reading-card" aria-labelledby="publishing-pipeline">
+        <h2 id="publishing-pipeline">Publishing pipeline</h2>
+        <p className="muted">The latest version of each content item, by publication state.</p>
+        <ul className="studio-pipeline">{states.map(state => <li key={state}>
+          <Link to={adminHref(`history?state=${state}`)}><span className={`status-dot ${state === 'published' ? 'complete' : state === 'reviewed' ? 'review' : state === 'draft' ? 'active' : ''}`} aria-hidden="true" />
+            <span>{state}</span><strong>{latest.filter(row => row.state === state).length}</strong></Link>
+        </li>)}</ul>
+      </section>
+      <section className="card reading-card" aria-labelledby="quick-actions">
+        <h2 id="quick-actions">Quick actions</h2>
+        <p>New content is always a draft until it passes review and publication.</p>
+        <div className="studio-quick-actions">
+          <Link className="button primary" to={adminHref('questions/new')}>Add questions</Link>
+          <Link className="button secondary" to={adminHref('quizzes/new')}>Create quiz</Link>
+          <Link className="button secondary" to={adminHref('lessons?new=lesson')}>Create lesson</Link>
+          <Link className="button secondary" to={adminHref('daily?new=daily')}>Schedule daily quiz</Link>
+          <Link className="button secondary" to={adminHref('import')}>Import content</Link>
+        </div>
+      </section>
+    </div>
+    <section className="card reading-card" aria-labelledby="secondary-metrics">
+      <h2 id="secondary-metrics">Curriculum and operations</h2>
+      <dl className="studio-secondary-metrics">{secondary.map(metric => <div key={metric.label}>
+        <dt><Link to={adminHref(metric.to)} aria-label={`Open ${metric.label} in Studio`}>{metric.label}</Link></dt><dd>{metric.value}</dd>
+      </div>)}</dl>
+    </section>
+    <section className="card reading-card" aria-labelledby="recent-publishing">
+      <h2 id="recent-publishing">Recent publishing activity</h2>
+      {remote.audit.length ? <ul className="studio-activity">{remote.audit.slice(0, 8).map(entry => <li key={entry.id}>
+        <span className="status-dot complete" aria-hidden="true" />
+        <div><strong>{entry.operation}</strong> <span className="muted">{entry.kind} · {entry.content_id} · v{entry.version}</span>
+          <small>{new Date(entry.at).toLocaleString()}{entry.actor_id ? ` · ${entry.actor_id.slice(0, 8)}…` : ' · system'}</small></div>
+      </li>)}</ul> : <div className="studio-empty-inline"><p>No publishing activity has been recorded yet.</p>
+        <Link className="text-link" to={adminHref('history')}>Open version history</Link></div>}
+    </section>
+  </>
+}
+
+function CurriculumTree({ library }: { library: Catalog }) {
+  const courses = library.filter(item => item.kind === 'language')
+  const count = (predicate: (item: Catalog[number]) => boolean) => library.filter(predicate).length
+  return <section className="card reading-card curriculum-tree" aria-labelledby="curriculum-tree-title">
+    <h2 id="curriculum-tree-title">Course and topic hierarchy</h2>
+    <p>Expand a course to see its topics and how much content is attached to each one. The full content table remains below for editing.</p>
+    <div className="curriculum-courses">{courses.map(course => {
+      const topics = library.filter((item): item is Extract<Catalog[number], { kind: 'topic' }> => item.kind === 'topic' && item.data.language === course.id)
+      const courseLessons = count(item => item.kind === 'lesson' && item.data.language === course.id)
+      const courseQuestions = count(item => item.kind === 'question' && item.data.question.language === course.id)
+      const courseSets = count(item => item.kind === 'set' && item.data.language === course.id)
+      return <details className="curriculum-course" key={course.id} open={course.id === 'c'}>
+        <summary>
+          <span className="curriculum-course-title"><strong>{course.title}</strong>
+            <span className="muted">{topics.length} topics · {courseQuestions} questions · {courseLessons} lessons · {courseSets} practice sets</span></span>
+          <span className="status-badge accent">Course</span>
+        </summary>
+        <ul>{topics.map(topic => {
+          const questions = count(item => item.kind === 'question' && item.data.question.topic === topic.id)
+          const lessons = count(item => item.kind === 'lesson' && item.data.topic === topic.id)
+          const sets = count(item => item.kind === 'set' && item.data.topic === topic.id)
+          return <li key={topic.id}>
+            <div className="curriculum-topic-copy"><strong>{topic.title}</strong>
+              <span className="muted">{questions} questions · {lessons} lessons · {sets} practice sets · order {topic.data.order}</span></div>
+            <div className="curriculum-links">
+              <Link to={adminHref(`questions?language=${course.id}&topic=${topic.id}`)}>Questions</Link>
+              <Link to={adminHref(`lessons?language=${course.id}&topic=${topic.id}`)}>Lessons</Link>
+              <Link to={adminHref(`sets?language=${course.id}&topic=${topic.id}`)}>Sets</Link>
+            </div>
+          </li>
+        })}</ul>
+      </details>
+    })}</div>
+  </section>
+}
+
+function ValidationPage({ problems }: { problems: ValidationProblem[] }) {
+  const [severity, setSeverity] = useState<'all' | 'error' | 'warning'>('all')
+  const visible = problems.filter(problem => severity === 'all' || problem.severity === severity)
+  return <section className="card reading-card" aria-labelledby="validation-title">
+    <div className="section-title"><h2 id="validation-title">Structural checks</h2>
+      <div className="segmented" role="group" aria-label="Filter by severity">
+        {(['all', 'error', 'warning'] as const).map(value => <button key={value} type="button" aria-pressed={severity === value} onClick={() => setSeverity(value)}>{value === 'all' ? 'All' : value === 'error' ? 'Errors' : 'Warnings'}</button>)}
+      </div>
+    </div>
+    <p>Schema, references and duplicate checks cannot verify educational correctness. C output questions require controlled C17 review evidence.</p>
+    <p className="muted">Content validation issues are separate from student reports and application errors.</p>
+    {visible.length ? <div className="studio-table"><table>
+      <thead><tr><th scope="col">Severity</th><th scope="col">Affected content</th><th scope="col">Issue</th><th scope="col">What to do</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody>{visible.map((problem, index) => <tr key={`${stableKey(problem.row)}/${index}`}>
+        <td><span className={`status-badge ${problem.severity === 'error' ? 'bad' : 'warn'}`}>{problem.severity}</span></td>
+        <th scope="row">{problem.row.kind} · {problem.row.content_id}<small>version {problem.row.version}</small></th>
+        <td>{problem.message}</td><td>{problem.friendly.text}</td>
+        <td><span className="status-badge">{problem.row.state}</span></td>
+        <td><Link className="text-link" to={problem.row.kind === 'question'
+          ? adminHref(`questions/edit/${encodeURIComponent(problem.row.content_id)}`)
+          : adminHref(studioSectionFor(problem.row.kind))}>Open editor</Link></td>
+      </tr>)}</tbody>
+    </table></div> : <div className="studio-empty-inline"><p>{problems.length ? 'No issues match this filter.' : 'No structural failures in the current working versions.'}</p></div>}
+  </section>
+}
+
+function ReportsPage({ owner, reports, busy, mutate }: {
+  owner: string; reports: Remote['reports']; busy: boolean; mutate: Mutate
+}) {
+  const [filter, setFilter] = useState<'all' | 'open' | 'resolved'>('all')
+  const [query, setQuery] = useState('')
+  const visible = reports.filter(report => (filter === 'all' || (filter === 'open' ? !report.resolved_at : Boolean(report.resolved_at))) &&
+    `${report.question_id} ${report.category} ${report.detail ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  return <section className="card reading-card" aria-labelledby="reports-title">
+    <div className="section-title"><h2 id="reports-title">Student question reports</h2><span className="status-badge accent">{reports.filter(report => !report.resolved_at).length} open</span></div>
+    <div className="studio-filters">
+      <label>Search reports<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label>Status<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
+        <option value="all">All reports</option><option value="open">Open</option><option value="resolved">Resolved</option>
+      </select></label>
+    </div>
+    {visible.length ? <div className="roadmap">{visible.map(item => <article className="card reading-card report-card" key={item.id}>
+      <div className="between"><h3>{item.question_id} · v{item.question_version}</h3>
+        <span className={`status-badge ${item.resolved_at ? 'ok' : 'warn'}`}>{item.resolved_at ? 'Resolved' : 'Open'}</span></div>
+      <p><strong>{item.category}</strong>{item.detail && `: ${item.detail}`}</p>
+      <small>Received {new Date(item.created_at).toLocaleString()}</small>
+      {!item.resolved_at && <button className="button secondary" disabled={busy}
+        onClick={() => void mutate(() => resolveReport(owner, item.id), 'Report resolved.')}>Resolve report</button>}
+    </article>)}</div> : <div className="studio-empty-inline"><p>{reports.length ? 'No reports match this filter.' : 'No question reports have been received.'}</p></div>}
+  </section>
+}
+
+function AuditPage({ audit }: { audit: Remote['audit'] }) {
+  const [query, setQuery] = useState('')
+  const [operation, setOperation] = useState('')
+  const operations = [...new Set(audit.map(entry => entry.operation))].sort()
+  const visible = audit.filter(entry => (!operation || entry.operation === operation) &&
+    `${entry.kind} ${entry.content_id} ${entry.operation} ${entry.actor_id ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  return <section className="card reading-card" aria-labelledby="audit-heading">
+    <h2 id="audit-heading">Publication audit log</h2>
+    <p>Every create, edit, import, publish, archive and restore is recorded with its actor and affected version. Records cannot be edited from Studio.</p>
+    <div className="studio-filters">
+      <label>Search audit log<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label>Action<select value={operation} onChange={event => setOperation(event.target.value)}>
+        <option value="">All actions</option>{operations.map(value => <option key={value}>{value}</option>)}
+      </select></label>
+    </div>
+    {visible.length ? <div className="studio-table"><table>
+      <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Content</th><th scope="col">Version</th></tr></thead>
+      <tbody>{visible.map(entry => <tr key={entry.id}>
+        <td>{new Date(entry.at).toLocaleString()}</td>
+        <td>{entry.actor_id ? `${entry.actor_id.slice(0, 8)}…` : 'system'}</td>
+        <td><span className="status-badge">{entry.operation}</span></td><th scope="row">{entry.kind} · {entry.content_id}</th><td>{entry.version}</td>
+      </tr>)}</tbody>
+    </table></div> : <div className="studio-empty-inline"><p>{audit.length ? 'No audit records match this filter.' : 'No audit records yet.'}</p></div>}
+  </section>
+}
+
+function ContentList({ owner, scope, kinds, library, rows, catalog, published, busy, mutate, dirty, onDirty, compact, onCompact }: {
+  owner: string; scope: string; kinds: ContentKind[]; library: Catalog; rows: StudioRow[]; catalog: Catalog; published: Catalog; busy: boolean
+  mutate: Mutate; dirty: boolean; onDirty: (dirty: boolean) => void; compact: boolean; onCompact: (value: boolean) => void
 }) {
   const history = kinds.length === 0
+  const navigate = useNavigate()
+  const location = useLocation()
+  const route = useParams()
+  const quizzes = kinds.includes('quiz')
   const emptyLabel = !history && kinds.length === 1
     ? ({ question: 'questions', quiz: 'quizzes', daily: 'daily quizzes', set: 'practice sets', lesson: 'lessons',
         topic: 'topics', course: 'courses', language: 'languages', settings: 'settings' } as Record<ContentKind, string>)[kinds[0]]
     : 'content'
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState({ language: '', topic: '', difficulty: '', type: '', state: '' })
+  const [search] = useSearchParams()
+  const quizEditor = quizzes && (route.action === 'new' || route.action === 'edit' || search.get('new') === 'quiz')
+  const newQuiz = quizEditor && route.action !== 'edit'
+  const [query, setQuery] = useState(search.get('id') ?? '')
+  const [filter, setFilter] = useState({ language: search.get('language') ?? '', topic: search.get('topic') ?? '', difficulty: '', type: '', state: search.get('state') ?? '' })
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState('')
   const [newKind, setNewKind] = useState<ContentKind>()
@@ -245,7 +686,6 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
   const [note, setNote] = useState('')
   const [confirm, setConfirm] = useState<'publish' | 'archive' | 'restore'>()
   const [chosen, setChosen] = useState<Set<string>>(new Set())
-  const [search] = useSearchParams()
   const heading = useRef<HTMLHeadingElement>(null)
   const firstFocus = useRef(true)
   const requested = useRef(false)
@@ -253,19 +693,19 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
     if (requested.current) return
     requested.current = true
     const value = search.get('new')
-    if (value && kinds.includes(value as ContentKind)) setNewKind(value as ContentKind)
-  }, [search, kinds])
+    if (!quizzes && value && kinds.includes(value as ContentKind)) setNewKind(value as ContentKind)
+  }, [search, kinds, quizzes])
   useEffect(() => {
     // Do not steal focus on the initial route render; move it only when the editor target changes.
     if (firstFocus.current) { firstFocus.current = false; return }
     heading.current?.focus()
-  }, [newKind, selected])
+  }, [newKind, selected, route.action, route.id])
   const items = [
     ...rows.filter(row => history || kinds.includes(row.kind)).flatMap(row => {
-      const doc = decode(row)
+      const doc = decodeStudioRow(row)
       return doc ? [{ doc, row, key: stableKey(row) }] : []
     }),
-    ...library.filter(doc => kinds.includes(doc.kind)).map(doc => ({ doc, key: identity(doc), row: undefined })),
+    ...library.filter(doc => kinds.includes(doc.kind)).map(doc => ({ doc, key: identity(doc), row: undefined as StudioRow | undefined })),
   ]
   const visible = items.filter(({ doc, row }) => {
     if (filter.state && (row?.state ?? 'published') !== filter.state) return false
@@ -276,11 +716,15 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
       (!filter.difficulty || q?.difficulty === filter.difficulty) && (!filter.type || q?.type === filter.type) &&
       `${doc.id} ${doc.title} ${q?.question ?? ''}`.toLowerCase().includes(query.trim().toLowerCase())
   })
-  const active = items.find(item => item.key === selected)
+  const active = quizEditor
+    ? items.find(item => item.doc.id === route.id && (!search.has('version') || String(item.row?.version) === search.get('version')))
+    : items.find(item => item.key === selected)
   const chosenItems = items.filter(item => chosen.has(item.key))
   const row = active?.row
-  const draftType = newKind ?? active?.doc.kind
-  const canEdit = !row || ['draft','validated','reviewed'].includes(row.state)
+  const draftType = newQuiz ? 'quiz' : newKind ?? active?.doc.kind
+  const draftKey = active ? `${active.key}/${row?.sequence ?? 0}` : 'new'
+  const quizCopy = (location.state as { quizCopy?: Document } | null)?.quizCopy
+  const canEdit = canEditVersion(row)
   const pageIndex = Math.min(page, Math.max(0, Math.ceil(visible.length / pageSize) - 1))
   const languageOptions = catalog.filter(item => item.kind === 'language').map(item => ({ id: item.id, title: item.title }))
   const topicOptions = catalog.filter(item => item.kind === 'topic' && (!filter.language || item.data.language === filter.language)).map(item => ({ id: item.id, title: item.title }))
@@ -289,8 +733,8 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
   function operate(action: string) {
     if (!active || !row || !discard()) return
     void mutate(async () => {
-      const validation = validateDocument(active.doc, ['publish','restore'].includes(action) ? published : catalog)
-      if (['validate','review','publish','restore'].includes(action) && validation.errors.length) throw new Error(validation.errors.join(' '))
+      const validation = validateDocument(active.doc, ['publish', 'restore'].includes(action) ? published : catalog)
+      if (['validate', 'review', 'publish', 'restore'].includes(action) && validation.errors.length) throw new Error(validation.errors.join(' '))
       if (action === 'review' && active.doc.kind === 'question' && active.doc.data.question.language === 'c' &&
         active.doc.data.question.type === 'output' && active.doc.data.verification?.method !== 'gcc-c17') {
         throw new Error('Record controlled GCC C17 evidence before reviewing this output question.')
@@ -305,11 +749,17 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
       setConfirm(undefined)
     }, `${action[0].toUpperCase()}${action.slice(1)} recorded.`)
   }
+  function openQuiz(id: string, version?: number) {
+    navigate(adminHref(`quizzes/edit/${id}${version ? `?version=${version}` : ''}`))
+  }
   return <>
+    {quizEditor && <Link className="text-link" to={adminHref('quizzes')}>Back to quizzes</Link>}
+    {quizEditor && !draftType && <p role="alert">This quiz version could not be found.</p>}
+    {!quizEditor && <>
     <div className="studio-filters">
       <label>Search content<input value={query} onChange={event => { setQuery(event.target.value); setPage(0) }} /></label>
       <label>Publication state<select value={filter.state} onChange={event => { setFilter({ ...filter, state: event.target.value }); setPage(0) }}>
-        {['','draft','validated','reviewed','published','archived'].map(value => <option key={value} value={value}>{value || 'All states'}</option>)}
+        {['', 'draft', 'validated', 'reviewed', 'published', 'archived'].map(value => <option key={value} value={value}>{value || 'All states'}</option>)}
       </select></label>
       {languageOptions.length > 1 && <label>Language<select value={filter.language} onChange={event => {
         setFilter(current => ({ ...current, language: event.target.value, topic: '' })); setPage(0)
@@ -328,11 +778,17 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
         </select></label>
       </>}
     </div>
-    <div className="studio-actions">{kinds.map(kind => <button className="button secondary" key={kind} onClick={() => {
-      if (!discard()) return
-      setSelected(''); setDuplicate(undefined); setNewKind(kind); setNote('')
-    }}>Add {kind === 'set' ? 'practice set' : kind}</button>)}</div>
-    <div className="studio-table card"><table>
+    <div className="studio-actions">
+      {kinds.map(kind => <button className="button secondary" key={kind} onClick={() => {
+        if (!discard()) return
+        if (quizzes) navigate(adminHref('quizzes/new'))
+        else { setSelected(''); setDuplicate(undefined); setNewKind(kind); setNote('') }
+      }}>Add {kind === 'set' ? 'practice set' : kind}</button>)}
+      <details className="studio-table-settings"><summary><Settings2 size={15} aria-hidden="true" /> Table settings</summary>
+        <label className="density-control"><input type="checkbox" checked={compact} onChange={event => onCompact(event.target.checked)} /> Compact table rows</label>
+      </details>
+    </div>
+    <div className={`studio-table card${compact ? ' is-compact' : ''}`}><table>
       <thead><tr><th scope="col">Select</th><th scope="col">Content</th><th scope="col">Version</th><th scope="col">State</th></tr></thead>
       <tbody>{visible.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize).map(item => <tr key={item.key}>
         <td><input type="checkbox" aria-label={`Select ${item.doc.title}, ${item.row ? `version ${item.row.version}` : 'bundled'}`} checked={chosen.has(item.key)}
@@ -343,7 +799,8 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
           })} /></td>
         <th scope="row"><button type="button" className="text-link" onClick={() => {
           if (selected === item.key || !discard()) return
-          setSelected(item.key); setNewKind(undefined); setDuplicate(undefined); setNote(item.row?.review_note ?? '')
+          if (quizzes) openQuiz(item.doc.id, item.row?.version)
+          else { setSelected(item.key); setNewKind(undefined); setDuplicate(undefined); setNote(item.row?.review_note ?? '') }
         }}>{item.doc.title}</button><small>{item.doc.id}</small></th>
         <td>{item.row?.version ?? 1}</td><td>{item.row?.state ?? 'Bundled'}</td>
       </tr>)}</tbody>
@@ -352,11 +809,7 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
       <span role="status">{chosenItems.length} selected</span>
       <button className="button secondary" disabled={busy} onClick={() => {
         const documents = chosenItems.map(item => item.doc)
-        if (documents.every(doc => doc.kind === 'question')) {
-          download(exportQuestionsCsv(documents), 'kidquill-selected.csv', 'text/csv')
-        } else {
-          download({ version: 1, documents }, 'kidquill-selected.json')
-        }
+        download({ version: 1, documents }, 'kidquill-selected.json')
       }}>Export selected</button>
       <button className="button quiet" onClick={() => setChosen(new Set())}>Clear selection</button>
     </div>}
@@ -368,19 +821,25 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
       <span role="status">{visible.length} results · Page {pageIndex + 1} of {Math.max(1, Math.ceil(visible.length / pageSize))}</span>
       <button className="button secondary" disabled={(pageIndex + 1) * pageSize >= visible.length} onClick={() => setPage(pageIndex + 1)}>Next page</button>
     </div>
+    </>}
     {draftType && <section className="card reading-card" aria-label="Content editor">
       <h2 ref={heading} tabIndex={-1}>{active ? active.doc.title : `New ${draftType}`}</h2>
       {row && <p>Version {row.version} · {row.state}{row.published_at && ` · Approved ${new Date(row.published_at).toLocaleDateString()}`}{row.review_note && ` · ${row.review_note}`}</p>}
-      {canEdit ? <StudioEditor key={active?.key ? `${active.key}/${row?.sequence ?? 0}` : `new/${draftType}/${duplicate?.title ?? ''}`}
-        kind={draftType} initial={active?.doc ?? duplicate} lockedId={Boolean(active)} catalog={catalog} published={published} busy={busy} onDirty={onDirty}
+      {history && row && <VersionComparison key={stableKey(row)} current={row} versions={rows} />}
+      {canEdit ? <StudioEditor key={`${draftType}/${draftKey}/${location.key}`}
+        kind={draftType} initial={active?.doc ?? (newQuiz ? quizCopy : duplicate)} lockedId={Boolean(active)} catalog={catalog} published={published} busy={busy} onDirty={onDirty}
+        draftScope={scope} draftKey={draftKey}
         save={doc => void mutate(async () => {
           const updated = await changeVersion(owner, row ? 'edit' : 'create', doc, row)
-          setSelected(stableKey(updated)); setNewKind(undefined); setDuplicate(undefined)
+          clearDraft(scope, draftType, draftKey)
+          if (quizzes && !row) openQuiz(doc.id, updated.version)
+          else { setSelected(stableKey(updated)); setNewKind(undefined); setDuplicate(undefined) }
         }, 'Draft saved.')} /> : active && <StudioPreview doc={active.doc} catalog={catalog} />}
       {active && ['question', 'quiz'].includes(active.doc.kind) && <button className="button secondary" onClick={() => {
         if (!discard()) return
-        setDuplicate({ ...active.doc, id: '', title: `${active.doc.title} (copy)` })
-        setSelected(''); setNewKind(active.doc.kind)
+        const copy = { ...active.doc, id: '', title: `${active.doc.title} (copy)` }
+        if (quizzes) navigate(adminHref('quizzes/new'), { state: { quizCopy: copy } })
+        else { setDuplicate(copy); setSelected(''); setNewKind(active.doc.kind) }
       }}>Duplicate as draft</button>}
       {active && row && <div className="studio-actions">
         {row.state === 'draft' && <button className="button secondary" disabled={busy} onClick={() => operate('validate')}>Mark structurally validated</button>}
@@ -389,9 +848,10 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
         {row.state === 'reviewed' && <button className="button primary" disabled={busy} onClick={() => setConfirm('publish')}>Publish to learners</button>}
         {row.state !== 'archived' && <button className="button secondary" disabled={busy} onClick={() => setConfirm('archive')}>Archive version</button>}
         {row.state === 'archived' && row.published_at && <button className="button secondary" disabled={busy} onClick={() => setConfirm('restore')}>Restore approved version</button>}
-        {['published','archived'].includes(row.state) && <button className="button secondary" disabled={busy} onClick={() => void mutate(async () => {
+        {['published', 'archived'].includes(row.state) && <button className="button secondary" disabled={busy} onClick={() => void mutate(async () => {
           const version = await changeVersion(owner, 'create', active.doc)
-          setSelected(stableKey(version))
+          if (quizzes) openQuiz(active.doc.id, version.version)
+          else setSelected(stableKey(version))
         }, 'Working version opened.')}>Create new working version</button>}
       </div>}
     </section>}
@@ -404,134 +864,6 @@ function ContentList({ owner, kinds, library, rows, catalog, published, busy, mu
         <button className="button primary" disabled={busy} onClick={() => operate(confirm)}>Confirm {confirm}</button></div>
     </Modal>}
   </>
-}
-
-function download(content: unknown, name: string, type = 'application/json') {
-  const body = typeof content === 'string' ? content : JSON.stringify(content, null, 2)
-  const blob = new Blob([body], { type })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-function ImportPanel({ owner, catalog, bundled, rows, busy, mutate }: {
-  owner: string; catalog: Catalog; bundled: Catalog; rows: StudioRow[]; busy: boolean; mutate: Mutate
-}) {
-  const [mode, setMode] = useState<'json' | 'csv'>('json')
-  const [text, setText] = useState('')
-  const [preview, setPreview] = useState<{ error?: string; rows: ImportRow[] }>()
-  const [result, setResult] = useState<string[]>([])
-  const [fileError, setFileError] = useState('')
-  const [confirmed, setConfirmed] = useState(false)
-  const history = useLiveQuery(() => readImportHistory(), [])
-  const summary = preview ? summarizeImport(preview.rows) : undefined
-  const fileRead = useRef(0)
-  function receive(file: File) {
-    const id = ++fileRead.current
-    setFileError(''); setText(''); setPreview(undefined); setConfirmed(false)
-    if (file.size > 512_000) { setFileError('Import exceeds 512 KB.'); return }
-    const format = file.name.toLowerCase().endsWith('.csv') ? 'csv' : 'json'
-    setMode(format)
-    void file.text().then(value => {
-      if (fileRead.current === id) setText(value)
-    }).catch(() => {
-      if (fileRead.current === id) setFileError('Could not read the file.')
-    })
-  }
-  function parse() {
-    setResult([])
-    setConfirmed(false)
-    if (mode === 'csv') {
-      const parsed = parseQuestionCsv(text, catalog)
-      setPreview({ error: parsed.error, rows: parsed.rows })
-      return
-    }
-    const parsed = parseImport(text, catalog)
-    setPreview({
-      error: parsed.error,
-      rows: parsed.items.map((item, index) => ({
-        line: index + 1, id: item.document?.id ?? `item-${index + 1}`,
-        document: item.document, disposition: item.disposition as ImportRow['disposition'],
-        errors: item.errors, warnings: item.warnings,
-      })),
-    })
-  }
-  return <section className="card reading-card studio-editor">
-    <h2>Content files</h2>
-    <p>Upload JSON for any document kind, or CSV for questions. Confirmed rows are saved together in one transaction. Imports create drafts only.</p>
-    <div className="studio-actions">
-      <button className={`button ${mode === 'json' ? 'primary' : 'secondary'}`} type="button" onClick={() => { fileRead.current++; setMode('json'); setPreview(undefined); setText(''); setFileError('') }}>JSON</button>
-      <button className={`button ${mode === 'csv' ? 'primary' : 'secondary'}`} type="button" onClick={() => { fileRead.current++; setMode('csv'); setPreview(undefined); setText(''); setFileError('') }}>CSV questions</button>
-    </div>
-    <div className="studio-actions">
-      <button className="button secondary" type="button" onClick={() => mode === 'csv'
-        ? download(questionCsvTemplate, 'kidquill-question-template.csv', 'text/csv')
-        : download(questionJsonTemplate, 'kidquill-question-template.json')}>Download {mode.toUpperCase()} template</button>
-      <button className="button secondary" disabled={!rows.some(row => row.state === 'draft')} onClick={() => download({
-        version: 1, documents: rows.filter(row => row.state === 'draft').map(row => row.payload),
-      }, 'kidquill-drafts.json')}>Export drafts</button>
-      <button className="button secondary" disabled={!rows.some(row => row.state === 'published')} onClick={() => {
-        const documents = rows.filter(row => row.state === 'published').map(row => row.payload)
-        const invalid = documents.flatMap(document => {
-          const validation = validateDocument(document, [...(documents as Document[]), ...bundled])
-          return validation.errors.map(message => `${(document as { id?: string }).id ?? 'document'}: ${message}`)
-        })
-        setResult(invalid.length ? invalid : [`Exported ${documents.length} published versions.`])
-        if (!invalid.length) download({ version: 1, delivery: 'dynamic', documents }, 'kidquill-publication.json')
-      }}>Export published versions</button>
-    </div>
-    <div className="studio-drop" onDragOver={event => event.preventDefault()} onDrop={event => {
-      event.preventDefault()
-      if (event.dataTransfer.files.length !== 1) { setFileError('Drop one JSON or CSV file.'); return }
-      receive(event.dataTransfer.files[0])
-    }}>
-      <p>Drop a JSON or CSV file here, or choose it below.</p>
-      <label>Upload content file<input type="file" accept=".csv,text/csv,.json,application/json" onChange={event => {
-        const file = event.target.files?.[0]
-        if (file) receive(file)
-        event.target.value = ''
-      }} /></label>
-    </div>
-    <label>{mode === 'csv' ? 'Paste question CSV' : 'Paste content JSON'}<textarea rows={8} value={text} onChange={event => {
-      fileRead.current++; setText(event.target.value); setPreview(undefined); setConfirmed(false); setFileError('')
-    }} /></label>
-    <div className="studio-actions">
-      <button className="button secondary" disabled={!text.trim()} onClick={parse}>Preview import</button>
-    </div>
-    {(fileError || preview?.error) && <p role="alert">{fileError || preview?.error}</p>}
-    {summary && <>
-      <h3>Import preview</h3>
-      <p role="status">{summary.total} rows · {summary.accepted} accepted ({summary.additions} new, {summary.versions} new versions) · {summary.rejected} rejected · {summary.unchanged} unchanged</p>
-      <ul className="reading-list">{preview?.rows.map(row => <li key={`${row.line}/${row.id}`}>
-        {row.id} — {row.errors.length ? 'rejected' : row.disposition}
-        {[...row.errors, ...row.warnings].map((message, index) => <p key={index}>{message}</p>)}
-      </li>)}</ul>
-      <label><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /> I reviewed these drafts and confirm the import.</label>
-      <button className="button primary" disabled={busy || !confirmed || !summary.accepted} onClick={() => void mutate(async () => {
-        const outcomes = await importDocuments(owner, summary.documents)
-        const messages = outcomes.map(outcome => outcome.ok
-          ? `${outcome.id}: draft v${outcome.version} saved.`
-          : `${outcome.id}: ${outcome.error ?? 'rejected.'}`)
-        setResult(messages)
-        await recordImport({
-          id: crypto.randomUUID(), at: Date.now(), source: mode === 'csv' ? 'CSV import' : 'JSON import',
-          total: summary.total, accepted: outcomes.filter(outcome => outcome.ok).length,
-          rejected: summary.rejected, unchanged: summary.unchanged,
-        })
-        setPreview(undefined); setText(''); setConfirmed(false)
-      }, 'Import finished.')}>Import {summary.accepted} accepted drafts</button>
-    </>}
-    {result.length > 0 && <ul className="reading-list" role="status">{result.map((message, index) => <li key={index}>{message}</li>)}</ul>}
-    {history?.length ? <section aria-labelledby="import-history">
-      <h3 id="import-history">Import history</h3>
-      <ul className="reading-list">{history.map(entry => <li key={entry.id}>
-        {new Date(entry.at).toLocaleString()} · {entry.source} · {entry.accepted}/{entry.total} accepted · {entry.rejected} rejected
-      </li>)}</ul>
-    </section> : null}
-  </section>
 }
 
 type StudioTheme = 'light' | 'dark' | 'system'

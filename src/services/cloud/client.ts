@@ -1,19 +1,23 @@
 import { createClient } from '@supabase/supabase-js'
-import { authRedirectTarget, type AuthMode } from '../../features/auth/routing'
+import { authRedirectTarget, type AuthMode, type AuthWorkspace } from '../../features/auth/routing'
 import { authStorageKey, cloudConfig } from './config'
 import type { Database } from './database.types'
 
-export function authRedirect(mode: AuthMode) {
+export function authRedirect(mode: AuthMode, workspace: AuthWorkspace = 'student') {
   // Every flow returns through the rewritten /auth/callback route, which
   // preserves the Supabase code/token before the app routes onward.
-  return new URL(authRedirectTarget(mode), location.origin).href
+  return new URL(authRedirectTarget(mode, workspace), location.origin).href
 }
 
-let client: ReturnType<typeof createClient<Database>> | undefined
-export function cloudClient() {
+export function workspaceAuthKey(workspace: AuthWorkspace) {
+  return workspace === 'studio' && authStorageKey ? `${authStorageKey}.studio` : authStorageKey
+}
+
+const clients: Partial<Record<AuthWorkspace, ReturnType<typeof createClient<Database>>>> = {}
+export function cloudClient(workspace: AuthWorkspace = 'student') {
   if (cloudConfig.state !== 'configured') throw new Error('Cloud accounts are not configured.')
-  return client ??= createClient<Database>(cloudConfig.url, cloudConfig.key, {
-    auth: { flowType: 'pkce', detectSessionInUrl: false, storageKey: authStorageKey, persistSession: true },
+  return clients[workspace] ??= createClient<Database>(cloudConfig.url, cloudConfig.key, {
+    auth: { flowType: 'pkce', detectSessionInUrl: false, storageKey: workspaceAuthKey(workspace), persistSession: true },
     global: { fetch: (input, options) => {
       const limit = AbortSignal.timeout(12_000)
       const signal = options?.signal ? AbortSignal.any([options.signal, limit]) : limit
@@ -21,3 +25,5 @@ export function cloudClient() {
     } },
   })
 }
+
+export const studioClient = () => cloudClient('studio')

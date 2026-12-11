@@ -1,17 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ShieldCheck, ShieldAlert, Loader2 } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Eye, EyeOff, ShieldCheck, ShieldAlert, Loader2 } from 'lucide-react'
 import { Brand } from '../../components/ui'
 import { googleEnabled } from '../../services/cloud/config'
 import { cloudConfig } from '../../services/cloud/config'
-import { emailAction, googleSignIn, initializeCloud, signOut, useAccount } from '../../services/cloud/account'
-import { cloudClient } from '../../services/cloud/client'
+import { studioAccount } from '../../services/cloud/account'
+import { studioClient } from '../../services/cloud/client'
 import { adminPaths } from './routes'
-import { friendlyAuthError, type AuthErrorLike } from '../auth/errors'
+import { emailDomainSuggestion, friendlyAuthError, type AuthErrorLike } from '../auth/errors'
 import VerifyEmail from '../auth/VerifyEmail'
 import './admin.css'
 
 type Access = { state: 'idle' | 'checking' | 'allowed' | 'denied' | 'failed' | 'expired' }
+const { emailAction, googleSignIn, initializeCloud, signOut, useAccount } = studioAccount
 
 /**
  * Dedicated administrator sign-in. It is intentionally outside the student
@@ -23,11 +24,16 @@ export default function AdminLogin({ initialMode = 'signin' }: { initialMode?: '
   const ready = useAccount(state => state.ready)
   const user = useAccount(state => state.user)
   const verification = useAccount(state => state.verification)
+  const recovery = useAccount(state => state.recovery)
   const [access, setAccess] = useState<Access>({ state: 'idle' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<'signin' | 'recover'>(initialMode)
   const [status, setStatus] = useState('')
+  const [email, setEmail] = useState('')
+  const [reveal, setReveal] = useState(false)
+  const pending = useRef(false)
+  const suggestion = emailDomainSuggestion(email)
 
   useEffect(() => {
     if (cloudConfig.state !== 'configured') return
@@ -36,12 +42,13 @@ export default function AdminLogin({ initialMode = 'signin' }: { initialMode?: '
 
   useEffect(() => {
     if (!user || !ready) return
+    if (recovery) { navigate(adminPaths.resetPassword, { replace: true }); return }
     const controller = new AbortController()
     let active = true
     // Never leave the operator on an indefinite loading indicator.
     const timer = setTimeout(() => { if (active) { setAccess({ state: 'failed' }); controller.abort() } }, 20_000)
     setAccess({ state: 'checking' })
-    void cloudClient().rpc('kidquill_is_admin').abortSignal(controller.signal).then(({ data, error }) => {
+    void studioClient().rpc('kidquill_is_admin').abortSignal(controller.signal).then(({ data, error }) => {
       if (!active) return
       if (error) {
         // A rejected JWT is a session problem, not a permission decision.
@@ -55,13 +62,17 @@ export default function AdminLogin({ initialMode = 'signin' }: { initialMode?: '
       } else setAccess({ state: 'denied' })
     }, () => { if (active) setAccess({ state: 'failed' }) })
     return () => { active = false; clearTimeout(timer); controller.abort() }
-  }, [user, ready, navigate])
+  }, [user, ready, recovery, navigate])
 
   async function perform(action: () => Promise<unknown>, message: string) {
-    if (busy) return
+    if (pending.current) return
+    pending.current = true
     setError('')
+    setStatus('')
     setBusy(true)
-    try { await action() } catch (cause) { setError(friendlyAuthError(cause as AuthErrorLike, message)) } finally { setBusy(false) }
+    try { await action() }
+    catch (cause) { setError(friendlyAuthError(cause as AuthErrorLike, message)) }
+    finally { pending.current = false; setBusy(false) }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -82,10 +93,11 @@ export default function AdminLogin({ initialMode = 'signin' }: { initialMode?: '
     if (cloudConfig.state !== 'configured') return <section className="admin-login-card">
       <ShieldAlert className="admin-login-icon" aria-hidden="true" />
       <h2>Sign-in unavailable</h2>
-      <p>Cloud accounts are not configured for this installation. The administrator portal needs the Supabase connection.</p>
-      <Link className="button secondary" to="/">Open the student app</Link>
+      <p>{cloudConfig.state === 'invalid' ? 'The account connection is misconfigured. Contact the deployment owner.' : 'Accounts are not configured for this installation.'}</p>
     </section>
-    if (!user && verification?.purpose === 'recovery') return <VerifyEmail onVerified={() => navigate('/auth/reset-password')} />
+    if (!user && verification) return <VerifyEmail studio onVerified={purpose => {
+      if (purpose === 'recovery') navigate(adminPaths.resetPassword, { replace: true })
+    }} />
     if (user && access.state !== 'denied' && access.state !== 'failed' && access.state !== 'expired') return <section className="admin-login-card" role="status">
       <Loader2 className="admin-login-icon admin-spin" aria-hidden="true" />
       <h2>Checking administrator access…</h2>
@@ -101,7 +113,6 @@ export default function AdminLogin({ initialMode = 'signin' }: { initialMode?: '
           : 'This account is signed in but has not been provisioned as an administrator. Ask the project owner for access.'}</p>
       <div className="admin-login-actions">
         <button className="button secondary" disabled={busy} onClick={() => void perform(signOut, 'Sign-out could not complete. Reload the page.')}>Sign out</button>
-        <Link className="button quiet" to="/">Student workspace</Link>
       </div>
     </section>
     return <section className="admin-login-card">
@@ -111,17 +122,26 @@ export default function AdminLogin({ initialMode = 'signin' }: { initialMode?: '
         ? 'Enter the administrator email. If it has an account, a reset link will arrive by email.'
         : 'Provisioned administrators only. There is no public administrator registration.'}</p>
       <form className="admin-login-form" onSubmit={submit}>
-        <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
-        {mode === 'signin' && <label>Password<input type="password" name="password" autoComplete="current-password" required maxLength={128} /></label>}
+        <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254}
+          spellCheck={false} autoCapitalize="none" value={email} onChange={event => setEmail(event.target.value)}
+          aria-describedby={suggestion ? 'studio-email-suggestion' : undefined} /></label>
+        {suggestion && <p id="studio-email-suggestion" role="status">Did you mean <strong>{suggestion}</strong>? Check the address before submitting.</p>}
+        {mode === 'signin' && <div className="admin-password">
+          <label htmlFor="studio-password">Password</label>
+          <input id="studio-password" type={reveal ? 'text' : 'password'} name="password" autoComplete="current-password" required maxLength={128} />
+          <button type="button" className="icon-button" aria-label={reveal ? 'Hide password' : 'Show password'}
+            aria-controls="studio-password" onClick={() => setReveal(value => !value)}>
+            {reveal ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
+        </div>}
         <button className="button primary" disabled={busy || !ready}>{busy ? 'Working…' : mode === 'recover' ? 'Send reset link' : 'Sign in'}</button>
       </form>
       {status && <p role="status">{status}</p>}
       <div className="admin-login-actions">
         {googleEnabled && mode === 'signin' && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn,
           'Google sign-in could not start. You can still sign in with email.')}>Continue with Google</button>}
-        <button className="text-link" type="button" onClick={() => { setMode(mode === 'recover' ? 'signin' : 'recover'); setError(''); setStatus('') }}>
+        <button className="text-link" type="button" onClick={() => { setMode(mode === 'recover' ? 'signin' : 'recover'); setReveal(false); setError(''); setStatus('') }}>
           {mode === 'recover' ? 'Back to sign in' : 'Forgot password?'}</button>
-        <Link className="text-link" to="/">Student workspace</Link>
       </div>
     </section>
   })()

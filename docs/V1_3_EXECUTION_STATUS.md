@@ -107,3 +107,9 @@ Changed: `src/data/python-course.ts` (new), `src/data/curriculum.ts`, `src/data/
 Summary: Python is the second registered course with 6 topics, 20 lessons and a lazy 100-question bank. Practice uses the 20 canonical lesson sets plus 6 revision sets and the final assessment. Backup validation and Studio filters are multi-language. Adaptive sessions carry their course.
 Tests: 93 Vitest in 32 files; 39 student Playwright scenarios; typecheck, lint, build, db:check (440 keys / 440 versions / 85 sets / 34 readings), phase5 grading, release headers and secret scan pass. New: `backup-multi-language.test.ts`, `python-canonical.test.ts`.
 Remaining owner gate: approve and apply the two hosted migrations, then push to `origin/master` for the existing Vercel integration. See `docs/RELEASE_V1_3_0.md`.
+
+### Batch 11 - Canonical Python session verification
+Changed: `tests/integration/evidence-multi-language.test.ts`.
+Summary: added a canonical lesson session test using the generated Python seed and a real lesson set. It proves correct/incorrect attempt grading, wrong-language rejection and rejection of an unregistered question-id array. The C canonical path remains covered by the existing publishing test, and mixed-language rejection by the adaptive test.
+Tests: 2/2 in the file pass against the isolated Postgres fixture.
+Remaining: Python course registration behind the release gate, Studio language filters, backup tests, performance and release.

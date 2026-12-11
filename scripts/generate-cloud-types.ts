@@ -6,7 +6,9 @@ try {
   const tables = {
     kidquill_learning: 'LearningRow', kidquill_evidence: 'EvidenceRow',
     kidquill_studio_versions: 'StudioVersionRow', kidquill_question_reports: 'ReportRow',
-    kidquill_studio_audit: 'AuditRow',
+    kidquill_studio_audit: 'AuditRow', kidquill_profiles: 'ProfileRow',
+    kidquill_xp_events: 'XpEventRow', kidquill_daily_activity: 'DailyActivityRow',
+    kidquill_achievements: 'AchievementRow', kidquill_user_achievements: 'UserAchievementRow',
   }
   const { rows: columns } = await database.query<{ table_name: string; column_name: string; data_type: string; is_nullable: string }>(`
     select table_name, column_name, data_type, is_nullable from information_schema.columns
@@ -16,10 +18,14 @@ try {
       array(select format_type(argument, null) from unnest(proargtypes) argument) as arg_types,
       format_type(prorettype, null) as output
     from pg_proc join pg_namespace ns on pronamespace = ns.oid
-    where ns.nspname = 'public' and proname in ('kidquill_is_admin', 'kidquill_write_learning', 'kidquill_write_evidence', 'kidquill_studio_change', 'kidquill_report_question', 'kidquill_resolve_report', 'kidquill_studio_import', 'kidquill_published_catalog', 'kidquill_grade_published', 'kidquill_start_published')
+    where ns.nspname = 'public' and proname in ('kidquill_is_admin', 'kidquill_write_learning', 'kidquill_write_evidence', 'kidquill_studio_change', 'kidquill_report_question', 'kidquill_resolve_report', 'kidquill_studio_import', 'kidquill_import_new_questions', 'kidquill_published_catalog', 'kidquill_grade_published', 'kidquill_start_published',
+      'kidquill_check_username', 'kidquill_save_profile', 'kidquill_my_profile', 'kidquill_gamification_summary',
+      'kidquill_leaderboard', 'kidquill_my_rank', 'kidquill_public_profile', 'kidquill_xp_history',
+      'kidquill_achievements', 'kidquill_session_rewards', 'kidquill_finalize_weekly',
+      'kidquill_admin_leaderboard', 'kidquill_admin_moderate', 'kidquill_admin_adjust_xp', 'kidquill_admin_audit')
     order by proname`)
-  const types: Record<string, string> = { uuid: 'string', text: 'string', 'text[]': 'string[]', bigint: 'number', integer: 'number', 'timestamp with time zone': 'string', jsonb: 'Json', boolean: 'boolean' }
-  if (columns.length === 0 || routines.length !== 10) throw new Error('Cloud schema is incomplete.')
+  const types: Record<string, string> = { uuid: 'string', text: 'string', 'text[]': 'string[]', bigint: 'number', integer: 'number', date: 'string', 'timestamp with time zone': 'string', 'timestamp without time zone': 'string', jsonb: 'Json', boolean: 'boolean' }
+  if (columns.length === 0 || routines.length !== 26) throw new Error('Cloud schema is incomplete.')
   function type(name: string) {
     if (!types[name]) throw new Error(`Unknown SQL type: ${name}`)
     return types[name]

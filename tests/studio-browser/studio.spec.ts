@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
-import { adminEmail, signIn, studentEmail, studioFixture } from './fixture'
+import { adminEmail, signIn, signInStudent, studentEmail, studioFixture } from './fixture'
 
 const shots='artifacts/phase7/studio'
 test.beforeEach(()=>mkdirSync(shots,{recursive:true}))
@@ -99,7 +99,7 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
     await page.getByRole('link',{name:'Audit log'}).click()
     await expect(page.getByRole('heading',{name:'Audit log',exact:true})).toBeVisible()
     await page.screenshot({path:`${shots}/audit-light.png`,fullPage:true})
-    await page.goto('/#/account')
+    await page.getByLabel('Administrator account menu').click()
     await page.getByRole('button',{name:'Sign out'}).click()
     await signIn(page,studentEmail)
     await page.goto('/kq-studio-7x9m4v2p/questions')
@@ -114,7 +114,7 @@ test('syncs lesson progress, hints and an offline adaptive attempt across isolat
   const device=await browser.newContext({baseURL})
   await fixture.wire(device)
   try {
-    await signIn(page,studentEmail)
+    await signInStudent(page,studentEmail)
     await page.goto('/#/learn/c/lesson/program-structure')
     const first=page.getByLabel('Locate the entry point',{exact:false})
     await first.click()
@@ -139,7 +139,7 @@ test('syncs lesson progress, hints and an offline adaptive attempt across isolat
     await expect.poll(async()=> (await fixture.database.query<{kind:string}>(
       'select kind from public.kidquill_evidence')).rows.map(row=>row.kind),{timeout:15_000}).toEqual(expect.arrayContaining(['hint','objective','session']))
     const other=await device.newPage()
-    await signIn(other,studentEmail)
+    await signInStudent(other,studentEmail)
     await other.goto('/#/learn/c/lesson/program-structure')
     await expect(other.getByLabel('Locate the entry point',{exact:false})).toBeChecked()
     await other.goto('/#/progress')

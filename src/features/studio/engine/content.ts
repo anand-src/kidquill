@@ -33,7 +33,7 @@ export const documentSchema = z.discriminatedUnion('kind', [
     references, relatedSets: ids, markdown: z.string().max(40000).optional(),
   }).strict() }).strict(),
   z.object({ ...base, kind: z.literal('question'), data: z.object({
-    question: questionSchema, objective: id, references,
+    question: questionSchema, objective: id, references, lessonId: id.optional(),
     misconceptions: z.record(id, id), verification: z.object({ method: z.enum(['editorial','gcc-c17']), evidence: text }).optional(),
   }).strict() }).strict(),
   z.object({ ...base, kind: z.literal('set'), data: z.object({
@@ -53,6 +53,15 @@ export type StudioRow = z.infer<typeof studioRowSchema>
 export type ContentKind = Document['kind']
 export type Catalog = Document[]
 export const identity = (doc: Pick<Document, 'kind' | 'id'>) => `${doc.kind}/${doc.id}`
+
+/** Decodes a stored Studio version, keeping the question's own version in sync. */
+export function decodeStudioRow(row: StudioRow): Document | undefined {
+  const result = documentSchema.safeParse(row.payload)
+  if (!result.success) return undefined
+  const doc = result.data
+  if (doc.kind === 'question') doc.data.question.version = row.version
+  return doc
+}
 
 const normalize = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().replace(/\s+/g, ' ')
 // Case and punctuation can change the meaning of C tokens and program output.
@@ -100,6 +109,10 @@ export function validateDocument(raw: unknown, catalog: Catalog) {
   if (doc.kind === 'question') {
     const q = doc.data.question
     const topic = find('topic', q.topic)
+    if (doc.data.lessonId) {
+      const lesson = find('lesson', doc.data.lessonId)
+      if (lesson?.kind !== 'lesson' || lesson.data.language !== q.language) errors.push('The associated lesson must belong to the question course.')
+    }
     if (q.id !== doc.id) errors.push('The stable question ID must match the document ID.')
     if (q.id.startsWith('inline-')) errors.push('The inline- prefix is reserved for questions authored inside a quiz.')
     if (q.code && q.code.length > 20_000) errors.push('Question code exceeds 20,000 characters.')
@@ -154,6 +167,10 @@ export function validateDocument(raw: unknown, catalog: Catalog) {
     const daily = validateDaily(doc.data, catalog)
     errors.push(...daily.errors)
     warnings.push(...daily.warnings)
+    if (catalog.some(item => item.kind === 'daily' && item.id !== doc.id &&
+      item.data.date === doc.data.date && item.data.timezone === doc.data.timezone)) {
+      errors.push('A daily quiz already uses this date and timezone. Choose another date or edit the existing schedule.')
+    }
   }
   return { document: doc, errors, warnings }
 }

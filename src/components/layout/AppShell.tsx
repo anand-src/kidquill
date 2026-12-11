@@ -1,5 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { BookOpen, ChartNoAxesColumnIncreasing, House, Settings2, Bookmark, Monitor, Moon, Sun, UserRound, ListChecks, ChevronDown, Cloud, LogOut, WifiOff, Menu, Volume2, VolumeX, Check } from 'lucide-react'
+import {
+  BookOpen, ChartNoAxesColumnIncreasing, House, Settings2, Bookmark, Monitor, Moon, Sun, UserRound, ListChecks, ChevronDown, Cloud, LogOut, WifiOff, Menu, Volume2, VolumeX, Check, Trophy,
+} from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Brand, PageSkeleton } from '../ui'
 import { CourseMark } from '../CourseMark'
@@ -9,12 +11,14 @@ import { languages } from '../../data/curriculum'
 import { useAccount, signOut } from '../../services/cloud/account'
 import { initials } from '../../features/shared/identity'
 import { play } from '../../services/audio'
+import { LevelUpToast, AchievementToast } from '../../features/gamification/components/LevelUpToast'
 
 const links = [
   { to: '/', label: 'Overview', icon: House },
   { to: '/learn', label: 'Learn', icon: BookOpen },
   { to: '/adaptive', label: 'Practice', icon: ListChecks },
   { to: '/progress', label: 'Progress', icon: ChartNoAxesColumnIncreasing },
+  { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/bookmarks', label: 'Saved', icon: Bookmark },
 ]
 const syncLabels: Record<string, string> = {
@@ -155,9 +159,12 @@ export function AppShell() {
       <div className="more-panel">
         <div className="more-head"><strong>More</strong><button ref={closeMore} className="icon-button" type="button" aria-label="Close menu" onClick={() => setMoreOpen(false)}><span aria-hidden="true">×</span></button></div>
         <Link to="/bookmarks" onClick={() => setMoreOpen(false)}><Bookmark size={18} aria-hidden="true" /> Saved</Link>
+        <Link to="/leaderboard" onClick={() => setMoreOpen(false)}><Trophy size={18} aria-hidden="true" /> Leaderboard</Link>
         <Link to="/settings" onClick={() => setMoreOpen(false)}><Settings2 size={18} aria-hidden="true" /> Settings</Link>
         <Link to="/account" onClick={() => setMoreOpen(false)}><UserRound size={18} aria-hidden="true" /> Account</Link>
       </div>
     </div>}
+    <LevelUpToast />
+    <AchievementToast />
   </div>
 }

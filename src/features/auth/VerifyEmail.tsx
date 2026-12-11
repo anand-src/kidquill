@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MailCheck } from 'lucide-react'
 import { persistVerification, resendVerification, restoreVerification, useAccount, verifyEmailOtp, type VerificationPurpose } from '../../services/cloud/account'
+import { studioAccount } from '../../services/cloud/account'
+import { adminPaths } from '../admin/routes'
 import { friendlyAuthError, type AuthErrorLike } from './errors'
 import { maskEmail, otpLength } from './otp'
 import { OtpInput } from './OtpInput'
@@ -11,18 +13,22 @@ import './auth.css'
  * Native Supabase email-OTP verification for signup confirmation, unverified
  * existing accounts and password recovery. No custom OTP storage or checks.
  */
-export default function VerifyEmail({ onVerified, onChangeEmail, embedded }: {
+const studentVerification = { persistVerification, resendVerification, restoreVerification, useAccount, verifyEmailOtp }
+
+export default function VerifyEmail({ onVerified, onChangeEmail, embedded, studio = false }: {
   onVerified?: (purpose: VerificationPurpose) => void
   onChangeEmail?: () => void
   embedded?: boolean
+  studio?: boolean
 }) {
-  const pending = useAccount(state => state.verification)
+  const account = studio ? studioAccount : studentVerification
+  const pending = account.useAccount(state => state.verification)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [cooldown, setCooldown] = useState(0)
-  useEffect(() => { restoreVerification() }, [])
+  useEffect(() => { account.restoreVerification() }, [account])
   useEffect(() => {
     if (cooldown <= 0) return
     const timer = setTimeout(() => setCooldown(value => value - 1), 1000)
@@ -30,7 +36,7 @@ export default function VerifyEmail({ onVerified, onChangeEmail, embedded }: {
   }, [cooldown])
   const surface = embedded ? 'verify-panel' : 'verify-card'
   if (!pending) return <section className={surface} role="status">
-    <p>No verification is in progress. <Link to="/account">Return to sign in</Link>.</p>
+    <p>No verification is in progress. <Link to={studio ? adminPaths.login : '/account'}>Return to sign in</Link>.</p>
   </section>
   async function verify() {
     if (busy || code.length !== otpLength) return
@@ -38,7 +44,7 @@ export default function VerifyEmail({ onVerified, onChangeEmail, embedded }: {
     setError('')
     setStatus('')
     try {
-      const purpose = await verifyEmailOtp(code)
+      const purpose = await account.verifyEmailOtp(code)
       setCode('')
       setStatus('Email verified.')
       onVerified?.(purpose)
@@ -51,7 +57,7 @@ export default function VerifyEmail({ onVerified, onChangeEmail, embedded }: {
     setBusy(true)
     setError('')
     setStatus('')
-    try { await resendVerification(); setStatus('A new code was sent.'); setCooldown(60) }
+    try { await account.resendVerification(); setStatus('If eligible, a new code will arrive shortly.'); setCooldown(60) }
     catch (cause) { setError(friendlyAuthError(cause as AuthErrorLike, 'A new code could not be sent. Try again later.')) }
     finally { setBusy(false) }
   }
@@ -71,8 +77,8 @@ export default function VerifyEmail({ onVerified, onChangeEmail, embedded }: {
       </div>
     </form>
     <div className="auth-links">
-      <button type="button" className="text-link" onClick={() => { persistVerification(null); onChangeEmail?.() }}>Change email</button>
-      <Link to="/learn">Continue as guest</Link>
+      <button type="button" className="text-link" onClick={() => { account.persistVerification(null); onChangeEmail?.() }}>Change email</button>
+      {!studio && <Link to="/learn">Continue as guest</Link>}
     </div>
     <div className="auth-help">
       <p><strong>Didn’t get the email?</strong></p>

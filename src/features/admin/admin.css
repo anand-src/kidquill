@@ -63,3 +63,6 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-spin { animation: none; }
 }
+.admin-password { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; }
+.admin-password label { grid-column: 1 / -1; }
+.admin-password input { width: 100%; }

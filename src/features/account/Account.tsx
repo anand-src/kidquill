@@ -10,6 +10,7 @@ import { evidenceEnabled } from '../../services/database/evidence'
 import { stageGuestLearning } from '../../services/cloud/replica'
 import { workspaceScope } from '../../services/database/workspace'
 import { initials } from '../shared/identity'
+import { AccountGamification } from '../gamification/components/AccountGamification'
 
 const syncLabels = { connecting: 'Connecting', syncing: 'Syncing', synced: 'Up to date', offline: 'Offline', retrying: 'Connection needs attention' }
 
@@ -113,13 +114,14 @@ export default function Account() {
       </div>
       <button className="button secondary profile-edit" type="button" onClick={() => nameInput.current?.focus()}>Edit profile</button>
     </header>
+    <AccountGamification />
     {(status || notice) && <p role="status">{status || notice}</p>}
     {error && <p role="alert" className="error-text">{error}</p>}
     <div className="profile-grid">
       <section className="panel profile-panel" aria-labelledby="personal-title">
         <div className="panel-head"><h2 id="personal-title">Personal information</h2></div>
         <form className="account-form" onSubmit={saveName}>
-          <label>Display name <span className="muted">Optional</span>
+          <label>Account display name <span className="muted">Optional, private to your account header</span>
             <input ref={nameInput} value={name} maxLength={80} autoComplete="nickname" onChange={event => setName(event.target.value)} />
           </label>
           <label>Email address
@@ -156,7 +158,7 @@ export default function Account() {
       </section>
       <section className="panel profile-panel" aria-labelledby="privacy-title">
         <div className="panel-head"><h2 id="privacy-title">Privacy and data</h2></div>
-        <p className="muted">Export a copy of your learning data before deleting your account.</p>
+        <p className="muted">Leaderboard participation and public-profile visibility are optional and controlled in your learning identity above. A public profile shows only your username, approved statistics and unlocked achievements. Email addresses, account IDs and private quiz history are never published. Export a copy of your learning data before deleting your account.</p>
         <div className="profile-inline-actions">
           <Link className="button secondary" to="/settings">Export data</Link>
           <button className="button danger" disabled={busy} onClick={() => { setConfirmation(''); setDialog('delete') }}>Delete account</button>

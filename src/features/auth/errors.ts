@@ -6,6 +6,17 @@ export interface AuthErrorLike {
   code?: string
   status?: number
   error_code?: string
+  name?: string
+}
+
+const domainTypos: Record<string, string> = {
+  'gmai.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmail.con': 'gmail.com',
+  'outlok.com': 'outlook.com', 'hotmial.com': 'hotmail.com', 'yaho.com': 'yahoo.com',
+}
+
+export function emailDomainSuggestion(email: string) {
+  const match = /^[^\s@]+@([^\s@]+)$/.exec(email.trim())
+  return match && Object.hasOwn(domainTypos, match[1].toLowerCase()) ? domainTypos[match[1].toLowerCase()] : undefined
 }
 
 export function friendlyAuthError(error: AuthErrorLike, fallback = 'The request could not be completed. Check your connection and try again.'): string {
@@ -35,12 +46,12 @@ export function friendlyAuthError(error: AuthErrorLike, fallback = 'The request 
   if (code === 'provider_disabled') {
     return 'This sign-in provider is unavailable. Use email and password.'
   }
-  // SMTP delivery failures surface as server errors; never expose their details.
-  if ((error.status ?? 0) >= 500 || /error sending|smtp|email.*(failed|not sent)/i.test(message)) {
-    return 'The email could not be delivered right now. Wait a moment and try again.'
-  }
-  if (/failed to fetch|network|load failed|timeout/i.test(message)) {
+  if (error.name === 'AuthRetryableFetchError' || /failed to fetch|network|load failed|timeout|timed out/i.test(message)) {
     return 'The connection failed. Check your network and try again.'
   }
+  if (/error sending|smtp|email.*(failed|not sent)/i.test(message)) {
+    return 'The email could not be delivered right now. Wait a moment and try again.'
+  }
+  if ((error.status ?? 0) >= 500) return 'The account service is unavailable. Try again in a moment.'
   return fallback
 }

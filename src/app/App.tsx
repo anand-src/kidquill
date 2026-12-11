@@ -7,7 +7,7 @@ import { readLearning } from '../services/database'
 import { useWorkspace } from '../services/database/workspace'
 import { authStorageKey } from '../services/cloud/config'
 import { isAdminPath, isDeprecatedAdminPath, adminPaths, adminRoute } from '../features/admin/routes'
-import { isAuthPath, readAuthFragment } from '../features/auth/routing'
+import { callbackWorkspace, isAuthPath, readAuthFragment } from '../features/auth/routing'
 
 const Learn = lazy(() => import('../features/learn/Learn'))
 const LessonPage = lazy(() => import('../features/learn/LessonPage'))
@@ -19,6 +19,10 @@ const Bookmarks = lazy(() => import('../features/bookmarks/Bookmarks'))
 const Account = lazy(() => import('../features/account/AccountGate'))
 const AdaptivePage = lazy(() => import('../features/adaptive/AdaptivePage'))
 const PublishedLibrary = lazy(() => import('../features/learn/PublishedLibrary'))
+const LeaderboardPage = lazy(() => import('../features/gamification/pages/LeaderboardPage'))
+const AchievementsPage = lazy(() => import('../features/gamification/pages/AchievementsPage'))
+const PublicProfilePage = lazy(() => import('../features/gamification/pages/PublicProfilePage'))
+const XpHistoryPage = lazy(() => import('../features/gamification/pages/XpHistoryPage'))
 const AdminLogin = lazy(() => import('../features/admin/AdminLogin'))
 const AuthCallback = lazy(() => import('../features/auth/AuthCallback'))
 const ResetPassword = lazy(() => import('../features/auth/ResetPassword'))
@@ -37,6 +41,8 @@ export function App() {
   const scope = useWorkspace(state => state.scope)
   useEffect(() => {
     if (!authStorageKey) return
+    const url = new URL(window.location.href)
+    if (isAdminPath(url.pathname) || callbackWorkspace(url) === 'studio') return
     const initialize = () => void import('../services/cloud/account')
       .then(module => module.initializeCloud()).catch(() => {})
     const parameters = new URLSearchParams(window.location.search)
@@ -82,7 +88,8 @@ function Workspace() {
   if (isAdminPath(pathname) || isAuthPath(pathname) || studentAuthPaths.includes(pathname)) return <Suspense fallback={status}><Routes>
     <Route path={adminRoute(adminPaths.login)} element={<AdminLogin />} />
     <Route path={adminRoute(adminPaths.recovery)} element={<AdminLogin initialMode="recover" />} />
-    <Route path={adminRoute(`${adminPaths.dashboard}/:section?`)} element={<Studio />} />
+    <Route path={adminRoute(adminPaths.resetPassword)} element={<ResetPassword workspace="studio" />} />
+    <Route path={adminRoute(`${adminPaths.dashboard}/:section?/:action?/:id?`)} element={<Studio />} />
     <Route path="auth/callback" element={<AuthCallback />} />
     <Route path="auth/reset-password" element={<ResetPassword />} />
     <Route path="sign-up" element={<SignUpPage />} />
@@ -107,6 +114,10 @@ function Workspace() {
         <Route path="learn/:language?/:topic?" element={<Learn sessions={sessions} progress={lessons} />} />
         <Route path="library" element={<PublishedLibrary sessions={sessions} />} />
         <Route path="progress" element={<Progress sessions={sessions} lessons={lessons} />} />
+        <Route path="leaderboard" element={<LeaderboardPage />} />
+        <Route path="achievements" element={<AchievementsPage />} />
+        <Route path="xp" element={<XpHistoryPage />} />
+        <Route path="u/:username" element={<PublicProfilePage />} />
         <Route path="adaptive" element={<AdaptivePage sessions={sessions} lessons={lessons} />} />
         <Route path="bookmarks" element={<Bookmarks saved={saved} />} />
         <Route path="settings" element={<Settings />} />

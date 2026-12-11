@@ -54,3 +54,5 @@ vite/
 
 # Local agent tooling and per-machine assistant configuration.
 .opencode/
+# v1.4.0 release evidence (responsive screenshots with isolated mocked data).
+!artifacts/v1.4.0/

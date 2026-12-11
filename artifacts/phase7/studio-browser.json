@@ -6,7 +6,10 @@
       "test",
       "--config",
       "playwright.studio.config.ts",
-      "--project=Chrome"
+      "--project=Chrome",
+      "tests/studio-browser/auth-isolation.spec.ts",
+      "--output",
+      "C:\\Users\\anand\\AppData\\Local\\Temp/opencode/studio21-auth"
     ],
     "configFile": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\playwright.studio.config.ts",
     "rootDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
@@ -25,7 +28,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "C:/Users/anand/OneDrive/Desktop/Quiz/artifacts/phase7/studio-test-results",
+        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/studio21-auth",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -41,7 +44,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/OneDrive/Desktop/Quiz/artifacts/phase7/studio-test-results",
+        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/studio21-auth",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -57,7 +60,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/OneDrive/Desktop/Quiz/artifacts/phase7/studio-test-results",
+        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/studio21-auth",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -73,7 +76,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/OneDrive/Desktop/Quiz/artifacts/phase7/studio-test-results",
+        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/studio21-auth",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -93,7 +96,7 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\artifacts\\phase7\\studio-test-results",
+        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\studio21-auth",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -153,90 +156,14 @@
   },
   "suites": [
     {
-      "title": "publishing.spec.ts",
-      "file": "publishing.spec.ts",
+      "title": "auth-isolation.spec.ts",
+      "file": "auth-isolation.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "publishes an imported question in a versioned quiz and retains archived attempts",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 110000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "Chrome",
-              "projectName": "Chrome",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 41843,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-10T12:01:54.908Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "7670597a110c90863cfc-03989be956b696888cde",
-          "file": "publishing.spec.ts",
-          "line": 14,
-          "column": 1
-        }
-      ]
-    },
-    {
-      "title": "studio.spec.ts",
-      "file": "studio.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [
-        {
-          "title": "guards Studio, edits lessons and questions, imports drafts and publishes a lesson",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 65000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "Chrome",
-              "projectName": "Chrome",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 31813,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-10T12:02:37.896Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "64bdea7002f9c9cea9f4-2c1dbb4c0157ffc38e76",
-          "file": "studio.spec.ts",
-          "line": 8,
-          "column": 1
-        },
-        {
-          "title": "syncs lesson progress, hints and an offline adaptive attempt across isolated profiles",
-          "ok": true,
+          "title": "Studio credentials do not open a student session in another tab",
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -249,13 +176,82 @@
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 12537,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('studio-fixture@example.test', { exact: true })\nExpected: visible\nError: strict mode violation: getByText('studio-fixture@example.test', { exact: true }) resolved to 2 elements:\n    1) <span class=\"studio-account-email\">studio-fixture@example.test</span> aka getByLabel('Administrator account menu').getByText('studio-fixture@example.test')\n    2) <span>studio-fixture@example.test</span> aka getByText('studio-fixture@example.test').nth(1)\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('studio-fixture@example.test', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('studio-fixture@example.test', { exact: true })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('studio-fixture@example.test', { exact: true })\nExpected: visible\nError: strict mode violation: getByText('studio-fixture@example.test', { exact: true }) resolved to 2 elements:\n    1) <span class=\"studio-account-email\">studio-fixture@example.test</span> aka getByLabel('Administrator account menu').getByText('studio-fixture@example.test')\n    2) <span>studio-fixture@example.test</span> aka getByText('studio-fixture@example.test').nth(1)\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('studio-fixture@example.test', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('studio-fixture@example.test', { exact: true })\u001b[22m\n\n    at C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts:23:63",
+                    "location": {
+                      "file": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts",
+                      "column": 63,
+                      "line": 23
+                    },
+                    "snippet": " \u001b[90m 21 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Content totals'\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\n \u001b[90m 22 |\u001b[39m     \u001b[36mawait\u001b[39m signInStudent(student\u001b[33m,\u001b[39m secondStudentEmail)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 23 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByText(adminEmail\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\n \u001b[90m    |\u001b[39m                                                               \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 24 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByLabel(\u001b[32m'Administrator account menu'\u001b[39m)\u001b[33m.\u001b[39mclick()\n \u001b[90m 25 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Sign out'\u001b[39m\u001b[33m,\u001b[39m exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m.\u001b[39mclick()\n \u001b[90m 26 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page)\u001b[33m.\u001b[39mtoHaveURL(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${adminPaths.login}$`\u001b[39m))"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts",
+                        "column": 63,
+                        "line": 23
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('studio-fixture@example.test', { exact: true })\nExpected: visible\nError: strict mode violation: getByText('studio-fixture@example.test', { exact: true }) resolved to 2 elements:\n    1) <span class=\"studio-account-email\">studio-fixture@example.test</span> aka getByLabel('Administrator account menu').getByText('studio-fixture@example.test')\n    2) <span>studio-fixture@example.test</span> aka getByText('studio-fixture@example.test').nth(1)\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('studio-fixture@example.test', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('studio-fixture@example.test', { exact: true })\u001b[22m\n\n\n  21 |     await expect(page.getByRole('heading', { name: 'Content totals' })).toBeVisible()\n  22 |     await signInStudent(student, secondStudentEmail)\n> 23 |     await expect(page.getByText(adminEmail, { exact: true })).toBeVisible()\n     |                                                               ^\n  24 |     await page.getByLabel('Administrator account menu').click()\n  25 |     await page.getByRole('button', { name: 'Sign out', exact: true }).click()\n  26 |     await expect(page).toHaveURL(new RegExp(`${adminPaths.login}$`))\n    at C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts:23:63"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T19:37:58.223Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\studio21-auth\\auth-isolation-Studio-cred-c3471-dent-session-in-another-tab-Chrome\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\studio21-auth\\auth-isolation-Studio-cred-c3471-dent-session-in-another-tab-Chrome\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts",
+                    "column": 63,
+                    "line": 23
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "83d3bc5e855af2f93a19-7b184b523088b9408e14",
+          "file": "auth-isolation.spec.ts",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "title": "Studio login distinguishes invalid credentials, network failure and recovery",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 27622,
+                  "duration": 7387,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T12:03:09.748Z",
+                  "startTime": "2026-12-10T19:38:11.942Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -263,9 +259,9 @@
               "status": "expected"
             }
           ],
-          "id": "64bdea7002f9c9cea9f4-2332c9847c13c95a5d9e",
-          "file": "studio.spec.ts",
-          "line": 104,
+          "id": "83d3bc5e855af2f93a19-4a46fd37c266d03efbea",
+          "file": "auth-isolation.spec.ts",
+          "line": 34,
           "column": 1
         }
       ]
@@ -273,11 +269,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-10T12:01:52.067Z",
-    "duration": 107478.824,
-    "expected": 3,
+    "startTime": "2026-12-10T19:37:56.715Z",
+    "duration": 23452.877,
+    "expected": 1,
     "skipped": 0,
-    "unexpected": 0,
+    "unexpected": 1,
     "flaky": 0
   }
 }

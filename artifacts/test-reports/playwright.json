@@ -116,12 +116,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4541,
+                  "duration": 2962,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:30:53.427Z",
+                  "startTime": "2026-12-11T07:29:13.748Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -150,12 +150,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 6268,
+                  "duration": 5453,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:30:53.427Z",
+                  "startTime": "2026-12-11T07:29:13.771Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -184,12 +184,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2909,
+                  "duration": 3243,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:30:58.162Z",
+                  "startTime": "2026-12-11T07:29:16.863Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -226,12 +226,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 3180,
+                  "duration": 3684,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:30:59.883Z",
+                  "startTime": "2026-12-11T07:29:19.396Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -260,12 +260,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4732,
+                  "duration": 5329,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:01.127Z",
+                  "startTime": "2026-12-11T07:29:20.193Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -294,12 +294,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 1879,
+                  "duration": 1695,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:03.091Z",
+                  "startTime": "2026-12-11T07:29:23.103Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -328,12 +328,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 3167,
+                  "duration": 3578,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:04.991Z",
+                  "startTime": "2026-12-11T07:29:24.818Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -362,12 +362,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1120,
+                  "duration": 1385,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:05.877Z",
+                  "startTime": "2026-12-11T07:29:25.570Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -396,12 +396,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1358,
+                  "duration": 1625,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:07.014Z",
+                  "startTime": "2026-12-11T07:29:26.991Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -430,12 +430,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 2273,
+                  "duration": 2573,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:08.181Z",
+                  "startTime": "2026-12-11T07:29:28.426Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -464,12 +464,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2071,
+                  "duration": 2470,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:08.390Z",
+                  "startTime": "2026-12-11T07:29:28.652Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -498,12 +498,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 856,
+                  "duration": 1006,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:10.477Z",
+                  "startTime": "2026-12-11T07:29:31.021Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -532,12 +532,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 418,
+                  "duration": 668,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:10.478Z",
+                  "startTime": "2026-12-11T07:29:31.142Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -566,12 +566,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 691,
+                  "duration": 909,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:10.921Z",
+                  "startTime": "2026-12-11T07:29:31.836Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -600,12 +600,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 548,
+                  "duration": 968,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:11.347Z",
+                  "startTime": "2026-12-11T07:29:32.055Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -634,12 +634,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2078,
+                  "duration": 3075,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:11.637Z",
+                  "startTime": "2026-12-11T07:29:32.772Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -676,12 +676,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 3157,
+                  "duration": 4495,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:11.927Z",
+                  "startTime": "2026-12-11T07:29:33.088Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -710,12 +710,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1795,
+                  "duration": 2056,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:13.755Z",
+                  "startTime": "2026-12-11T07:29:35.884Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -727,6 +727,575 @@
           "file": "curriculum.spec.ts",
           "line": 31,
           "column": 1
+        }
+      ]
+    },
+    {
+      "title": "gamification.spec.ts",
+      "file": "gamification.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "guest gamification surfaces",
+          "file": "gamification.spec.ts",
+          "line": 79,
+          "column": 6,
+          "specs": [
+            {
+              "title": "320px light: leaderboard fits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1115,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:37.648Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-1796f31dccf00ebd2acf",
+              "file": "gamification.spec.ts",
+              "line": 81,
+              "column": 5
+            },
+            {
+              "title": "320px dark: leaderboard fits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1108,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:37.996Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-94fa878118317fd7349b",
+              "file": "gamification.spec.ts",
+              "line": 81,
+              "column": 5
+            },
+            {
+              "title": "390px light: leaderboard fits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1482,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:38.802Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-a5155429fe64686f968f",
+              "file": "gamification.spec.ts",
+              "line": 81,
+              "column": 5
+            },
+            {
+              "title": "390px dark: leaderboard fits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1406,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:39.127Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-a1524bb9ef78e294475f",
+              "file": "gamification.spec.ts",
+              "line": 81,
+              "column": 5
+            },
+            {
+              "title": "768px light: leaderboard fits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1103,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:40.314Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-1d7b2208ae2b000edf28",
+              "file": "gamification.spec.ts",
+              "line": 81,
+              "column": 5
+            },
+            {
+              "title": "768px dark: leaderboard fits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1048,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:40.563Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-9ba6c115889db559aefb",
+              "file": "gamification.spec.ts",
+              "line": 81,
+              "column": 5
+            },
+            {
+              "title": "1440px light: leaderboard fits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1651,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:41.453Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-cafaf3dacb97d506aeb9",
+              "file": "gamification.spec.ts",
+              "line": 81,
+              "column": 5
+            },
+            {
+              "title": "1440px dark: leaderboard fits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1492,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:41.645Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-808faf0d9e5fa122bd4d",
+              "file": "gamification.spec.ts",
+              "line": 81,
+              "column": 5
+            },
+            {
+              "title": "empty leaderboard and guest profile states are honest",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1530,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:43.156Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-74f9b5e508b8a78b6d50",
+              "file": "gamification.spec.ts",
+              "line": 93,
+              "column": 3
+            },
+            {
+              "title": "public profile shows only whitelisted public data",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1670,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:43.173Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-3fd2714b05755bd50861",
+              "file": "gamification.spec.ts",
+              "line": 105,
+              "column": 3
+            },
+            {
+              "title": "guest achievements page explains sign-in without fake progress",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 983,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:44.735Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-8d0e6d2a3fbe3a868ba6",
+              "file": "gamification.spec.ts",
+              "line": 119,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "signed-in gamification surfaces",
+          "file": "gamification.spec.ts",
+          "line": 152,
+          "column": 6,
+          "specs": [
+            {
+              "title": "dashboard renders real server-shaped data at 1440px light",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1259,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:44.879Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-80a568450b6fbdacca31",
+              "file": "gamification.spec.ts",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "account renders real server-shaped data at 390px dark",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1734,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:45.764Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-dd427084b32a35bb8108",
+              "file": "gamification.spec.ts",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "achievements renders real server-shaped data at 390px light",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1288,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:46.183Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-3c91230ed611ea67ed23",
+              "file": "gamification.spec.ts",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "xp-history renders real server-shaped data at 390px light",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1018,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:47.498Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-9c11d7f15a44dfb77af1",
+              "file": "gamification.spec.ts",
+              "line": 163,
+              "column": 5
+            },
+            {
+              "title": "leaderboard-signed-in renders real server-shaped data at 1440px dark",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1293,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-11T07:29:47.536Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e2fb22659ded54d4b8b1-e237e17d4e24be1fa988",
+              "file": "gamification.spec.ts",
+              "line": 163,
+              "column": 5
+            }
+          ]
         }
       ]
     },
@@ -749,15 +1318,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1452,
+                  "duration": 1992,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:15.118Z",
+                  "startTime": "2026-12-11T07:29:48.568Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -791,15 +1360,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 5056,
+                  "duration": 6782,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:15.619Z",
+                  "startTime": "2026-12-11T07:29:48.903Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -825,15 +1394,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5174,
+                  "duration": 6572,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:16.596Z",
+                  "startTime": "2026-12-11T07:29:50.606Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -859,15 +1428,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 4888,
+                  "duration": 7450,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:20.694Z",
+                  "startTime": "2026-12-11T07:29:55.707Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -893,15 +1462,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4948,
+                  "duration": 8066,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:21.784Z",
+                  "startTime": "2026-12-11T07:29:57.212Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -927,15 +1496,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 6418,
+                  "duration": 12975,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:25.597Z",
+                  "startTime": "2026-12-11T07:30:03.190Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -950,7 +1519,7 @@
         },
         {
           "title": "390px dark: major screens fit and work",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -961,20 +1530,39 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
-                  "status": "passed",
-                  "duration": 6314,
-                  "errors": [],
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 7684,
+                  "error": {
+                    "message": "Error: UNKNOWN: unknown error, open 'C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\artifacts\\screenshots\\mobile\\dark\\progress.png'",
+                    "stack": "Error: UNKNOWN: unknown error, open 'C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\artifacts\\screenshots\\mobile\\dark\\progress.png'"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: UNKNOWN: unknown error, open 'C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\artifacts\\screenshots\\mobile\\dark\\progress.png'"
+                    }
+                  ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:26.745Z",
+                  "startTime": "2026-12-11T07:30:05.347Z",
                   "annotations": [],
-                  "attachments": []
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\test-results\\visual-390px-dark-major-screens-fit-and-work\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\test-results\\visual-390px-dark-major-screens-fit-and-work\\trace.zip"
+                    }
+                  ]
                 }
               ],
-              "status": "expected"
+              "status": "unexpected"
             }
           ],
           "id": "8324bb52c49185e48ff4-c42de05ff4de8b812c07",
@@ -995,15 +1583,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
+                  "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5047,
+                  "duration": 15290,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:32.029Z",
+                  "startTime": "2026-12-11T07:30:15.097Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1032,12 +1620,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 4929,
+                  "duration": 14219,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:33.080Z",
+                  "startTime": "2026-12-11T07:30:16.229Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1063,15 +1651,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 6677,
+                  "duration": 14720,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:37.087Z",
+                  "startTime": "2026-12-11T07:30:30.503Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1097,15 +1685,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7138,
+                  "duration": 14892,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:38.022Z",
+                  "startTime": "2026-12-11T07:30:31.888Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1131,15 +1719,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 5569,
+                  "duration": 11491,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:43.781Z",
+                  "startTime": "2026-12-11T07:30:45.261Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1165,15 +1753,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5259,
+                  "duration": 11184,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:45.178Z",
+                  "startTime": "2026-12-11T07:30:46.869Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1199,15 +1787,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 6451,
+                  "duration": 12225,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:49.367Z",
+                  "startTime": "2026-12-11T07:30:56.812Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1233,15 +1821,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6471,
+                  "duration": 11640,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:50.455Z",
+                  "startTime": "2026-12-11T07:30:58.139Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1267,15 +1855,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 8423,
+                  "duration": 16895,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:55.840Z",
+                  "startTime": "2026-12-11T07:31:09.112Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1301,15 +1889,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7829,
+                  "duration": 16401,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:31:56.939Z",
+                  "startTime": "2026-12-11T07:31:09.851Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1335,15 +1923,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 5712,
+                  "duration": 12740,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:32:04.290Z",
+                  "startTime": "2026-12-11T07:31:26.070Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1369,15 +1957,15 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5863,
+                  "duration": 12204,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T17:32:04.788Z",
+                  "startTime": "2026-12-11T07:31:26.302Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1411,15 +1999,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 0,
+                      "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1237,
+                      "duration": 2218,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T17:32:10.019Z",
+                      "startTime": "2026-12-11T07:31:38.549Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1448,12 +2036,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 1,
                       "status": "passed",
-                      "duration": 1129,
+                      "duration": 2068,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T17:32:10.680Z",
+                      "startTime": "2026-12-11T07:31:38.871Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1473,11 +2061,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-10T17:30:52.978Z",
-    "duration": 80478.224,
-    "expected": 39,
+    "startTime": "2026-12-11T07:29:12.386Z",
+    "duration": 150831.551,
+    "expected": 54,
     "skipped": 0,
-    "unexpected": 0,
+    "unexpected": 1,
     "flaky": 0
   }
 }

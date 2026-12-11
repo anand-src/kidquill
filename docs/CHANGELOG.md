@@ -1,5 +1,15 @@
 # Changelog
 
+## Kidquill v1.4.0 — Learn, Earn & Compete (2026-12-11)
+
+- Added the server-authoritative gamification release: unique public usernames, learner profiles, verified competitive XP, ten fixed levels plus endless post-master levels, IST daily goals and streaks, weekly/monthly/all-time and C/Python leaderboards, fifteen achievements, public profiles with privacy controls and Studio moderation.
+- Added an append-only XP ledger with idempotency keys, normalized per-day question evidence, shared-rank leaderboard queries with bounded pagination, and rewards wired into the existing canonical, adaptive and published grading paths. Client-supplied difficulty, correctness, timestamps and points are never trusted.
+- Added opt-in leaderboard participation and public profiles. Existing accounts stay unlisted until they join; usernames are the minimum public identity and email addresses, account UUIDs and private history are never published. Account deletion cascades through profiles, XP, daily activity and achievements.
+- Added a versioned difficulty registry and frozen course inventories generated from the real curriculum, so published question versions and legacy bank questions resolve trusted difficulty without a client value.
+- Added the Studio Gamification section for participant search, period/course filters, hide/suspend/restore moderation, audited XP corrections and deterministic weekly finalization.
+- Preserved the existing C and Python content, authentication, Studio authorization, offline learning, backup/restore and the v1.3 RPC signatures. Existing local practice XP is untouched and is now labelled separately from verified competitive XP.
+- Verified `npm run typecheck`, `npm run lint`, **150 Vitest in 39 files**, **55 student Playwright scenarios**, the production build, and the isolated PostgreSQL migration harness. Hosted migration and deployment require owner approval; see [Release v1.4.0](RELEASE_V1_4_0.md).
+
 ## Kidquill v1.3.0 — Multi-language release (2026-12-10)
 
 - Shipped the complete **Python Programming** course: 20 lessons across 6 sections, 100 verified questions (70 beginner / 25 intermediate / 5 advanced), 20 lesson practice sets, 6 section revision sets and a 20-question final assessment. C remains complete at 340 questions, 65 practice sets and 14 lessons: **440 questions, 92 practice sets and 34 lessons** in total.
