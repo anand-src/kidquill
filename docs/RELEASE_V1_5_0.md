@@ -66,22 +66,34 @@ For the complete file list, use `git diff --name-status a03d282..release/v1.5.0`
 All gates were run on the final local tree:
 
 - `npm run typecheck`, `npm run lint` and `npm run build` pass.
-- Vitest: **153 passed** in 40 files, including C17 and CPython execution, evidence protocol, gamification, publishing and backup compatibility.
+- Vitest: **154 passed** in 40 files, including C17 and CPython execution, evidence protocol, gamification, publishing, backup compatibility and a new guard that keeps curriculum topic counts equal to the shipped banks.
 - Student Playwright: **73 passed, 0 failed**. The set includes the responsive matrix at 320/360/390/430/768/1024/1366/1440/1920 px in both themes, the Home, configuration and code-question axe WCAG checks in both themes, and the leaderboard test at 320 px dark that previously timed out. That test now waits for the `kidquill_leaderboard` response instead of racing the lazy route and RPC; the timeout was not increased and no test was skipped.
 - Studio Playwright: **44 passed** across Chrome, Edge, Firefox and WebKit. Two WebKit-only flakes were root-caused and fixed by synchronizing the tests: the publishing test waits for the results route, and the axe audit disables theme transitions before sampling colours. No timeout was raised and no test was skipped.
 - Secret scan: 414 files scanned, **0 findings**. Database compatibility: 11 existing migrations, **440 question keys/versions, 85 lesson sets, 34 readings**; no schema or content change was made.
 - Evidence synchronization was compiled both with `VITE_KIDQUILL_EVIDENCE_SYNC=true` and with it unset (the shipped default). The evidence protocol is covered by the passing integration tests. Extended sync remains disabled in the production build until the owner enables it in Vercel and redeploys.
 
-Lighthouse CLI is not installed in this offline environment, so no new Lighthouse score is claimed. The production preview was measured with Playwright and Chrome DevTools Protocol using Lighthouse-equivalent emulation (`scripts/measure-web-vitals.mjs`): mobile 412×823 at DPR 1.75, 4× CPU slowdown and slow 4G (150 ms RTT, 1.6 Mbps down); desktop 1350×940 unthrottled. Medians of three cold runs:
+Lighthouse **13.7.0** (fetched through `npx`; not installed in the repo) was run against the production preview over loopback with its default mobile throttling and desktop preset. Three cold runs per profile:
 
-| Metric | Previous v1.5.0 report (Lighthouse) | This integration (lab medians, 3 runs) |
-| --- | ---: | ---: |
-| Mobile LCP | 3.04 s | **2.14 s** |
-| Mobile CLS | 0.039 | **0.068** |
-| Desktop LCP | 0.66 s | **0.14 s** |
-| Desktop CLS | 0.024 | **0.038** |
-| Entry JavaScript | 163.34 kB gzip | 163.94 kB gzip |
+| Metric | Before (8927723) | After | Target |
+| --- | ---: | ---: | --- |
+| Mobile performance | 92 (92/93/92) | **96 (96/96/96)** | ≥95 ✅ |
+| Mobile LCP | 3.18 s | **2.72 s** | ≤2.5 s ❌ |
+| Mobile FCP | 0.91 s | 0.91 s | — |
+| Mobile CLS | 0.072 | **0.039** | ≤0.1 ✅ |
+| Mobile TBT | 0–8 ms | 8–16 ms | — |
+| Desktop performance | 100 | **100 (100/100/100)** | ≥98 ✅ |
+| Desktop LCP | 0.67 s | **0.61 s** | — |
+| Desktop CLS | 0.038 | **0.024** | ≤0.1 ✅ |
+| Entry JavaScript | 163.94 kB gzip | **147.87 kB gzip** | — |
 
-The LCP element was a paragraph in the Home dashboard and its load time was zero; render delay dominated. The improvements come from loading question banks at idle instead of during first paint, removing the Home entrance fade, and preloading the self-hosted WOFF2 faces with their hashed build URLs. The first deferred-bank attempt measured CLS **0.179**; reserving the language-card metadata and preloading the fonts brought it to **0.068**. The before and after LCP figures use different tooling, so they are context rather than a like-for-like comparison; the after measurements meet the ≤2.5 s LCP and ≤0.1 CLS targets in this lab setup.
+Optimizations implemented and measured:
+
+- Cloud-record validation (`zod` plus the session schema) moved into `services/cloud/repository-schema.ts`, loaded on the first sync instead of at startup. The same validation still runs on every pushed and pulled record.
+- Gamification RPC response schemas moved into `features/gamification/api-schema.ts`, loaded with the first RPC. Every response is still parsed before use.
+- Home no longer loads a question bank. Counts come from the curriculum topic metadata (C 340, Python 100) and first-answer accuracy from stored sessions. This removed the bank chunks (and their zod) from the startup path and eliminated the late layout shift.
+- The index stylesheet is inlined into the document at build time (Vite post plugin) while the CSS asset remains available to lazy routes. Mobile FCP fell by about 150 ms.
+- `sameQuestions` moved to `lib/questions.ts`, so the entry no longer pulls practice-set and Python metadata through the database service.
+
+Controlled experiments, each with a full production build and a Lighthouse run, ruled out the remaining suspects: fonts (`font-display: optional`, and fonts disabled entirely: 96 / 2.72 s), CSS round trip (inlined; LCP unchanged), and question-bank chunks (removed entirely). The remaining mobile LCP gap is the React/Router/Dexie startup chain under Lighthouse's simulated mobile network. It needs an architectural bootstrap change or production measurement with Brotli/HTTP2; it is not a CSS, font or asset tweak. The 95+ mobile score gate passes; the 2.5 s LCP target does not, so the release was not deployed.
 
 Actual captures are under `artifacts/v1.5.0/screenshots/{desktop,tablet,mobile}/{light,dark}/` (Home, Practice, topic selection, quiz configuration, active quiz, feedback, results, Progress, Saved, Settings, Account and loading/recovery states) and `artifacts/v1.5.0/screenshots/gamification/` (leaderboard, public profile, achievements and XP history). Web-vitals JSON is under `artifacts/v1.5.0/performance/`. The `artifacts/` tree is git-ignored by project policy, so these are local evidence files.

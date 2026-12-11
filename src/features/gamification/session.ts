@@ -1,5 +1,5 @@
 import { startSession, workspaceDatabase } from '../../services/database'
-import { sameQuestions } from '../../data/practice'
+import { sameQuestions } from '../../lib/questions'
 import { workspaceScope } from '../../services/database/workspace'
 import type { Session } from '../quiz/engine'
 import type { PracticeMode } from '../adaptive/modes'

@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { Session } from '../../features/quiz/engine'
 import type { Question } from '../../data/schema'
-import { sameQuestions } from '../../data/practice'
+import { sameQuestions } from '../../lib/questions'
 import { workspaceScope } from './workspace'
 import type { Preferences } from '../../stores/preferences'
 import { isHostedBookmark, isHostedPractice } from '../../data/curriculum'

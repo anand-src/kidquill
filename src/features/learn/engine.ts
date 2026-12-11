@@ -1,5 +1,5 @@
 import type { Question } from '../../data/schema'
-import { sameQuestions } from '../../data/practice'
+import { sameQuestions } from '../../lib/questions'
 import type { AttemptHint, LessonProgress } from '../../services/database'
 import type { Session } from '../quiz/engine'
 

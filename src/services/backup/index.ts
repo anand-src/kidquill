@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { loadBank, languages } from '../../data/curriculum'
-import { courseFinalAssessment, coursePracticeSets, sameQuestions } from '../../data/practice'
+import { courseFinalAssessment, coursePracticeSets } from '../../data/practice'
+import { sameQuestions } from '../../lib/questions'
 import { lessonsFor } from '../../data/lesson-index'
 import { grade, sessionSchema } from '../../features/quiz/engine'
 import { matchesHintAttempt } from '../../features/learn/engine'

@@ -24,6 +24,22 @@ export default defineConfig({
       }
     },
   }, {
+    name: 'inline-critical-css',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml(html, context) {
+      if (!context.bundle) return html
+      const cssFile = Object.keys(context.bundle).find(file => file.endsWith('.css') && html.includes(`/${file}`))
+      const asset = cssFile ? context.bundle[cssFile] : undefined
+      if (!cssFile || !asset || asset.type !== 'asset') return html
+      const escaped = cssFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const link = new RegExp(`<link rel="stylesheet"[^>]*href="/${escaped}"[^>]*>`)
+      if (!link.test(html)) return html
+      // Keep the CSS asset emitted for lazily imported routes, but remove the
+      // render-blocking request from the document itself.
+      return html.replace(link, `<style>${String(asset.source)}</style>`)
+    },
+  }, {
     name: 'codequiz-offline',
     apply: 'build',
     async writeBundle({ dir = 'dist' }) {

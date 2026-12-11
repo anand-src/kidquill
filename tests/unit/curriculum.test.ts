@@ -28,6 +28,16 @@ it('maps every published lesson to existing questions, objectives and references
   expect(questions.every(question => questionConcepts(question).length > 0)).toBe(true)
 })
 
+it('keeps topic metadata counts equal to the shipped question banks', async () => {
+  for (const language of languages) {
+    const bank = await language.load()
+    expect(language.topics.reduce((sum, topic) => sum + topic.questionCount, 0), language.id).toBe(bank.length)
+    for (const topic of language.topics) {
+      expect(topic.questionCount, `${language.id}/${topic.id}`).toBe(bank.filter(question => question.topic === topic.id).length)
+    }
+  }
+})
+
 it('keeps the ordered 61 local set sequences identical to the cloud grading snapshot', () => {
   const snapshot = readFileSync('supabase/migrations/20261205000200_kidquill_question_keys.sql', 'utf8')
     .split('insert into kidquill_private.lesson_sets')[1]

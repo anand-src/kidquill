@@ -41,7 +41,3 @@ export function courseFinalAssessment(language: string): PracticeSet | undefined
   if (language !== 'python') return undefined
   return { title: 'Final assessment', difficulty: 'assessment', ids: pythonFinalAssessment, key: 'final-assessment' }
 }
-
-export function sameQuestions(left: string[], right: string[]) {
-  return left.length === right.length && left.every((id, index) => id === right[index])
-}

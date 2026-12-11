@@ -11,9 +11,8 @@ import { cloudConfig } from '../../services/cloud/config'
 import { BONUS_XP } from '../gamification/engine/rewards'
 import { istDate } from '../gamification/engine/time'
 import { summarize } from '../progress/metrics'
-import { attemptHistory, modes, sessionLabel, topicTitle } from '../practice/engine'
+import { modes, sessionLabel, topicTitle } from '../practice/engine'
 import type { Session } from '../quiz/engine'
-import type { Question } from '../../data/schema'
 
 const WeeklyPreview = lazy(() => import('./WeeklyPreview'))
 const icons = [ListChecks, Zap, SlidersHorizontal, CircleAlert, CalendarClock, Timer]
@@ -24,31 +23,8 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
   const user = useAccount(state => state.user)
   const summary = useGamification(state => state.scope === user?.scope ? state.summary : null)
   const profile = useGamification(state => state.scope === user?.scope ? state.profile : null)
-  const [banks, setBanks] = useState<Record<string, Question[] | null>>({})
   const [showWeekly, setShowWeekly] = useState(false)
   const weekly = useRef<HTMLElement>(null)
-  useEffect(() => {
-    let mounted = true
-    // Question banks are only needed for counts and card copy. Load them once
-    // the page is idle so they never compete with the first paint.
-    const load = () => {
-      for (const language of languages) void language.load().then(bank => {
-        if (mounted) setBanks(previous => ({ ...previous, [language.id]: bank }))
-      }).catch(() => { if (mounted) setBanks(previous => ({ ...previous, [language.id]: null })) })
-    }
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number
-      cancelIdleCallback?: (handle: number) => void
-    }
-    const idle = idleWindow.requestIdleCallback
-      ? idleWindow.requestIdleCallback(load, { timeout: 2500 })
-      : window.setTimeout(load, 800)
-    return () => {
-      mounted = false
-      if (idleWindow.cancelIdleCallback) idleWindow.cancelIdleCallback(idle)
-      else window.clearTimeout(idle)
-    }
-  }, [])
   useEffect(() => {
     const target = weekly.current
     if (!target) return
@@ -58,7 +34,16 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
     observer.observe(target)
     return () => observer.disconnect()
   }, [])
-  const history = useMemo(() => attemptHistory(sessions), [sessions])
+  // First answer per question, grouped by language. Derived from stored
+  // sessions so Home never needs to load a question bank for its counts.
+  const firstByLanguage = useMemo(() => {
+    const grouped: Record<string, Map<string, { correct: boolean }>> = {}
+    for (const session of sessions) {
+      const first = grouped[session.language] ??= new Map()
+      for (const attempt of session.attempts) if (!first.has(attempt.questionId)) first.set(attempt.questionId, attempt)
+    }
+    return grouped
+  }, [sessions])
   const stats = summarize(sessions)
   const active = sessions.find(session => session.status === 'active')
   const answered = active?.assessment ? Object.keys(active.assessment.picks).length : active?.attempts.length ?? 0
@@ -74,9 +59,9 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
     .filter(session => session.status === 'complete' && session.attempts.length > 0)
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 3)
-  const cCount = banks.c?.length
-  const pyCount = banks.python?.length
-  const totalCount = cCount !== undefined && pyCount !== undefined ? cCount + pyCount : undefined
+  const cCount = languages.find(language => language.id === 'c')?.topics.reduce((sum, topic) => sum + topic.questionCount, 0)
+  const pyCount = languages.find(language => language.id === 'python')?.topics.reduce((sum, topic) => sum + topic.questionCount, 0)
+  const totalCount = languages.reduce((sum, language) => sum + language.topics.reduce((count, topic) => count + topic.questionCount, 0), 0)
   const firstName = user?.displayName?.trim().split(/\s+/)[0]
   const greeting = firstName ? `Hi, ${firstName}` : 'Welcome to Kidquill'
   const weeklyRank = summary?.ranks.weekly ? `#${summary.ranks.weekly}` : 'Unranked'
@@ -85,9 +70,7 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
       <div className="home-greeting">
         <span className="eyebrow">QUIZ STUDIO</span>
         <h1>{greeting}</h1>
-        <p>{totalCount !== undefined
-          ? `${totalCount} verified coding questions across C Programming (${cCount}) and Python Programming (${pyCount}).`
-          : 'Pick up a quiz, drill a weak topic, or start a mock test.'}</p>
+        <p>{totalCount} verified coding questions across C Programming ({cCount}) and Python Programming ({pyCount}).</p>
       </div>
       <div className="panel-actions">
         <Link className="button primary" to={coursePath}>Start Practice <ArrowRight size={17} /></Link>
@@ -108,17 +91,16 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
     <section aria-labelledby="home-languages">
       <div className="section-title"><h2 id="home-languages">Question banks</h2><Link to="/practice">All topics <ArrowRight size={14} /></Link></div>
       <div className="home-language-grid">{languages.map(language => {
-        const bank = banks[language.id]
-        const ids = new Set(bank?.map(question => question.id))
-        const topics = language.topics.filter(topic => bank?.some(question => question.topic === topic.id))
-        const first = [...history.first.values()].filter(attempt => ids.has(attempt.questionId))
+        const count = language.topics.reduce((sum, topic) => sum + topic.questionCount, 0)
+        const topics = language.topics.filter(topic => topic.questionCount > 0)
+        const first = [...(firstByLanguage[language.id]?.values() ?? [])]
         const resume = active?.language === language.id
         return <article className="panel home-language" key={language.id}>
           <div className="home-language-title"><span className={`course-mark mark-${language.id}`}><CourseMark id={language.id} size={24} /></span>
-            <h3>{language.name}</h3><span className="status-badge">{bank ? `${ids.size} Qs` : bank === null ? 'Unavailable' : 'Loading…'}</span></div>
+            <h3>{language.name}</h3><span className="status-badge">{count ? `${count} Qs` : 'Empty'}</span></div>
           <div className="home-language-meta">
-            <p>{bank ? `${ids.size} questions · ${topics.length} topics` : bank === null ? 'Question bank unavailable' : 'Loading question bank…'}</p>
-            <p className="muted home-language-topics">{bank ? `${topics.slice(0, 4).map(topic => topic.title).join(' · ')}${topics.length > 4 ? ' · and more' : ''}` : '\u00a0'}</p>
+            <p>{count} questions · {topics.length} topics</p>
+            <p className="muted home-language-topics">{topics.slice(0, 4).map(topic => topic.title).join(' · ')}{topics.length > 4 ? ' · and more' : ''}</p>
             <p className="muted home-language-accuracy">{first.length >= 5 ? `${Math.round(100 * first.filter(attempt => attempt.correct).length / first.length)}% first-answer accuracy` : '\u00a0'}</p>
           </div>
           <Link className="button secondary" to={resume ? `/quiz/${active.id}` : `/practice/${language.id}`} onClick={() => select(language.id)}>
