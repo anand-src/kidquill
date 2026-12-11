@@ -9,7 +9,7 @@ const grammars = {
 const highlighters = new Map<string, ReturnType<typeof loadHighlighter>>()
 async function loadHighlighter(language: keyof typeof grammars) {
   const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, { default: grammar }, { default: theme }] =
-    await Promise.all([import('shiki/core'), import('shiki/engine/javascript'), grammars[language](), import('shiki/themes/github-dark.mjs')])
+    await Promise.all([import('shiki/core'), import('shiki/engine/javascript'), grammars[language](), import('shiki/themes/dark-plus.mjs')])
   return createHighlighterCore({ langs: [grammar], themes: [theme], engine: createJavaScriptRegexEngine() })
 }
 export const CodeBlock = memo(function CodeBlock({ code, language, label }: { code: string; language: string; label?: string }) {
@@ -22,7 +22,7 @@ export const CodeBlock = memo(function CodeBlock({ code, language, label }: { co
     highlighters.set(language, highlighter)
     void highlighter.then(value => {
       if (current) setHighlight({ code, language, html: value.codeToHtml(code, {
-        lang: language, theme: 'github-dark',
+        lang: language, theme: 'dark-plus',
         transformers: [{ pre(node) { delete node.properties.tabindex; delete node.properties.tabIndex } }],
       }) })
     }).catch(() => {})

@@ -200,8 +200,8 @@ test('measures Studio route and editor loads and audits both themes with axe', a
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Content totals' })).toBeVisible()
     timings.studioReady = Math.round(performance.now() - start)
-    await page.emulateMedia({ colorScheme: 'light' })
-    const violations: { route: string; theme: string; id: string; targets: unknown }[] = []
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    const violations: { route: string; theme: string; id: string; targets: unknown; details: (string | undefined)[] }[] = []
     for (const [route, heading] of [['', 'Content totals'], ['questions/new/manual', 'Create a question']] as const) {
       const load = performance.now()
       await page.goto(adminHref(route))
@@ -215,13 +215,20 @@ test('measures Studio route and editor loads and audits both themes with axe', a
         timings.editRoundTrip = Math.round(performance.now() - edit)
       }
       for (const theme of ['light', 'dark']) {
-        await page.emulateMedia({ colorScheme: theme as 'light' | 'dark' })
+        await page.emulateMedia({ colorScheme: theme as 'light' | 'dark', reducedMotion: 'reduce' })
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+        // axe must read settled colours: theme changes animate, and sampling a
+        // transition produces false foreground/background pairs.
+        await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' })
         await page.addScriptTag({ content: axe.source })
         const result = await page.evaluate(() => (window as Window & { axe?: typeof axe }).axe!.run(document, {
           runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] },
         }))
-        violations.push(...result.violations.map(issue => ({ route, theme, id: issue.id, targets: issue.nodes.map(node => node.target) })))
+        violations.push(...result.violations.map(issue => ({
+          route, theme, id: issue.id,
+          targets: issue.nodes.map(node => node.target),
+          details: issue.nodes.map(node => node.failureSummary),
+        })))
       }
     }
     await info.attach('Studio test fixture timing in milliseconds', { body: JSON.stringify(timings), contentType: 'application/json' })

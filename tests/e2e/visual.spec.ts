@@ -6,7 +6,7 @@ import { checkAnswer, openCoreQuiz } from './quiz-fixtures'
 const widths = [320, 360, 390, 430, 768, 1024, 1366, 1440, 1920]
 const captures = new Map([[390, 'mobile'], [768, 'tablet'], [1440, 'desktop']])
 const views = [
-  { path: '/', name: 'home', heading: 'Practice. Improve. Compete.' },
+  { path: '/', name: 'home', heading: 'Welcome to Kidquill' },
   { path: '/#/practice', name: 'practice', heading: 'Practice' },
   { path: '/#/practice/python', name: 'language-selection', heading: 'Topics in Python Programming' },
   { path: '/#/practice/python/py-getting-started', name: 'topic-selection', heading: 'Topic Practice' },

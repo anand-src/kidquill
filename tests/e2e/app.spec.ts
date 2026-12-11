@@ -144,7 +144,7 @@ test('starts audio in response to a gesture, reuses the context, and stays muted
     return { contexts: contexts.length, oscillators, state: contexts[0]?.state }
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Practice. Improve. Compete.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome to Kidquill' })).toBeVisible()
   expect(await readAudio()).toMatchObject({ contexts: 0, oscillators: 0 })
   await openCoreQuiz(page)
   await choose(page, 0, true)

@@ -1,21 +1,30 @@
 # Design system
 
-## Visual identity
+## Visual identity (v1.5.0 Stitch integration)
 
-Kidquill pairs a quill mark and a restrained indigo accent with a slate workspace. Its tagline is “Learn. Code. Grow.” The Overview hero uses an illustrated `hello.c` terminal to introduce the curriculum. The focused quiz puts the question before the tools, with no persistent navigation competing for attention.
+Kidquill uses the Stitch **charcoal + VS Code blue** language: editor-like surfaces, compact two-tier navigation, rounded cards, hairline borders and one blue accent reserved for action and status. The quiz is the product, so the interface stays quiet around the question.
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Page | `#F6F7F9` | `#0A0B0F` |
-| Surface | `#FFFFFF` | `#12141A` |
-| Text | `#0F172A` | `#EEF1F6` |
-| Secondary text | `#5B6779` | `#A2AEC0` |
-| Border | `#E4E7EE` | `#252A33` |
-| Accent text | `#4F46E5` | `#A5ACFF` |
-| Correct | `#15803D` | `#4ADE80` |
-| Incorrect | `#B91C1C` | `#FDA4A4` |
+| Header | `#FFFFFF` | `#181818` |
+| Page | `#F3F3F3` | `#1E1E1E` |
+| Card surface | `#FFFFFF` | `#252526` |
+| Secondary surface | `#F8F8F8` | `#2A2D2E` |
+| Elevated surface | `#EAEAEA` | `#333333` |
+| Border | `#E5E5E5` | `#333333` |
+| Accent text | `#005FB8` | `#3794FF` |
+| Primary button | `#0078D4` | `#0078D4` |
+| Primary text | `#1E1E1E` | `#CCCCCC` |
+| Secondary text | `#595959` | `#9D9D9D` |
+| Correct | `#0F766E` | `#4EC9B0` |
+| Incorrect | `#CD3131` | `#F48771` |
 
-The palette is centralized in [`src/styles/tokens.css`](../src/styles/tokens.css). Muted text is darkened in light mode and brightened in dark mode for legibility. Inter Variable is used for UI, JetBrains Mono Variable for code, line numbers, and compact counters. Both Latin WOFF2 resources are self-hosted. Display text is 30–40 px, quiz titles 22–27 px, body 15 px, and code 13 px.
+The palette is centralized in [`src/styles/tokens.css`](../src/styles/tokens.css). Existing token names are preserved so every surface adopts the language through one file; semantic aliases (`--header`, `--accent-ink`, `--syn-*`, `--space-1…6`, `--radius-sm…xl`) were added for the new layouts. Dark-mode soft surfaces use `#172A40` rather than the reference `#1F334D` so `#3794FF` text keeps at least 4.5:1 contrast.
+
+### Typography
+
+The Stitch reference specifies Iosevka Charon, Instrument Sans and Iosevka Charon Mono. Those families are not bundled or licensed in this repository, so Kidquill keeps its locally hosted, optimized WOFF2 faces instead of adding broken external font requests: **Inter Variable** for UI and headings, **JetBrains Mono Variable** for code, line numbers and counters. The type scale follows the reference's sizes (28–36 px display headings, 20 px section headings, 17 px card titles, 14 px body, 12 px labels, 13 px code).
+
 
 ## v1.1 direction and token ladder
 
@@ -40,9 +49,9 @@ Surfaces are flat panels separated by hairlines. There are no decorative gradien
 
 ## Layout and controls
 
-- Dashboard width: up to 1280 px including gutters. Focused quiz content: up to 720 px.
-- Desktop uses a sticky sidebar; tablet and mobile use bottom navigation. The quiz always uses a compact header.
-- Cards use a 16 px radius, buttons 12 px, and dialogs 20 px. Interactive buttons and navigation have at least 48 px height. Settings rows give the checkbox label a full-row touch target.
+- Dashboard width: up to 1280 px including gutters. Focused quiz content: up to 1040 px including the question map.
+- Desktop uses a sticky two-tier header; tablet and mobile use bottom navigation. The quiz always uses a compact header.
+- Cards use a 20 px radius (16 px for nested rows), buttons and inputs 10 px, dialogs 20 px. Interactive buttons and navigation have at least 48 px height. Settings rows give the checkbox label a full-row touch target.
 - Code scrolls inside a named, keyboard-focusable region. Text wraps in cards and answer rows. At compact widths the roadmap drops repeated Beginner labels to make room for topic descriptions.
 
 ## Feedback and accessibility

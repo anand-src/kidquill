@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('pre-caches student learning without pre-caching Studio and handles an offline admin route', async ({ page, context }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Practice. Improve. Compete.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome to Kidquill' })).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))

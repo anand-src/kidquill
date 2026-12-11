@@ -1,39 +1,79 @@
+/*
+ * Kidquill design tokens (v1.5.0 Stitch integration).
+ *
+ * One shared token system for every student surface. The names used by
+ * existing components are preserved; their values now follow the Stitch
+ * charcoal + VS Code blue visual language. New semantic aliases are added
+ * at the end for surfaces that need a more specific role.
+ */
 :root {
   font-family: 'Inter Variable', Inter, system-ui, sans-serif;
-  --mono: 'JetBrains Mono Variable', monospace;
-  --bg: #f6f7f9;
-  --bg-sunken: #eef0f4;
+  --font-display: 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-body: 'Inter Variable', Inter, system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', monospace;
+
+  /* Stitch light theme */
+  --bg: #f3f3f3;
+  --bg-sunken: #eaeaea;
   --surface: #ffffff;
-  --surface-2: #f1f3f6;
-  --surface-3: #e9edf2;
-  --text: #111827;
-  --subtle: #5b6779;
-  --border: #e2e6ed;
-  --border-strong: #c9d1dd;
-  --primary: #4f46e5;
-  --primary-button: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-soft: #eef0ff;
-  --tint: #eef0ff;
-  --success: #15803d;
-  --success-bg: #eaf8ef;
-  --error: #b91c1c;
-  --error-bg: #fff0f0;
-  --warning: #a6450b;
-  --warning-bg: #fff4e4;
-  --hero: #17183a;
-  --hero-ink: #fff;
-  --hero-muted: #c5c7e5;
-  --terminal: #101226;
-  --terminal-border: #414366;
-  --terminal-muted: #9d9ec5;
-  --terminal-keyword: #c1a6ff;
-  --terminal-string: #83dfc4;
-  --terminal-call: #a3b6ff;
-  --radius: 12px;
-  --button-radius: 8px;
-  --small-radius: 6px;
+  --surface-2: #f8f8f8;
+  --surface-3: #eaeaea;
+  --text: #1e1e1e;
+  --subtle: #595959;
+  --border: #e5e5e5;
+  --border-strong: #d4d4d4;
+  --primary: #005fb8;
+  --primary-button: #0078d4;
+  --primary-hover: #0069ba;
+  --primary-soft: #e4f0fb;
+  --tint: #e4f0fb;
+  --accent-ink: #004e8c;
+  --success: #0f766e;
+  --success-bg: #e6f7f4;
+  --error: #cd3131;
+  --error-bg: #fdecec;
+  --warning: #8a6100;
+  --warning-bg: #fff4d6;
+  --hero: #1e1e1e;
+  --hero-ink: #ffffff;
+  --hero-muted: #cccccc;
+  --terminal: #181818;
+  --terminal-border: #333333;
+  --terminal-muted: #9d9d9d;
+  --terminal-keyword: #c586c0;
+  --terminal-string: #ce9178;
+  --terminal-call: #dcdcaa;
+  --header: #ffffff;
+  --header-ink: #1e1e1e;
+  --code-bg: #181818;
+  --code-ink: #d4d4d4;
+  --syn-keyword: #c586c0;
+  --syn-type: #569cd6;
+  --syn-func: #dcdcaa;
+  --syn-string: #ce9178;
+  --syn-number: #b5cea8;
+  --syn-var: #9cdcfe;
+  --syn-comment: #6a9955;
+
+  /* Shape */
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --button-radius: 10px;
+  --small-radius: 8px;
   --pill: 999px;
+
+  /* Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Elevation: restrained, never glowing */
   --shadow-xs: 0 1px 2px rgb(15 23 42 / 5%);
   --shadow-sm: 0 1px 2px rgb(15 23 42 / 4%), 0 2px 8px -2px rgb(15 23 42 / 6%);
   --shadow-md: 0 2px 4px rgb(15 23 42 / 4%), 0 12px 28px -12px rgb(15 23 42 / 14%);
@@ -41,64 +81,88 @@
   --shadow: var(--shadow-xs);
   --focus-ring: color-mix(in srgb, var(--primary) 60%, transparent);
   --overlay: rgb(8 12 27 / 55%);
-  --skeleton-base: #e9edf2;
-  --skeleton-sheen: #f4f6f9;
-  --progress-from: #4f46e5;
-  --progress-to: #7c6cff;
+  --skeleton-base: #e9e9e9;
+  --skeleton-sheen: #f6f6f6;
+  --progress-from: #0078d4;
+  --progress-to: #0078d4;
   --sidebar-width: 232px;
   --ease: cubic-bezier(.2, .7, .3, 1);
+  --ease-out: cubic-bezier(.2, 0, 0, 1);
   --duration: 150ms;
-  --type-page: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
-  --type-section: clamp(1.25rem, 1.15rem + .4vw, 1.375rem);
-  --type-card: 1.125rem;
-  --type-article: 1.0625rem;
-  --type-body: 1rem;
-  --type-nav: .875rem;
-  --type-support: .875rem;
-  --type-meta: .78125rem;
-  --type-code: .875rem;
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+
+  /* Typography scale */
+  --type-page: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  --type-section: 1.25rem;
+  --type-card: 1.0625rem;
+  --type-article: 0.9375rem;
+  --type-body: 0.875rem;
+  --type-nav: 0.875rem;
+  --type-support: 0.875rem;
+  --type-meta: 0.75rem;
+  --type-code: 0.8125rem;
   --leading-tight: 1.25;
-  --leading-body: 1.6;
-  --leading-reading: 1.72;
+  --leading-body: 1.55;
+  --leading-reading: 1.7;
   --leading-code: 1.6;
   color-scheme: light;
 }
+
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0b0d12;
-  --bg-sunken: #06070a;
-  --surface: #12151c;
-  --surface-2: #171b23;
-  --surface-3: #1e232d;
-  --text: #eef1f6;
-  --subtle: #9aa6b8;
-  --border: #242a34;
-  --border-strong: #333b48;
-  --primary: #a5acff;
-  --primary-button: #5148db;
-  --primary-hover: #4a41ce;
-  --primary-soft: #1d1f36;
-  --tint: #1d1f36;
-  --success: #4ade80;
-  --success-bg: #143024;
-  --error: #fda4a4;
-  --error-bg: #331f24;
-  --warning: #fbbf24;
-  --warning-bg: #332918;
-  --hero: #14152e;
-  --hero-ink: #f7f8ff;
-  --hero-muted: #c5c7e5;
-  --terminal: #0c0e1c;
-  --terminal-border: #343656;
-  --terminal-muted: #9d9ec5;
+
+  /* Stitch dark theme */
+  --bg: #1e1e1e;
+  --bg-sunken: #181818;
+  --surface: #252526;
+  --surface-2: #2a2d2e;
+  --surface-3: #333333;
+  --text: #cccccc;
+  --subtle: #9d9d9d;
+  --border: #333333;
+  --border-strong: #3c3c3c;
+  --primary: #3794ff;
+  --primary-button: #0078d4;
+  --primary-hover: #1a8ae8;
+  --primary-soft: #172a40;
+  --tint: #172a40;
+  --accent-ink: #9cdcfe;
+  --success: #4ec9b0;
+  --success-bg: #153a35;
+  --error: #f48771;
+  --error-bg: #3a1e1b;
+  --warning: #cca700;
+  --warning-bg: #332c10;
+  --hero: #181818;
+  --hero-ink: #f3f3f3;
+  --hero-muted: #9d9d9d;
+  --terminal: #181818;
+  --terminal-border: #333333;
+  --terminal-muted: #9d9d9d;
+  --terminal-keyword: #c586c0;
+  --terminal-string: #ce9178;
+  --terminal-call: #dcdcaa;
+  --header: #181818;
+  --header-ink: #cccccc;
+  --code-bg: #181818;
+  --code-ink: #d4d4d4;
+  --syn-keyword: #c586c0;
+  --syn-type: #569cd6;
+  --syn-func: #dcdcaa;
+  --syn-string: #ce9178;
+  --syn-number: #b5cea8;
+  --syn-var: #9cdcfe;
+  --syn-comment: #6a9955;
+
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 35%);
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%), 0 2px 10px -2px rgb(0 0 0 / 40%);
   --shadow-md: 0 2px 6px rgb(0 0 0 / 40%), 0 16px 32px -16px rgb(0 0 0 / 55%);
   --shadow-lg: 0 28px 70px -28px rgb(0 0 0 / 70%);
   --shadow: var(--shadow-xs);
   --overlay: rgb(0 0 0 / 62%);
-  --skeleton-base: #1b1f27;
-  --skeleton-sheen: #242932;
-  --progress-from: #7b74f0;
-  --progress-to: #a5acff;
+  --skeleton-base: #2a2d2e;
+  --skeleton-sheen: #333333;
+  --progress-from: #3794ff;
+  --progress-to: #3794ff;
 }

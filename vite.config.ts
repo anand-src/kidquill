@@ -8,6 +8,22 @@ import { join } from 'node:path'
 export default defineConfig({
   base: '/',
   plugins: [react(), tailwind(), {
+    name: 'font-preloads',
+    // Preload the locally hosted WOFF2 faces using their hashed build names so
+    // text does not swap metrics after first paint.
+    transformIndexHtml(html, context) {
+      if (!context.bundle) return html
+      const fonts = Object.keys(context.bundle).filter(file => file.endsWith('.woff2'))
+      return {
+        html,
+        tags: fonts.map(file => ({
+          tag: 'link',
+          attrs: { rel: 'preload', href: `/${file}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+          injectTo: 'head-prepend' as const,
+        })),
+      }
+    },
+  }, {
     name: 'codequiz-offline',
     apply: 'build',
     async writeBundle({ dir = 'dist' }) {

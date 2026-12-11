@@ -1,5 +1,14 @@
 # Changelog
 
+## Kidquill v1.5.0 UI integration — Stitch design system (2026-12-11)
+
+- Integrated the supplied Stitch HTML as one shared charcoal/blue token system rather than new documents: updated `tokens.css`, added a scoped layer to `global.css`, and restyled every student surface without changing routes, stores, services, grading or XP rules.
+- Redesigned Home around immediate practice with real data: greeting, dynamic C/Python bank cards, unfinished-quiz resume, Daily Challenge, six practice modes, performance summary, lazy weekly leaderboard preview and recent activity.
+- Switched code highlighting to Shiki's VS Code Dark+ theme, aligned the quiz workspace with the reference, and kept every interactive element wired to its real action.
+- Removed the duplicate Home Quick Quiz card, the broken `/node_modules/...` font preload and the Home entrance fade. Question banks now load at idle with reserved card space so the deferred load does not shift layout.
+- Kept Inter Variable and JetBrains Mono Variable because the reference families are not bundled or licensed in the repository.
+- See [release notes](RELEASE_V1_5_0.md) for verification, performance and remaining deployment steps.
+
 ## Kidquill v1.5.0 — Quiz First
 
 - Replaced the student lesson roadmap and reader with a quiz-first homepage and Practice. Archived lessons, objective records and canonical quiz mappings remain available internally.

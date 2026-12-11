@@ -47,6 +47,7 @@ export function AppShell() {
           <span aria-label={`${summary.streak.current}-day streak`}><Flame size={16} aria-hidden="true" />{summary.streak.current}</span>
           <Link to="/xp" aria-label={`${summary.xp} verified XP`}><Zap size={16} aria-hidden="true" />{summary.xp.toLocaleString()}</Link>
         </div>}
+        <Link to="/bookmarks" className="icon-button desktop-profile" aria-label="Saved questions"><Bookmark size={19} aria-hidden="true" /></Link>
         <button className="icon-button" aria-label={`Theme: ${theme}. Switch theme`} onClick={() => {
           update({ theme: theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system' }); play('click')
         }}><ThemeIcon size={19} aria-hidden="true" /></button>

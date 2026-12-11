@@ -84,7 +84,7 @@ try {
   page.on('requestfailed', request => errors.push(`${request.method()} ${request.url()} ${request.failure()?.errorText ?? ''}`))
 
   const routes = [
-    ['/', 'Practice. Improve. Compete.'],
+    ['/', 'Welcome to Kidquill'],
     ['/#/practice', 'Practice'],
     ['/#/practice/c', 'Topics in C Programming'],
     ['/#/practice/python', 'Topics in Python Programming'],

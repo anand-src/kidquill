@@ -82,6 +82,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await learner.getByRole('button', { name: 'Check answer' }).click()
     await expect(learner.getByRole('heading', { name: 'Correct!' })).toBeVisible()
     await learner.getByRole('button', { name: 'See results' }).click()
+    await learner.waitForURL(/\/#\/results\//)
     await expect(learner.getByText('Fixture return types · v1')).toBeVisible()
     await expect(learner.getByText('100%', { exact: true })).toBeVisible()
     await learner.waitForTimeout(700)

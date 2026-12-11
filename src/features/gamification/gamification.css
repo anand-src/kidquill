@@ -1,33 +1,33 @@
 /* Gamification surface: restrained, token-driven, readable in both themes. */
 :root {
-  --xp: #b45309;
-  --xp-bg: #fff6e5;
-  --xp-border: #f2d29b;
-  --streak: #c2410c;
+  --xp: #8a6100;
+  --xp-bg: #fff4d6;
+  --xp-border: #e8cfa0;
+  --streak: #b45309;
   --streak-bg: #fff1e8;
-  --rank-gold: #a16207;
-  --rank-gold-bg: #fdf3d3;
-  --rank-silver: #64748b;
-  --rank-silver-bg: #f1f5f9;
+  --rank-gold: #8a6100;
+  --rank-gold-bg: #fff4d6;
+  --rank-silver: #595959;
+  --rank-silver-bg: #f3f3f3;
   --rank-bronze: #9a5b32;
   --rank-bronze-bg: #fbeee4;
-  --achieved: #15803d;
-  --achieved-bg: #eaf8ef;
+  --achieved: #0f766e;
+  --achieved-bg: #e6f7f4;
 }
 :root[data-theme='dark'] {
-  --xp: #fbbf24;
-  --xp-bg: #2a2113;
-  --xp-border: #4d3a17;
-  --streak: #fb923c;
-  --streak-bg: #2b1d14;
-  --rank-gold: #fcd34d;
-  --rank-gold-bg: #2a2412;
-  --rank-silver: #cbd5e1;
-  --rank-silver-bg: #1c222b;
-  --rank-bronze: #e0a382;
-  --rank-bronze-bg: #2a1e17;
-  --achieved: #4ade80;
-  --achieved-bg: #143024;
+  --xp: #dcdcaa;
+  --xp-bg: #2e2b1c;
+  --xp-border: #4d4726;
+  --streak: #ce9178;
+  --streak-bg: #2e211c;
+  --rank-gold: #dcdcaa;
+  --rank-gold-bg: #2e2b1c;
+  --rank-silver: #cccccc;
+  --rank-silver-bg: #2a2d2e;
+  --rank-bronze: #ce9178;
+  --rank-bronze-bg: #2a211c;
+  --achieved: #4ec9b0;
+  --achieved-bg: #153a35;
 }
 
 /* Avatars */

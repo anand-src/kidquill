@@ -99,7 +99,12 @@ test.describe('guest gamification surfaces', () => {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 950 })
       await theme(page, scheme)
       await mockApi(page)
+      // Synchronize on the actual ranking response instead of racing the
+      // lazy route + RPC under parallel workers.
+      const standings = page.waitForResponse(response =>
+        response.url().includes('/rpc/kidquill_leaderboard') && response.ok())
       await page.goto('/#/leaderboard')
+      await standings
       await expect(page.getByRole('heading', { name: 'Learn, earn and compete' })).toBeVisible()
       await expect(page.getByText('@anand_codes').first()).toBeVisible()
       await fit(page, width)
