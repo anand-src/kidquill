@@ -14,7 +14,7 @@ export function AnswerReward({ sessionId, attempt }: {
   attempt?: { questionId: string; correct: boolean; at: number }
 }) {
   const user = useAccount(state => state.user)
-  const [line, setLine] = useState<{ points: number; pending: boolean }>()
+  const [line, setLine] = useState<{ points: number; pending: boolean; eligible: boolean }>()
 
   useEffect(() => {
     if (!user || !attempt) { setLine(undefined); return }
@@ -29,8 +29,8 @@ export function AnswerReward({ sessionId, attempt }: {
       const pendingRow = database.scope
         ? (await database.evidencePending.get(`session/${sessionId}`)) ?? (await database.pending.get(`session/${sessionId}`))
         : undefined
-      if (active) setLine({ points, pending: points === 0 && Boolean(pendingRow) })
-    }, () => { if (active) setLine({ points: 0, pending: true }) })
+      if (active) setLine({ points, pending: points === 0 && Boolean(pendingRow), eligible: result.eligible })
+    }, () => { if (active) setLine({ points: 0, pending: true, eligible: false }) })
     return () => { active = false }
   }, [sessionId, attempt, user])
 
@@ -38,5 +38,6 @@ export function AnswerReward({ sessionId, attempt }: {
   if (line.pending) return <p className="reward-pending"><CloudOff size={13} aria-hidden="true" /> XP pending synchronization</p>
   if (!attempt.correct) return <p className="reward-line is-empty">No XP for an incorrect answer · review the explanation and retry</p>
   if (line.points > 0) return <p className="reward-line"><Zap size={13} aria-hidden="true" /> +{line.points} verified XP</p>
+  if (!line.eligible) return <p className="reward-line is-empty"><CloudOff size={13} aria-hidden="true" /> Practice saved · competitive XP needs a verified online session</p>
   return <p className="reward-line is-empty"><Sparkles size={13} aria-hidden="true" /> No additional XP · this question was already rewarded</p>
 }

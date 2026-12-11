@@ -52,5 +52,6 @@ export function ResultsGamification({ sessionId }: { sessionId: string }) {
       <div className="panel-actions"><Link className="button quiet" to="/achievements">Achievements</Link><Link className="button quiet" to="/leaderboard">Leaderboard</Link></div>
     </div>}
     {pending && <p className="reward-pending">XP pending synchronization. Reconnect to verify this session.</p>}
+    {rewards && !rewards.eligible && !pending && <p className="reward-pending">This session was not server-issued. Practice is saved, but no competitive XP was awarded.</p>}
   </section>
 }

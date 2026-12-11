@@ -3,7 +3,8 @@ import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { lessonPath } from '../../data/lesson-index'
 import { play } from '../../services/audio'
-import { postponeRevision, startAdaptiveSession } from '../../services/database'
+import { postponeRevision } from '../../services/database'
+import { startVerifiedAdaptiveSession } from '../gamification/session'
 import { dayMs, revisionDate, utcDay, type RevisionItem } from './engine/revision'
 import { selectPractice } from './engine/practice'
 import { difficultyLevels, recommendDifficulty } from './engine/difficulty'
@@ -41,7 +42,7 @@ export default function AdaptivePage(props: LearningProps) {
     setBusy(true)
     setError('')
     try {
-      const session = await startAdaptiveSession(plan.questions.map(question => question.id), plan.mode, course.id)
+      const session = await startVerifiedAdaptiveSession(plan.questions.map(question => question.id), plan.mode, course.id)
       play('click')
       navigate(`/quiz/${session.id}`)
     } catch { setError('Could not start practice. Please try again.') }

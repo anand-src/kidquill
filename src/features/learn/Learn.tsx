@@ -7,7 +7,8 @@ import { courseFinalAssessment, coursePracticeSets, courseRevisionSets, sameQues
 import { sectionsFor } from '../../data/course-sections'
 import type { Question } from '../../data/schema'
 import { play } from '../../services/audio'
-import { startAdaptiveSession, startSession, type LessonProgress } from '../../services/database'
+import { type LessonProgress } from '../../services/database'
+import { startVerifiedAdaptiveSession, startVerifiedSession } from '../gamification/session'
 import { ProgressBar } from '../../components/ui'
 import { CourseMark } from '../../components/CourseMark'
 import type { Session } from '../quiz/engine'
@@ -34,13 +35,13 @@ export default function Learn({ sessions, progress }: { sessions: Session[]; pro
     return () => { current = false }
   }, [language, topic])
   if ((id && !language) || (topicId && !topic)) return <section className="card empty"><h1>Lesson unavailable</h1><Link to="/learn">Back to Learn</Link></section>
-  async function start(ids: string[], kind: Session['kind'] = 'lesson') {
+  async function start(ids: string[], kind: 'lesson' | 'review' = 'lesson') {
     if (!language || !topic || pending) return
     setPending(ids[0])
     setError('')
     play('click')
     try {
-      const session = await startSession(language.id, topic.id, ids, kind)
+      const session = await startVerifiedSession(language.id, topic.id, ids, kind)
       navigate(`/quiz/${session.id}`)
     } catch { setError('Could not start this lesson. Please try again.') }
     finally { setPending(undefined) }
@@ -52,7 +53,7 @@ export default function Learn({ sessions, progress }: { sessions: Session[]; pro
     setError('')
     play('click')
     try {
-      const session = await startAdaptiveSession(ids, mode, language.id)
+      const session = await startVerifiedAdaptiveSession(ids, mode, language.id)
       navigate(`/quiz/${session.id}`)
     } catch { setError('Could not start this practice. Please try again.') }
     finally { setPending(undefined) }

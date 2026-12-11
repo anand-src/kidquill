@@ -321,10 +321,12 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
         if (event.key !== 'Tab') return
         const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
           .filter(element => element.getClientRects().length > 0)
-        const edge = event.shiftKey ? stops[0] : stops.at(-1)
-        if (event.target !== edge) return
+        if (stops.length === 0) return
+        const index = stops.indexOf(event.target as HTMLElement)
         event.preventDefault()
-        ;(event.shiftKey ? stops.at(-1) : stops[0])?.focus()
+        if (index === -1) { stops[0].focus(); return }
+        const next = event.shiftKey ? (index - 1 + stops.length) % stops.length : (index + 1) % stops.length
+        stops[next].focus()
       }}>
       <div className="studio-sidebar-top">
         <Link to={adminHref()} aria-label="Studio overview" className="studio-sidebar-brand">

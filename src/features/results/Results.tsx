@@ -5,7 +5,7 @@ import { animate } from 'motion/mini'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { languages } from '../../data/curriculum'
 import { play } from '../../services/audio'
-import { startAdaptiveSession, startSession } from '../../services/database'
+import { startVerifiedAdaptiveSession, startVerifiedSession } from '../gamification/session'
 import type { Session } from '../quiz/engine'
 import type { Question } from '../../data/schema'
 import { practiceLabels } from '../adaptive/modes'
@@ -61,7 +61,7 @@ export default function Results({ sessions }: { sessions: Session[] }) {
     setPending(true)
     try {
       const ids = wrong.map(a => a.questionId)
-      const result = session.mode ? await startAdaptiveSession(ids, 'mistakes') : await startSession(session.language, session.topic, ids, 'review')
+      const result = session.mode ? await startVerifiedAdaptiveSession(ids, 'mistakes', session.language) : await startVerifiedSession(session.language, session.topic, ids, 'review')
       navigate(`/quiz/${result.id}`)
     } catch { setError('Could not start review. Please try again.') }
     finally { setPending(false) }

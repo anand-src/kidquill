@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { languages, loadBank } from '../../data/curriculum'
 import type { Question } from '../../data/schema'
 import { play } from '../../services/audio'
-import { startSession, toggleBookmark } from '../../services/database'
+import { toggleBookmark } from '../../services/database'
+import { startVerifiedSession } from '../gamification/session'
 
 export default function Bookmarks({ saved }: { saved: Set<string> }) {
   const [bank, setBank] = useState<Question[]>()
@@ -23,7 +24,7 @@ export default function Bookmarks({ saved }: { saved: Set<string> }) {
   async function practice(q: Question) {
     setPending(true)
     try {
-      const session = await startSession(q.language, q.topic, [q.id], 'review')
+      const session = await startVerifiedSession(q.language, q.topic, [q.id], 'review')
       navigate(`/quiz/${session.id}`)
     } catch { setError('Could not start practice.') }
     finally { setPending(false) }

@@ -129,6 +129,7 @@ declare
   recent jsonb;
 begin
   if uid is null then raise exception 'Sign in to read your progress' using errcode = '42501'; end if;
+  perform kidquill_private.kq_finalize_due_weeks();
   today := kidquill_private.kq_ist_date();
   week := kidquill_private.kq_week_start(today);
   month := kidquill_private.kq_month_start(today);
@@ -175,6 +176,67 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Server-issued learning session identity
+-- ---------------------------------------------------------------------------
+create function public.kidquill_start_learning_session(p_language text, p_topic text, p_kind text, p_mode text,
+  p_question_ids text[], p_question_versions integer[] default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  ids text[] := p_question_ids;
+  versions integer[];
+  derived text;
+  granted uuid := gen_random_uuid();
+  recent integer;
+begin
+  if uid is null then raise exception 'Sign in to start a rewarded session' using errcode = '42501'; end if;
+  if p_kind is null or p_kind not in ('lesson','review','adaptive')
+     or ids is null or cardinality(ids) not between 1 and 320
+     or cardinality(ids) <> cardinality(array(select distinct value from unnest(ids) value)) then
+    raise exception 'Invalid learning session' using errcode = '22023';
+  end if;
+  select count(*) into recent from kidquill_private.learning_session_grants
+    where user_id = uid and issued_at > clock_timestamp() - interval '1 hour';
+  if recent >= 200 then raise exception 'Too many sessions. Try again later.' using errcode = '22023'; end if;
+  if (select count(distinct id) from kidquill_private.question_versions where id = any(ids)) <> cardinality(ids) then
+    raise exception 'Unknown question in session' using errcode = '22023';
+  end if;
+  select language into derived from kidquill_private.question_versions where id = ids[1] limit 1;
+  if derived is null or p_language is distinct from derived
+     or exists(select 1 from kidquill_private.question_versions where id = any(ids) and language is distinct from derived) then
+    raise exception 'Mixed or invalid question languages' using errcode = '22023';
+  end if;
+  if p_kind in ('lesson','review') then
+    if p_mode is not null or coalesce(p_topic, '') = '' then
+      raise exception 'Invalid lesson session' using errcode = '22023'; end if;
+    if p_kind = 'lesson' then
+      if not exists(select 1 from kidquill_private.lesson_sets
+        where language = derived and topic = p_topic and question_ids = ids) then
+        raise exception 'Unknown lesson set' using errcode = '22023'; end if;
+    elsif (select count(*) from kidquill_private.question_keys
+      where id = any(ids) and language = derived and topic = p_topic) <> cardinality(ids) then
+      raise exception 'Review questions must belong to the course topic' using errcode = '22023';
+    end if;
+    versions := array_fill(1, array[cardinality(ids)]);
+  else
+    if p_topic is distinct from 'adaptive'
+       or p_mode not in ('diagnostic','weak','mistakes','lessons','mixed','challenge','revision') then
+      raise exception 'Invalid adaptive session' using errcode = '22023'; end if;
+    versions := coalesce(p_question_versions, array_fill(1, array[cardinality(ids)]));
+    if cardinality(versions) <> cardinality(ids) or exists(
+      select 1 from unnest(ids, versions) as item(id, version)
+      where not exists(select 1 from kidquill_private.question_versions v
+        where v.id = item.id and v.version = item.version and v.language = derived)) then
+      raise exception 'Unknown question version' using errcode = '22023';
+    end if;
+  end if;
+  insert into kidquill_private.learning_session_grants(session_id, user_id, language, topic, kind, mode, question_ids, question_versions)
+    values (granted, uid, derived, p_topic, p_kind, p_mode, ids, versions);
+  return jsonb_build_object('sessionId', granted, 'language', derived, 'topic', p_topic, 'kind', p_kind,
+    'questionIds', ids, 'questionVersions', versions, 'timeZone', 'Asia/Kolkata');
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- Leaderboard
 -- ---------------------------------------------------------------------------
 create function public.kidquill_leaderboard(p_period text default 'weekly', p_language text default 'overall',
@@ -191,6 +253,7 @@ begin
   if p_limit is null or p_limit not between 1 and 50 or p_offset is null or p_offset not between 0 and 100000 then
     raise exception 'Invalid leaderboard page' using errcode = '22023'; end if;
   p_period := coalesce(p_period, 'weekly'); p_language := coalesce(p_language, 'overall');
+  perform kidquill_private.kq_finalize_due_weeks();
   if p_period = 'weekly' then
     start_date := kidquill_private.kq_week_start(kidquill_private.kq_ist_date());
     end_date := start_date + 7;
@@ -356,35 +419,39 @@ end $$;
 
 create function public.kidquill_session_rewards(p_session text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare uid uuid := auth.uid(); lines jsonb; total bigint;
+declare uid uuid := auth.uid(); lines jsonb; total bigint; eligible boolean := false;
 begin
   if uid is null then raise exception 'Sign in to read rewards' using errcode = '42501'; end if;
   if coalesce(p_session, '') !~ '^[a-zA-Z0-9_-]{1,240}$' then
     raise exception 'Invalid session' using errcode = '22023'; end if;
+  if p_session ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    eligible := exists(select 1 from kidquill_private.learning_session_grants
+        where session_id = p_session::uuid and user_id = uid)
+      or exists(select 1 from kidquill_private.published_quiz_runs
+        where run_id = p_session::uuid and learner_id = uid);
+  end if;
   select coalesce(jsonb_agg(jsonb_build_object('type', event_type, 'points', points,
       'questionId', question_id, 'language', language) order by awarded_at, id), '[]'::jsonb),
     coalesce(sum(points), 0) into lines, total
     from public.kidquill_xp_events where user_id = uid and session_id = p_session;
-  return jsonb_build_object('sessionId', p_session, 'total', total, 'lines', lines);
+  return jsonb_build_object('sessionId', p_session, 'total', total, 'lines', lines, 'eligible', eligible);
 end $$;
 
 -- ---------------------------------------------------------------------------
--- Weekly finalization (idempotent, deterministic, only for ended Mondays)
+-- Weekly finalization (idempotent, deterministic, only for ended Mondays).
+-- The private worker runs lazily from leaderboard/summary reads, so no paid
+-- scheduler or external job is required.
 -- ---------------------------------------------------------------------------
-create function public.kidquill_finalize_weekly(p_week_start date) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+create function kidquill_private.kq_finalize_week(p_week_start date) returns jsonb
+language plpgsql set search_path = '' as $$
 declare
-  uid uuid := auth.uid();
   existing kidquill_private.weekly_periods%rowtype;
   champions uuid[]; ranking jsonb; start_at timestamptz; end_at timestamptz;
 begin
-  if uid is null or not public.kidquill_is_admin() then
-    raise exception 'Studio permission required' using errcode = '42501'; end if;
   if p_week_start is null or extract(isodow from p_week_start) <> 1 then
     raise exception 'A Monday is required' using errcode = '22023'; end if;
   if p_week_start >= kidquill_private.kq_week_start(kidquill_private.kq_ist_date()) then
     raise exception 'This competition week has not ended' using errcode = '22023'; end if;
-  -- Concurrent finalizations serialize; the primary key is the final guarantee.
   perform pg_advisory_xact_lock(hashtextextended('weekly:' || p_week_start::text, 0));
   select * into existing from kidquill_private.weekly_periods where week_start = p_week_start;
   if found then
@@ -412,6 +479,34 @@ begin
     select unnest(champions), 'weekly_champion' on conflict do nothing;
   return jsonb_build_object('weekStart', p_week_start, 'finalizedAt', clock_timestamp(),
     'alreadyFinalized', false, 'ranking', ranking);
+end $$;
+revoke all on function kidquill_private.kq_finalize_week(date) from public, anon, authenticated, service_role;
+
+create function kidquill_private.kq_finalize_due_weeks() returns void
+language plpgsql set search_path = '' as $$
+declare current_week date := kidquill_private.kq_week_start(kidquill_private.kq_ist_date()); due date;
+begin
+  -- Bounded lookback keeps each read cheap. Older weeks can still be finalized
+  -- explicitly by an administrator.
+  for due in select (current_week - 56 + step * 7)::date from generate_series(0, 7) step loop
+    if not exists(select 1 from kidquill_private.weekly_periods where week_start = due) then
+      begin
+        perform kidquill_private.kq_finalize_week(due);
+      exception when others then
+        -- Never break a learner's read because background finalization failed.
+        raise warning 'Weekly finalization for % was deferred: %', due, sqlerrm;
+      end;
+    end if;
+  end loop;
+end $$;
+revoke all on function kidquill_private.kq_finalize_due_weeks() from public, anon, authenticated, service_role;
+
+create function public.kidquill_finalize_weekly(p_week_start date) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not public.kidquill_is_admin() then
+    raise exception 'Studio permission required' using errcode = '42501'; end if;
+  return kidquill_private.kq_finalize_week(p_week_start);
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -532,6 +627,7 @@ revoke all on function public.kidquill_check_username(text), public.kidquill_sav
   public.kidquill_my_profile(), public.kidquill_gamification_summary(), public.kidquill_leaderboard(text,text,integer,integer),
   public.kidquill_my_rank(text,text), public.kidquill_public_profile(text), public.kidquill_xp_history(integer,integer),
   public.kidquill_achievements(), public.kidquill_session_rewards(text), public.kidquill_finalize_weekly(date),
+  public.kidquill_start_learning_session(text,text,text,text,text[],integer[]),
   public.kidquill_admin_leaderboard(text,text,text,integer,integer), public.kidquill_admin_moderate(uuid,text,text),
   public.kidquill_admin_adjust_xp(uuid,integer,text), public.kidquill_admin_audit(integer)
   from public, anon, authenticated, service_role;
@@ -540,7 +636,8 @@ grant execute on function public.kidquill_leaderboard(text,text,integer,integer)
 grant execute on function public.kidquill_check_username(text), public.kidquill_save_profile(text,text,text,boolean,boolean,boolean,boolean),
   public.kidquill_my_profile(), public.kidquill_gamification_summary(), public.kidquill_my_rank(text,text),
   public.kidquill_xp_history(integer,integer), public.kidquill_achievements(), public.kidquill_session_rewards(text),
-  public.kidquill_finalize_weekly(date), public.kidquill_admin_leaderboard(text,text,text,integer,integer),
+  public.kidquill_finalize_weekly(date), public.kidquill_start_learning_session(text,text,text,text,text[],integer[]),
+  public.kidquill_admin_leaderboard(text,text,text,integer,integer),
   public.kidquill_admin_moderate(uuid,text,text), public.kidquill_admin_adjust_xp(uuid,integer,text),
   public.kidquill_admin_audit(integer) to authenticated;
 

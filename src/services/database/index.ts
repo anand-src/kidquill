@@ -103,7 +103,7 @@ export async function queueRecord(database: LearningDatabase, kind: RecordKind, 
   const revision = await database.versions.get(key)
   await database.pending.put({ key, kind, id, content, base: prior?.base ?? revision?.revision ?? 0, nonce: crypto.randomUUID(), preserve })
 }
-export async function startSession(language: string, topic: string, questionIds: string[], kind: Session['kind'] = 'lesson', database = workspaceDatabase(), mode?: PracticeMode) {
+export async function startSession(language: string, topic: string, questionIds: string[], kind: Session['kind'] = 'lesson', database = workspaceDatabase(), mode?: PracticeMode, issuedId?: string) {
   const { sessionSchema } = await import('../../features/quiz/engine')
   return database.transaction('rw', writableTables(database), async () => {
     const matching = await database.sessions.where('[language+topic]').equals([language, topic]).toArray()
@@ -111,7 +111,7 @@ export async function startSession(language: string, topic: string, questionIds:
     if (active) return active
     const now = Date.now()
     const session = sessionSchema.parse({
-      id: crypto.randomUUID(), language, topic, questionIds, kind, mode, status: 'active', attempts: [], index: 0, startedAt: now, updatedAt: now,
+      id: issuedId ?? crypto.randomUUID(), language, topic, questionIds, kind, mode, status: 'active', attempts: [], index: 0, startedAt: now, updatedAt: now,
     })
     await database.sessions.add(session)
     if (isHostedPractice(session)) await queueRecord(database, 'session', session.id, session)
@@ -119,8 +119,8 @@ export async function startSession(language: string, topic: string, questionIds:
     return session
   })
 }
-export function startAdaptiveSession(questionIds: string[], mode: PracticeMode, language = 'c') {
-  return startSession(language, 'adaptive', questionIds, 'adaptive', workspaceDatabase(), mode)
+export function startAdaptiveSession(questionIds: string[], mode: PracticeMode, language = 'c', issuedId?: string) {
+  return startSession(language, 'adaptive', questionIds, 'adaptive', workspaceDatabase(), mode, issuedId)
 }
 /** Starts a session against one immutable published quiz version. */
 export async function startQuizSession(quiz: {

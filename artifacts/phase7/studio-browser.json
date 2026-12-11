@@ -2,17 +2,13 @@
   "config": {
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
-      "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\node_modules\\@playwright\\test\\cli.js",
+      "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\node_modules\\@playwright\\test\\cli.js",
       "test",
       "--config",
-      "playwright.studio.config.ts",
-      "--project=Chrome",
-      "tests/studio-browser/auth-isolation.spec.ts",
-      "--output",
-      "C:\\Users\\anand\\AppData\\Local\\Temp/opencode/studio21-auth"
+      "playwright.studio.config.ts"
     ],
-    "configFile": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\playwright.studio.config.ts",
-    "rootDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
+    "configFile": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\playwright.studio.config.ts",
+    "rootDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -28,7 +24,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/studio21-auth",
+        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/artifacts/phase7/studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -36,7 +32,7 @@
         },
         "id": "Chrome",
         "name": "Chrome",
-        "testDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
+        "testDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -44,7 +40,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/studio21-auth",
+        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/artifacts/phase7/studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -52,7 +48,7 @@
         },
         "id": "Edge",
         "name": "Edge",
-        "testDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
+        "testDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -60,7 +56,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/studio21-auth",
+        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/artifacts/phase7/studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -68,7 +64,7 @@
         },
         "id": "Firefox",
         "name": "Firefox",
-        "testDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
+        "testDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -76,7 +72,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/studio21-auth",
+        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/artifacts/phase7/studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -84,7 +80,7 @@
         },
         "id": "WebKit",
         "name": "WebKit",
-        "testDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
+        "testDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -96,15 +92,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\studio21-auth",
+        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\artifacts\\phase7\\studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "Chrome",
-        "testDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
-        "snapshotDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
+        "testDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "snapshotDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
@@ -118,6 +114,82 @@
         "dependencies": [],
         "ignoreSnapshots": false,
         "__projectId": "Chrome"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\artifacts\\phase7\\studio-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "Edge",
+        "testDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "snapshotDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4182",
+          "serviceWorkers": "block",
+          "trace": "retain-on-failure",
+          "browserName": "chromium",
+          "channel": "msedge"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "Edge"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\artifacts\\phase7\\studio-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "Firefox",
+        "testDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "snapshotDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4182",
+          "serviceWorkers": "block",
+          "trace": "retain-on-failure",
+          "browserName": "firefox"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "Firefox"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\artifacts\\phase7\\studio-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "WebKit",
+        "testDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "snapshotDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4182",
+          "serviceWorkers": "block",
+          "trace": "retain-on-failure",
+          "browserName": "webkit"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "WebKit"
       }
     ],
     "quiet": false,
@@ -163,11 +235,11 @@
       "specs": [
         {
           "title": "Studio credentials do not open a student session in another tab",
-          "ok": false,
+          "ok": true,
           "tags": [],
           "tests": [
             {
-              "timeout": 30000,
+              "timeout": 55000,
               "annotations": [],
               "expectedStatus": "passed",
               "projectId": "Chrome",
@@ -176,53 +248,87 @@
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
-                  "status": "failed",
-                  "duration": 12537,
-                  "error": {
-                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('studio-fixture@example.test', { exact: true })\nExpected: visible\nError: strict mode violation: getByText('studio-fixture@example.test', { exact: true }) resolved to 2 elements:\n    1) <span class=\"studio-account-email\">studio-fixture@example.test</span> aka getByLabel('Administrator account menu').getByText('studio-fixture@example.test')\n    2) <span>studio-fixture@example.test</span> aka getByText('studio-fixture@example.test').nth(1)\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('studio-fixture@example.test', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('studio-fixture@example.test', { exact: true })\u001b[22m\n",
-                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('studio-fixture@example.test', { exact: true })\nExpected: visible\nError: strict mode violation: getByText('studio-fixture@example.test', { exact: true }) resolved to 2 elements:\n    1) <span class=\"studio-account-email\">studio-fixture@example.test</span> aka getByLabel('Administrator account menu').getByText('studio-fixture@example.test')\n    2) <span>studio-fixture@example.test</span> aka getByText('studio-fixture@example.test').nth(1)\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('studio-fixture@example.test', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('studio-fixture@example.test', { exact: true })\u001b[22m\n\n    at C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts:23:63",
-                    "location": {
-                      "file": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts",
-                      "column": 63,
-                      "line": 23
-                    },
-                    "snippet": " \u001b[90m 21 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'heading'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Content totals'\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\n \u001b[90m 22 |\u001b[39m     \u001b[36mawait\u001b[39m signInStudent(student\u001b[33m,\u001b[39m secondStudentEmail)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 23 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByText(adminEmail\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m }))\u001b[33m.\u001b[39mtoBeVisible()\n \u001b[90m    |\u001b[39m                                                               \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 24 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByLabel(\u001b[32m'Administrator account menu'\u001b[39m)\u001b[33m.\u001b[39mclick()\n \u001b[90m 25 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Sign out'\u001b[39m\u001b[33m,\u001b[39m exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m.\u001b[39mclick()\n \u001b[90m 26 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page)\u001b[33m.\u001b[39mtoHaveURL(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${adminPaths.login}$`\u001b[39m))"
-                  },
-                  "errors": [
-                    {
-                      "location": {
-                        "file": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts",
-                        "column": 63,
-                        "line": 23
-                      },
-                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('studio-fixture@example.test', { exact: true })\nExpected: visible\nError: strict mode violation: getByText('studio-fixture@example.test', { exact: true }) resolved to 2 elements:\n    1) <span class=\"studio-account-email\">studio-fixture@example.test</span> aka getByLabel('Administrator account menu').getByText('studio-fixture@example.test')\n    2) <span>studio-fixture@example.test</span> aka getByText('studio-fixture@example.test').nth(1)\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('studio-fixture@example.test', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('studio-fixture@example.test', { exact: true })\u001b[22m\n\n\n  21 |     await expect(page.getByRole('heading', { name: 'Content totals' })).toBeVisible()\n  22 |     await signInStudent(student, secondStudentEmail)\n> 23 |     await expect(page.getByText(adminEmail, { exact: true })).toBeVisible()\n     |                                                               ^\n  24 |     await page.getByLabel('Administrator account menu').click()\n  25 |     await page.getByRole('button', { name: 'Sign out', exact: true }).click()\n  26 |     await expect(page).toHaveURL(new RegExp(`${adminPaths.login}$`))\n    at C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts:23:63"
-                    }
-                  ],
+                  "status": "passed",
+                  "duration": 10378,
+                  "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T19:37:58.223Z",
+                  "startTime": "2026-12-11T10:23:57.729Z",
                   "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\studio21-auth\\auth-isolation-Studio-cred-c3471-dent-session-in-another-tab-Chrome\\error-context.md"
-                    },
-                    {
-                      "name": "trace",
-                      "contentType": "application/zip",
-                      "path": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\studio21-auth\\auth-isolation-Studio-cred-c3471-dent-session-in-another-tab-Chrome\\trace.zip"
-                    }
-                  ],
-                  "errorLocation": {
-                    "file": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser\\auth-isolation.spec.ts",
-                    "column": 63,
-                    "line": 23
-                  }
+                  "attachments": []
                 }
               ],
-              "status": "unexpected"
+              "status": "expected"
+            },
+            {
+              "timeout": 55000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12033,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:26:22.630Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 55000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17480,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:29:01.531Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 55000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11735,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:33:32.186Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
             }
           ],
           "id": "83d3bc5e855af2f93a19-7b184b523088b9408e14",
@@ -243,15 +349,84 @@
               "projectName": "Chrome",
               "results": [
                 {
-                  "workerIndex": 1,
+                  "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7387,
+                  "duration": 7864,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T19:38:11.942Z",
+                  "startTime": "2026-12-11T10:24:08.358Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7948,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:26:35.002Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11952,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:29:19.670Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7529,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:33:44.021Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -261,7 +436,1014 @@
           ],
           "id": "83d3bc5e855af2f93a19-4a46fd37c266d03efbea",
           "file": "auth-isolation.spec.ts",
-          "line": 34,
+          "line": 35,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "publishing.spec.ts",
+      "file": "publishing.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "publishes an imported question in a versioned quiz and retains archived attempts",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 110000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 26629,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:24:16.316Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 110000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 27257,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:26:43.053Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 110000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 42215,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:29:31.729Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 110000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 30700,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:33:51.630Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7670597a110c90863cfc-03989be956b696888cde",
+          "file": "publishing.spec.ts",
+          "line": 14,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "question-workflows.spec.ts",
+      "file": "question-workflows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "creates a question visually, generates its ID and reviews pasted duplicates",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9530,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:24:42.985Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10073,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:27:10.368Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22669,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:30:14.000Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8354,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:34:22.376Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8e8d808257be58caeb8e-57e01a84d6b74286cde1",
+          "file": "question-workflows.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "release-workflows.spec.ts",
+      "file": "release-workflows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "recovers a quiz draft after reload and previews learner feedback without writing attempts",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10820,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:24:52.662Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11018,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:27:20.590Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 25824,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:30:36.823Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9580,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:34:30.857Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5b2659e0555fb56cf346-9851250d03a0b61c2aee",
+          "file": "release-workflows.spec.ts",
+          "line": 8,
+          "column": 1
+        },
+        {
+          "title": "Excel template, 10/50/100-question imports, and retry protection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10661,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:25:03.512Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Excel upload-to-preview milliseconds",
+                      "contentType": "application/json",
+                      "body": "eyIxMCI6MTcwLCI1MCI6MTc4LCIxMDAiOjM2OH0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10883,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:27:31.619Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Excel upload-to-preview milliseconds",
+                      "contentType": "application/json",
+                      "body": "eyIxMCI6MTcwLCI1MCI6MjMwLCIxMDAiOjQwMX0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 30780,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:31:02.691Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Excel upload-to-preview milliseconds",
+                      "contentType": "application/json",
+                      "body": "eyIxMCI6MzEzLCI1MCI6MzgwLCIxMDAiOjk0M30="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8770,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:34:40.457Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Excel upload-to-preview milliseconds",
+                      "contentType": "application/json",
+                      "body": "eyIxMCI6MjQ5LCI1MCI6MzIxLCIxMDAiOjM5Mn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5b2659e0555fb56cf346-a2a1956ad7bc653fada9",
+          "file": "release-workflows.spec.ts",
+          "line": 51,
+          "column": 1
+        },
+        {
+          "title": "blocks a duplicate daily slot and opens a version comparison with author and field changes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9765,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:25:14.192Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9918,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:27:42.518Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 32166,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:31:33.514Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7280,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:34:49.240Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5b2659e0555fb56cf346-0e6be521831b24ecd7a6",
+          "file": "release-workflows.spec.ts",
+          "line": 107,
+          "column": 1
+        },
+        {
+          "title": "mobile navigation moves focus into the drawer, contains Tab and restores focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5167,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:25:23.972Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5882,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:27:52.455Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13172,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:32:05.717Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3896,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:34:56.532Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5b2659e0555fb56cf346-180c977689a10c244754",
+          "file": "release-workflows.spec.ts",
+          "line": 167,
+          "column": 1
+        },
+        {
+          "title": "measures Studio route and editor loads and audits both themes with axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13786,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:25:29.162Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Studio test fixture timing in milliseconds",
+                      "contentType": "application/json",
+                      "body": "eyJzdHVkaW9SZWFkeSI6MjM3NiwiZWRpdG9yUmVhZHkiOjIyMzYsImVkaXRSb3VuZFRyaXAiOjg4fQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 65000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14259,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:27:58.365Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Studio test fixture timing in milliseconds",
+                      "contentType": "application/json",
+                      "body": "eyJzdHVkaW9SZWFkeSI6MjM3MywiZWRpdG9yUmVhZHkiOjIxOTUsImVkaXRSb3VuZFRyaXAiOjEyMH0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 65000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21748,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:32:18.923Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Studio test fixture timing in milliseconds",
+                      "contentType": "application/json",
+                      "body": "eyJzdHVkaW9SZWFkeSI6NDA2MCwiZWRpdG9yUmVhZHkiOjQ1MTQsImVkaXRSb3VuZFRyaXAiOjExMn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 65000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10614,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:35:00.443Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Studio test fixture timing in milliseconds",
+                      "contentType": "application/json",
+                      "body": "eyJzdHVkaW9SZWFkeSI6MTUwNiwiZWRpdG9yUmVhZHkiOjE2NTIsImVkaXRSb3VuZFRyaXAiOjk4fQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5b2659e0555fb56cf346-f45ec9c9f8a0b2ea1c9e",
+          "file": "release-workflows.spec.ts",
+          "line": 190,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "studio.spec.ts",
+      "file": "studio.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "guards Studio, edits lessons and questions, imports drafts and publishes a lesson",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 65000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21716,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:25:42.990Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 65000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22657,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:28:12.741Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 65000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 28722,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:32:40.720Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 65000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17277,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:35:11.104Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "64bdea7002f9c9cea9f4-2c1dbb4c0157ffc38e76",
+          "file": "studio.spec.ts",
+          "line": 8,
+          "column": 1
+        },
+        {
+          "title": "syncs lesson progress, hints and an offline adaptive attempt across isolated profiles",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16185,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:26:04.728Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23501,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:28:35.414Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20610,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:33:09.461Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13838,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T10:35:28.402Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "64bdea7002f9c9cea9f4-2332c9847c13c95a5d9e",
+          "file": "studio.spec.ts",
+          "line": 111,
           "column": 1
         }
       ]
@@ -269,11 +1451,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-10T19:37:56.715Z",
-    "duration": 23452.877,
-    "expected": 1,
+    "startTime": "2026-12-11T10:23:56.356Z",
+    "duration": 706626.811,
+    "expected": 44,
     "skipped": 0,
-    "unexpected": 1,
+    "unexpected": 0,
     "flaky": 0
   }
 }

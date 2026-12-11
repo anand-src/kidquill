@@ -75,7 +75,7 @@ The client may display a level but cannot write one. An isolated PostgreSQL test
 - C and Python activity both count toward the same daily goal.
 - Competition dates use server time in `Asia/Kolkata` (IST, UTC+5:30, no daylight saving). Weeks begin Monday 00:00 IST; months begin on day 1.
 
-An offline answer accepted after midnight counts toward the server acceptance day. This is shown in the interface and is deliberate: a backdated device timestamp cannot earn historic competitive credit.
+An offline answer accepted after midnight counts toward the server acceptance day. This is shown in the interface and is deliberate: a backdated device timestamp cannot earn historic competitive credit. Only sessions the server issued before the attempts arrived are competitive; a session created offline still saves all educational progress but earns no competitive XP.
 
 ## 5. Leaderboards
 
@@ -94,7 +94,7 @@ Only accounts with a valid username, leaderboard consent and active moderation s
 
 Fifteen definitions are seeded: first quiz, 10/50/100 correct answers, 3/7/30/100-day streaks, 1,000/5,000 XP, C and Python bank completion, a perfect assessment, a finalized weekly championship and dual-language learning.
 
-Unlocks are automatic, timestamped, unique per user and achievement, and evaluated only inside server reward paths. Course achievements use frozen, versioned inventories so later curriculum expansion does not revoke an earned badge. The weekly Champion badge is awarded only when an administrator finalizes an ended Monday–Sunday week; shared first place awards every tied champion. Opening the achievement screen grants nothing.
+Unlocks are automatic, timestamped, unique per user and achievement, and evaluated only inside server reward paths. Course achievements use frozen, versioned inventories so later curriculum expansion does not revoke an earned badge. Ended weekly periods are finalized deterministically and idempotently by a private worker that runs lazily from leaderboard and summary reads (bounded to the last eight weeks), so no paid scheduler is needed; an administrator can also finalize a specific week. The Champion badge is never granted for the current, unfinished week, and shared first place awards every tied champion. Opening the achievement screen grants nothing.
 
 ## 7. Privacy
 
@@ -111,6 +111,8 @@ Unlocks are automatic, timestamped, unique per user and achievement, and evaluat
 
 Prevented by construction:
 
+- fabricated or imported sessions earning XP: a competitive reward requires a server-issued session grant whose ordered question IDs and versions match the accepted attempts, and the grant is consumed exactly once;
+- replayed learning evidence (accepted attempts cannot advance a grant twice);
 - editing XP in local storage or IndexedDB (the ledger is server-side only);
 - direct XP inserts or updates (RLS and revoked grants; verified in tests);
 - client-supplied difficulty, correctness, points or question identity;
@@ -200,9 +202,10 @@ This stops new rewards immediately while keeping existing XP readable. Re-enable
 
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
-- `npm run test` — 150 tests in 39 files passed, including 20 isolated PostgreSQL gamification tests and 10 gamification engine tests.
+- `npm run test` - 152 tests in 39 files passed, including 22 isolated PostgreSQL gamification tests and 10 gamification engine tests.
 - `npm run build` — passed; leaderboard, achievements, public profile and XP history are separate lazy chunks (3–7 kB each).
-- Student Playwright suite — 55 scenarios passed, including 16 new gamification scenarios at 320, 390, 768 and 1440 px in light and dark themes with mocked backend responses (no hosted database writes).
+- Student Playwright suite - 55 scenarios passed, including 16 new gamification scenarios at 320, 390, 768 and 1440 px in light and dark themes with mocked backend responses (no hosted database writes).
+- Studio Playwright suite - 44 scenarios passed across Chrome, Edge, Firefox and WebKit (moderated Studio fixtures, no hosted writes).
 - Isolated migration harness (`npm run db:check`) — 11 migrations, 440 question keys, 440 versions, 85 lesson sets, 34 reading objectives.
 - Lighthouse is not installed in this environment, so no throttled Lighthouse score is claimed. No unthrottled local measurement is presented as a Lighthouse result.
 
@@ -225,8 +228,8 @@ Quiz XP feedback, results recap and Studio moderation were verified by integrati
 ## 13. Genuine limitations
 
 - Hosted migration, production deployment and real-account end-to-end acceptance were not performed; they require owner approval and the hosted project.
-- The weekly Champion badge is finalized by an administrator (Studio button or RPC), not by an always-on scheduler. This avoids extra infrastructure but means the badge appears after finalization.
+- Weekly finalization runs lazily on leaderboard/summary reads for the last eight weeks; older weeks require an administrator action.
 - Course-completion achievements use the frozen v1.4 inventory. Later curriculum expansion needs a new inventory version if those achievements should cover new questions.
-- Published-quiz sessions earn XP synchronously; lesson/adaptive sessions earn XP when evidence synchronization accepts them. Offline rewards show as pending and are credited on the acceptance day.
+- Published-quiz sessions earn XP synchronously; lesson/adaptive sessions earn XP when evidence synchronization accepts a server-issued session. Offline or restored sessions keep their progress but show no competitive reward.
 - No Lighthouse score could be produced in this environment.
 - Public profiles and moderation preserve only the data described above; no claim of legal compliance is made.

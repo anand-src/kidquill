@@ -112,6 +112,27 @@ create table kidquill_private.daily_activity_questions (
   foreign key (user_id, activity_date) references public.kidquill_daily_activity(user_id, activity_date) on delete cascade
 );
 
+-- Server-issued learning-session identity. Competitive rewards are only
+-- possible for a session the server opened and whose ordered attempts match
+-- the granted question list. A fabricated or imported session still syncs its
+-- educational progress, but earns no competitive XP.
+create table kidquill_private.learning_session_grants (
+  session_id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  language text not null check (language in ('c','python')),
+  topic text not null,
+  kind text not null check (kind in ('lesson','review','adaptive')),
+  mode text,
+  question_ids text[] not null check (cardinality(question_ids) between 1 and 320),
+  question_versions integer[] not null,
+  accepted_attempts integer not null default 0 check (accepted_attempts >= 0),
+  issued_at timestamptz not null default clock_timestamp(),
+  last_accepted_at timestamptz,
+  completed_at timestamptz,
+  check (cardinality(question_versions) = cardinality(question_ids))
+);
+create index session_grants_user on kidquill_private.learning_session_grants(user_id, issued_at desc);
+
 create table public.kidquill_achievements (
   id text primary key,
   title text not null,
@@ -176,6 +197,7 @@ alter table public.kidquill_daily_activity enable row level security;
 alter table public.kidquill_achievements enable row level security;
 alter table public.kidquill_user_achievements enable row level security;
 alter table kidquill_private.daily_activity_questions enable row level security;
+alter table kidquill_private.learning_session_grants enable row level security;
 alter table kidquill_private.weekly_periods enable row level security;
 alter table kidquill_private.gamification_audit enable row level security;
 alter table kidquill_private.username_check_rate enable row level security;
@@ -183,7 +205,8 @@ alter table kidquill_private.username_check_rate enable row level security;
 revoke all on public.kidquill_profiles, public.kidquill_xp_events, public.kidquill_daily_activity,
   public.kidquill_achievements, public.kidquill_user_achievements,
   kidquill_private.daily_activity_questions, kidquill_private.weekly_periods,
-  kidquill_private.gamification_audit, kidquill_private.username_check_rate
+  kidquill_private.gamification_audit, kidquill_private.username_check_rate,
+  kidquill_private.learning_session_grants
   from public, anon, authenticated, service_role;
 grant select on public.kidquill_profiles, public.kidquill_xp_events, public.kidquill_daily_activity,
   public.kidquill_user_achievements to authenticated;
@@ -324,8 +347,40 @@ end $$;
 
 -- ---------------------------------------------------------------------------
 -- Core reward engine. Called only by validated server-side learning paths.
+-- p_trusted is reserved for server-issued published runs; every other path
+-- must consume a matching learning-session grant.
 -- ---------------------------------------------------------------------------
-create function kidquill_private.kq_apply_attempts(p_user uuid, p_session text, p_language text, p_attempts jsonb, p_source text)
+create function kidquill_private.kq_consume_grant(p_user uuid, p_session text, p_language text, p_attempts jsonb)
+returns boolean language plpgsql set search_path = '' as $$
+declare
+  granted kidquill_private.learning_session_grants%rowtype;
+  attempt jsonb; position integer := 0; expected integer;
+begin
+  if coalesce(p_session, '') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then return false; end if;
+  select * into granted from kidquill_private.learning_session_grants
+    where session_id = p_session::uuid and user_id = p_user for update;
+  if not found or granted.language is distinct from p_language then return false; end if;
+  for attempt in select value from jsonb_array_elements(p_attempts) loop
+    position := position + 1;
+    expected := granted.accepted_attempts + position;
+    if expected > cardinality(granted.question_ids)
+       or attempt->>'questionId' is distinct from granted.question_ids[expected]
+       or coalesce((attempt->>'version')::integer, 1) is distinct from granted.question_versions[expected] then
+      return false;
+    end if;
+  end loop;
+  if position = 0 then return false; end if;
+  update kidquill_private.learning_session_grants set
+    accepted_attempts = accepted_attempts + position,
+    last_accepted_at = clock_timestamp(),
+    completed_at = case when accepted_attempts + position = cardinality(question_ids) then clock_timestamp() else completed_at end
+  where session_id = granted.session_id;
+  return true;
+end $$;
+revoke all on function kidquill_private.kq_consume_grant(uuid,text,text,jsonb) from public, anon, authenticated, service_role;
+
+create function kidquill_private.kq_apply_attempts(p_user uuid, p_session text, p_language text, p_attempts jsonb, p_source text,
+  p_trusted boolean default false)
 returns jsonb language plpgsql set search_path = '' as $$
 declare
   today date := kidquill_private.kq_ist_date();
@@ -343,6 +398,10 @@ begin
   end if;
   -- Serializes a learner's concurrent submissions on every device.
   perform pg_advisory_xact_lock(hashtextextended('gamification:' || p_user::text, 0));
+  if not p_trusted and not kidquill_private.kq_consume_grant(p_user, p_session, p_language, p_attempts) then
+    -- The educational write remains valid; it is simply not competitive.
+    return jsonb_build_object('awarded', 0, 'lines', '[]'::jsonb, 'unverified', true);
+  end if;
 
   insert into public.kidquill_daily_activity(user_id, activity_date) values (p_user, today)
   on conflict (user_id, activity_date) do nothing;
@@ -361,7 +420,7 @@ begin
       difficulty := kidquill_private.kq_difficulty(question, version);
       if difficulty is not null then
         awarded_points := case difficulty when 'beginner' then 10 when 'intermediate' then 15 else 20 end;
-        key := 'question:' || question;
+        key := 'question:' || p_user::text || ':' || question;
         insert into public.kidquill_xp_events as xp(user_id, event_type, source_id, question_id, language,
           session_id, points, idempotency_key, competition_date, metadata)
         values (p_user, 'question', question, question, p_language, p_session, awarded_points, key, today,
@@ -389,7 +448,7 @@ begin
     if found then
       insert into public.kidquill_xp_events as xp(user_id, event_type, source_id, points, idempotency_key,
         competition_date, metadata)
-      values (p_user, 'daily_goal', today::text, 20, 'daily_goal:' || today, today, '{}'::jsonb)
+      values (p_user, 'daily_goal', today::text, 20, 'daily_goal:' || p_user::text || ':' || today, today, '{}'::jsonb)
       on conflict (idempotency_key) do nothing returning xp.points into reward;
       if reward is not null then
         total := total + reward;
@@ -399,7 +458,7 @@ begin
       if streak > 0 and streak % 30 = 0 then
         insert into public.kidquill_xp_events as xp(user_id, event_type, source_id, points, idempotency_key,
           competition_date, metadata)
-        values (p_user, 'streak_30', today::text, 200, 'streak_30:' || today, today,
+        values (p_user, 'streak_30', today::text, 200, 'streak_30:' || p_user::text || ':' || today, today,
           jsonb_build_object('streak', streak))
         on conflict (idempotency_key) do nothing returning xp.points into reward;
         if reward is not null then
@@ -409,7 +468,7 @@ begin
       elsif streak > 0 and streak % 7 = 0 then
         insert into public.kidquill_xp_events as xp(user_id, event_type, source_id, points, idempotency_key,
           competition_date, metadata)
-        values (p_user, 'streak_7', today::text, 50, 'streak_7:' || today, today,
+        values (p_user, 'streak_7', today::text, 50, 'streak_7:' || p_user::text || ':' || today, today,
           jsonb_build_object('streak', streak))
         on conflict (idempotency_key) do nothing returning xp.points into reward;
         if reward is not null then
@@ -425,7 +484,7 @@ begin
     'daily', jsonb_build_object('distinct', distinct_count, 'correct', correct_count, 'target', 5),
     'unlocked', to_jsonb(unlocked));
 end $$;
-revoke all on function kidquill_private.kq_apply_attempts(uuid,text,text,jsonb,text)
+revoke all on function kidquill_private.kq_apply_attempts(uuid,text,text,jsonb,text,boolean)
   from public, anon, authenticated, service_role;
 revoke all on function kidquill_private.kq_ist_date(timestamptz), kidquill_private.kq_week_start(date),
   kidquill_private.kq_month_start(date), kidquill_private.kq_level(bigint), kidquill_private.kq_difficulty(text,integer),
@@ -645,7 +704,7 @@ begin
   reward := kidquill_private.kq_apply_attempts(assigned.learner_id, assigned.run_id::text,
     snapshot#>>'{data,language}',
     jsonb_build_array(jsonb_build_object('questionId', question_id, 'correct', answer->'correct', 'version', question_version)),
-    'published');
+    'published', true);
   -- The reward is part of the stored answer so a replay is byte-identical and
   -- the client never has to guess which part was already verified.
   answer := answer || jsonb_build_object('reward', reward);

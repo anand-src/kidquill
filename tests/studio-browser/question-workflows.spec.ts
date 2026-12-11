@@ -21,8 +21,12 @@ test('creates a question visually, generates its ID and reviews pasted duplicate
     await expect(page.getByRole('textbox', { name: 'Stable ID' })).toHaveValue(/^c-fundamentals-which-fixture-keyword/)
     await page.getByRole('button', { name: 'Save draft' }).click()
     await expect(page.getByText('Draft saved.')).toBeVisible()
-    await page.getByText('Advanced settings', { exact: true }).click()
-    await expect(page.getByRole('textbox', { name: 'Stable ID' })).toHaveAttribute('readonly')
+    await expect(page).toHaveURL(/questions\/edit\//)
+    // The advanced panel may stay open or close depending on the browser's
+    // details rendering; read the saved input directly so the assertion is
+    // about the persisted read-only state, not the accordion.
+    await expect.poll(() => page.evaluate(() => Array.from(document.querySelectorAll('input'))
+      .some(input => input.value.startsWith('c-fundamentals-') && input.readOnly)), { timeout: 10_000 }).toBe(true)
 
     await page.goto('/kq-studio-7x9m4v2p/questions/new/paste')
     await expect(page.getByRole('heading', { name: 'Paste questions' })).toBeVisible()

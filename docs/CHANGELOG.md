@@ -8,7 +8,7 @@
 - Added a versioned difficulty registry and frozen course inventories generated from the real curriculum, so published question versions and legacy bank questions resolve trusted difficulty without a client value.
 - Added the Studio Gamification section for participant search, period/course filters, hide/suspend/restore moderation, audited XP corrections and deterministic weekly finalization.
 - Preserved the existing C and Python content, authentication, Studio authorization, offline learning, backup/restore and the v1.3 RPC signatures. Existing local practice XP is untouched and is now labelled separately from verified competitive XP.
-- Verified `npm run typecheck`, `npm run lint`, **150 Vitest in 39 files**, **55 student Playwright scenarios**, the production build, and the isolated PostgreSQL migration harness. Hosted migration and deployment require owner approval; see [Release v1.4.0](RELEASE_V1_4_0.md).
+- Verified `npm run typecheck`, `npm run lint`, **152 Vitest in 39 files**, **55 student Playwright scenarios**, **44 Studio Playwright scenarios across Chrome, Edge, Firefox and WebKit**, the production build, and the isolated PostgreSQL migration harness. Hosted migration and deployment require owner approval; see [Release v1.4.0](RELEASE_V1_4_0.md).
 
 ## Kidquill v1.3.0 — Multi-language release (2026-12-10)
 

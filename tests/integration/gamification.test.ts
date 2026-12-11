@@ -8,11 +8,12 @@ const learnerB = '00000000-0000-4000-8000-000000000102'
 const learnerC = '00000000-0000-4000-8000-000000000103'
 const admin = '00000000-0000-4000-8000-000000000104'
 const learnerD = '00000000-0000-4000-8000-000000000105'
+const learnerE = '00000000-0000-4000-8000-000000000106'
 let database: Db
 
 beforeAll(async () => {
   database = await openIsolatedPostgres()
-  await database.query('insert into auth.users values ($1),($2),($3),($4),($5)', [learnerA, learnerB, learnerC, admin, learnerD])
+  await database.query('insert into auth.users values ($1),($2),($3),($4),($5),($6)', [learnerA, learnerB, learnerC, admin, learnerD, learnerE])
   await database.query('insert into kidquill_private.admin_roles(user_id) values ($1)', [admin])
 }, 60_000)
 afterAll(async () => { await database?.close() })
@@ -120,8 +121,10 @@ describe('verified XP, daily goals and streaks', () => {
        join kidquill_private.question_difficulty d on d.question_id = v.id where v.id = any($1) and v.version = 1`, [ids])).rows
     const byId = new Map(details.map(item => [item.id, item]))
     const expected = ids.slice(1).reduce((sum, id) => sum + xpFor(byId.get(id)!.difficulty), 0)
+    const grant = (await as<{ r: { sessionId: string } }>(learnerC,
+      "select public.kidquill_start_learning_session('c',$1::text,'lesson',null::text,$2::text[],null::integer[]) as r", [set.topic, ids])).rows[0].r
     const base = {
-      id: 'xp-path', language: 'c', topic: set.topic, kind: 'lesson', status: 'active', questionIds: ids,
+      id: grant.sessionId, language: 'c', topic: set.topic, kind: 'lesson', status: 'active', questionIds: ids,
       startedAt: 1000, updatedAt: 100_000, index: ids.length - 1,
     }
     const attempts = ids.map((id, index) => {
@@ -142,16 +145,71 @@ describe('verified XP, daily goals and streaks', () => {
       .toEqual({ n: ids.length - 1 })
     // A later first correct answer to the initially missed question still earns its reward.
     const first = byId.get(ids[0])!
-    await write({ ...base, id: 'xp-path-2', index: 0, updatedAt: 300_000, attempts: [{ questionId: ids[0], selected: first.correct_ids, at: 200_000, day: '2026-12-11' }] })
+    const reviewGrant = (await as<{ r: { sessionId: string } }>(learnerC,
+      "select public.kidquill_start_learning_session('c',$1::text,'review',null::text,$2::text[],null::integer[]) as r", [set.topic, [ids[0]]])).rows[0].r
+    await write({ ...base, id: reviewGrant.sessionId, index: 0, updatedAt: 300_000, attempts: [{ questionId: ids[0], selected: first.correct_ids, at: 200_000, day: '2026-12-11' }] })
     expect((await database.query<{ n: number }>("select count(*)::int as n from public.kidquill_xp_events where user_id=$1 and event_type='question'", [learnerC])).rows[0].n)
       .toBe(ids.length)
+  })
+
+  it('keeps fabricated sessions educational but never competitive', async () => {
+    const set = (await database.query<{ topic: string; question_ids: string[] }>(
+      "select topic, question_ids from kidquill_private.lesson_sets where language='c' order by cardinality(question_ids) desc limit 1")).rows[0]
+    const ids = set.question_ids
+    const details = (await database.query<{ id: string; correct_ids: string[] }>(
+      'select id, correct_ids from kidquill_private.question_versions where id = any($1) and version = 1', [ids])).rows
+    const byId = new Map(details.map(item => [item.id, item.correct_ids]))
+    const attempts = ids.map((id, index) => ({ questionId: id, selected: byId.get(id), at: 2000 + index, day: '2026-12-11' }))
+    const payload = {
+      id: 'fabricated-no-grant', language: 'c', topic: set.topic, kind: 'lesson', status: 'active',
+      questionIds: ids, startedAt: 1000, updatedAt: 100_000, index: ids.length - 1, attempts,
+    }
+    const written = await as<{ r: { content: { attempts: unknown[] } } }>(learnerE,
+      'select public.kidquill_write_evidence($1,$2,$3,$4) as r', [learnerE, 'session', payload.id, JSON.stringify(payload)])
+    expect(written.rows[0].r.content.attempts).toHaveLength(ids.length)
+    expect((await database.query<{ n: number }>(
+      'select count(*)::int as n from public.kidquill_xp_events where user_id=$1 and session_id=$2', [learnerE, payload.id])).rows[0].n).toBe(0)
+    expect((await database.query<{ n: number }>(
+      'select count(*)::int as n from public.kidquill_daily_activity where user_id=$1', [learnerE])).rows[0].n).toBe(0)
+  })
+
+  it('binds a grant to ordered questions and to one account', async () => {
+    const set = (await database.query<{ topic: string; question_ids: string[] }>(
+      "select topic, question_ids from kidquill_private.lesson_sets where language='c' order by cardinality(question_ids) desc limit 1")).rows[0]
+    const ids = set.question_ids.slice(0, 2)
+    const details = (await database.query<{ id: string; correct_ids: string[] }>(
+      'select id, correct_ids from kidquill_private.question_versions where id = any($1) and version = 1', [ids])).rows
+    const byId = new Map(details.map(item => [item.id, item.correct_ids]))
+    const grant = (await as<{ r: { sessionId: string } }>(learnerE,
+      "select public.kidquill_start_learning_session('c',$1::text,'review',null::text,$2::text[],null::integer[]) as r", [set.topic, ids])).rows[0].r
+    const reversed = {
+      id: grant.sessionId, language: 'c', topic: set.topic, kind: 'review', status: 'active',
+      questionIds: [ids[1], ids[0]], startedAt: 1000, updatedAt: 10_000, index: 1,
+      attempts: [ids[1], ids[0]].map((id, index) => ({ questionId: id, selected: byId.get(id), at: 2000 + index, day: '2026-12-11' })),
+    }
+    await as(learnerE, 'select public.kidquill_write_evidence($1,$2,$3,$4)', [learnerE, 'session', grant.sessionId, JSON.stringify(reversed)])
+    expect((await database.query<{ n: number }>(
+      'select count(*)::int as n from public.kidquill_xp_events where user_id=$1 and session_id=$2', [learnerE, grant.sessionId])).rows[0].n).toBe(0)
+    // Another account cannot spend someone else's grant.
+    const crossAccount = { ...reversed, questionIds: ids, attempts: [ids[0], ids[1]].map((id, index) => ({ questionId: id, selected: byId.get(id), at: 3000 + index, day: '2026-12-11' })) }
+    await as(learnerA, 'select public.kidquill_write_evidence($1,$2,$3,$4)', [learnerA, 'session', grant.sessionId, JSON.stringify(crossAccount)])
+    expect((await database.query<{ n: number }>(
+      'select count(*)::int as n from public.kidquill_xp_events where user_id=$1 and session_id=$2', [learnerA, grant.sessionId])).rows[0].n).toBe(0)
+    // A correctly ordered grant for the same account does earn.
+    const ordered = (await as<{ r: { sessionId: string } }>(learnerE,
+      "select public.kidquill_start_learning_session('c',$1::text,'review',null::text,$2::text[],null::integer[]) as r", [set.topic, ids])).rows[0].r
+    await as(learnerE, 'select public.kidquill_write_evidence($1,$2,$3,$4)', [learnerE, 'session', ordered.sessionId, JSON.stringify({
+      ...reversed, id: ordered.sessionId, questionIds: ids, attempts: ids.map((id, index) => ({ questionId: id, selected: byId.get(id), at: 4000 + index, day: '2026-12-11' })),
+    })])
+    expect((await database.query<{ n: number }>(
+      'select count(*)::int as n from public.kidquill_xp_events where user_id=$1 and session_id=$2', [learnerE, ordered.sessionId])).rows[0].n).toBe(2)
   })
 
   it('completes the daily goal only with five distinct questions and one correct answer', async () => {
     const ids = (await database.query<{ id: string }>("select question_id as id from kidquill_private.question_difficulty where language='c' limit 6")).rows.map(row => row.id)
     const attempt = (id: string, correct: boolean) => ({ questionId: id, correct, version: 1 })
     const apply = (attempts: object[]) => database.query(
-      "select kidquill_private.kq_apply_attempts($1,'daily-test','c',$2::jsonb,'test') as r", [learnerC, JSON.stringify(attempts)])
+      "select kidquill_private.kq_apply_attempts($1::uuid,'daily-test'::text,'c'::text,$2::jsonb,'test'::text,true) as r", [learnerC, JSON.stringify(attempts)])
     await database.query('delete from public.kidquill_xp_events where user_id=$1', [learnerC])
     await database.query('delete from kidquill_private.daily_activity_questions where user_id=$1', [learnerC])
     await database.query('delete from public.kidquill_daily_activity where user_id=$1', [learnerC])
@@ -169,7 +227,7 @@ describe('verified XP, daily goals and streaks', () => {
     await seedGoalDays(learnerB, [1, 2, 3, 4, 5, 6])
     const questions = (await database.query<{ id: string }>("select question_id as id from kidquill_private.question_difficulty where language='python' limit 5")).rows.map(row => row.id)
     const result = (await database.query<{ r: { streak: number; lines: { type: string; points: number }[] } }>(
-      "select kidquill_private.kq_apply_attempts($1,'streak-test','python',$2::jsonb,'test') as r",
+      "select kidquill_private.kq_apply_attempts($1::uuid,'streak-test'::text,'python'::text,$2::jsonb,'test'::text,true) as r",
       [learnerB, JSON.stringify(questions.map((id, index) => ({ questionId: id, correct: index === 0, version: 1 })))])).rows[0].r
     expect(result.streak).toBe(7)
     expect(result.lines).toEqual(expect.arrayContaining([{ type: 'streak_7', points: 50 }]))
@@ -193,12 +251,15 @@ describe('verified XP, daily goals and streaks', () => {
       'select id, correct_ids from kidquill_private.question_versions where id = any($1) and version = 1', [set.question_ids])).rows
     const byId = new Map(keys.map(item => [item.id, item.correct_ids]))
     const attempts = set.question_ids.map((id, index) => ({ questionId: id, selected: byId.get(id), at: 1001 + index, day: '2026-12-11' }))
+    const grant = (await as<{ r: { sessionId: string } }>(learnerD,
+      "select public.kidquill_start_learning_session('python','adaptive','adaptive','mixed',$1::text[],$2::integer[]) as r",
+      [set.question_ids, set.question_ids.map(() => 1)])).rows[0].r
     const payload = {
-      id: 'assessment-fixture', language: 'python', topic: 'adaptive', kind: 'adaptive', mode: 'mixed',
+      id: grant.sessionId, language: 'python', topic: 'adaptive', kind: 'adaptive', mode: 'mixed',
       status: 'complete', questionIds: set.question_ids, questionVersions: set.question_ids.map(() => 1),
       index: set.question_ids.length - 1, startedAt: 1000, updatedAt: 5000, attempts,
     }
-    await as(learnerD, 'select public.kidquill_write_evidence($1,$2,$3,$4)', [learnerD, 'session', 'assessment-fixture', JSON.stringify(payload)])
+    await as(learnerD, 'select public.kidquill_write_evidence($1,$2,$3,$4)', [learnerD, 'session', grant.sessionId, JSON.stringify(payload)])
     expect((await database.query<{ n: number }>(
       "select count(*)::int as n from public.kidquill_user_achievements where user_id=$1 and achievement_id='perfect_assessment'", [learnerD])).rows[0].n).toBe(1)
   })
@@ -284,8 +345,15 @@ describe('leaderboards and achievements', () => {
   })
 
   it('finalizes an ended week once and only awards the champion after closure', async () => {
-    const previousMonday = (await database.query<{ d: string }>(
+    // Reading the leaderboard above already finalized the most recent ended
+    // week automatically. Use an older week outside the automatic lookback so
+    // the explicit administrator path can be exercised deterministically.
+    const lastMonday = (await database.query<{ d: string }>(
       'select (kidquill_private.kq_week_start(kidquill_private.kq_ist_date()) - 7)::text as d')).rows[0].d
+    expect((await database.query<{ n: number }>(
+      'select count(*)::int as n from kidquill_private.weekly_periods where week_start=$1', [lastMonday])).rows[0].n).toBe(1)
+    const previousMonday = (await database.query<{ d: string }>(
+      'select (kidquill_private.kq_week_start(kidquill_private.kq_ist_date()) - 70)::text as d')).rows[0].d
     await seedEvent(learnerA, 'c', 40, 'past-week', `${previousMonday}T12:00:00+05:30`)
     const first = (await as<{ r: { alreadyFinalized: boolean; ranking: { username: string; rank: number }[] } }>(admin,
       'select public.kidquill_finalize_weekly($1) as r', [previousMonday])).rows[0].r

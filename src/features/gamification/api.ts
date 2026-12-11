@@ -76,10 +76,25 @@ const historySchema = z.object({
 export type XpHistory = z.infer<typeof historySchema>
 
 const sessionRewardsSchema = z.object({
-  sessionId: z.string(), total: z.number(),
+  sessionId: z.string(), total: z.number(), eligible: z.boolean(),
   lines: z.array(z.object({ type: z.string(), points: z.number(), questionId: z.string().nullable(), language: z.string().nullable() })),
 })
 export type SessionRewards = z.infer<typeof sessionRewardsSchema>
+
+const sessionGrantSchema = z.object({
+  sessionId: z.string().uuid(), language: z.string(), topic: z.string(), kind: z.string(),
+  questionIds: z.array(z.string()), questionVersions: z.array(z.number()), timeZone: z.string(),
+})
+export type SessionGrant = z.infer<typeof sessionGrantSchema>
+
+/** Server-issued identity for a rewarded learning session. */
+export const startLearningSession = (input: {
+  language: string; topic: string; kind: 'lesson' | 'review' | 'adaptive'; mode?: string | null
+  questionIds: string[]; questionVersions?: number[]
+}) => rpc('kidquill_start_learning_session', {
+  p_language: input.language, p_topic: input.topic, p_kind: input.kind, p_mode: input.mode ?? null,
+  p_question_ids: input.questionIds, p_question_versions: input.questionVersions ?? null,
+}, sessionGrantSchema)
 
 async function rpc<T>(name: string, args: Record<string, Json | undefined>, schema: z.ZodType<T>): Promise<T> {
   const { data, error } = await cloudClient().rpc(name as never, args as never)
