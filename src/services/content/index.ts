@@ -134,3 +134,8 @@ export async function gradePublishedAnswer(run: string, questionId: string, sele
   if (error) throw new Error(error.message)
   return z.object({ selected: z.array(z.string()).min(1), correct: z.boolean(), at: z.number().int().nonnegative() }).parse(data)
 }
+
+export {
+  cachedQuestionInventory, loadQuestionInventory, questionInventorySchema, resetQuestionInventoryCache,
+  type QuestionInventory,
+} from './inventory'

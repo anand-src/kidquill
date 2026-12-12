@@ -14,6 +14,7 @@ import { ProgressBar } from '../../components/ui'
 import { CourseMark } from '../../components/CourseMark'
 import type { Session } from '../quiz/engine'
 import { latestAttempts } from '../progress/metrics'
+import { useQuestionInventory } from '../shared/use-question-inventory'
 
 export default function Learn({ sessions, progress }: { sessions: Session[]; progress: LessonProgress[] }) {
   const { language: id, topic: topicId } = useParams()
@@ -23,6 +24,7 @@ export default function Learn({ sessions, progress }: { sessions: Session[]; pro
   const [pending, setPending] = useState<string>()
   const [error, setError] = useState('')
   const [bank, setBank] = useState<{ language: string; questions?: Question[] }>()
+  const inventory = useQuestionInventory()
   const language = languages.find(l => l.id === id)
   const topic = language?.topics.find(t => t.id === topicId)
   useEffect(() => {
@@ -73,7 +75,7 @@ export default function Learn({ sessions, progress }: { sessions: Session[]; pro
       {sets.length === 0 ? <section className="card detail">
         {bank?.language === id ? <><p role="alert">Practice sets could not be loaded.</p><button className="button secondary" onClick={() => location.reload()}>Reload</button></> : <p role="status">Loading practice sets…</p>}
       </section> : <>
-        <section className="lesson-intro"><span className="stat-icon violet"><BookOpen size={22} /></span><div><h2>Practice at your pace</h2><p>{topic.questionCount} questions across short sets, with an explanation after each answer.</p></div></section>
+        <section className="lesson-intro"><span className="stat-icon violet"><BookOpen size={22} /></span><div><h2>Practice at your pace</h2><p>{inventory?.practice.byTopic[`${language.id}:${topic.id}`] ?? topic.questionCount} practice questions across short sets, with an explanation after each answer.</p></div></section>
         <div className="card practice-list">
           {sets.map(({ title, difficulty, ids }, index) => {
             const matching = related.filter(s => s.kind === 'lesson' && sameQuestions(s.questionIds, ids))

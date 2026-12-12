@@ -15,6 +15,7 @@ import { istDate } from '../gamification/engine/time'
 import { postponeRevision, startMockTest } from '../../services/database'
 import { evidenceEnabled } from '../../services/database/evidence'
 import { attemptHistory, difficulties, filterQuestions, modes, questionFormats, sessionLabel, spreadTopics, topicTitle } from './engine'
+import { useQuestionInventory } from '../shared/use-question-inventory'
 
 export default function Practice(props: LearningProps & { saved: Set<string> }) {
   const { language, topic } = useParams()
@@ -46,6 +47,7 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const working = useRef(false)
+  const inventory = useQuestionInventory()
   const history = useMemo(() => attemptHistory(sessions), [sessions])
   const available = useMemo(() => filterQuestions(bank ?? [], { topic: scope, difficulty, format, status, saved, latest: history.latest }),
     [bank, scope, difficulty, format, status, saved, history])
@@ -165,9 +167,10 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
         const attempted = questions.filter(question => history.first.has(question.id))
         const correct = attempted.filter(question => history.first.get(question.id)?.correct).length
         const mastery = firstEvidence?.find(entry => entry.id === item.id)?.score
+        const inQuizzes = inventory?.published.byTopic[`${course.id}:${item.id}`] ?? 0
         return <article className="panel topic-practice-card" key={item.id}>
           <h3>{item.title}</h3><p>{item.description}</p>
-          <p className="mono-figure">{questions.length} questions · {attempted.length} attempted</p>
+          <p className="mono-figure">{questions.length} practice questions{inQuizzes ? ` · ${inQuizzes} in published quizzes` : ''} · {attempted.length} attempted</p>
           <p className="muted">{difficulties.map(level => `${questions.filter(q => q.difficulty === level).length} ${level}`).join(' · ')}</p>
           <p className="muted">{attempted.length ? `${Math.round(100 * correct / attempted.length)}% first-answer accuracy` : 'No answers yet'}
             {mastery != null && ` · ${Math.floor(100 * mastery)}% estimated mastery`}</p>
