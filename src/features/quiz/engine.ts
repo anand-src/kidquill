@@ -15,7 +15,7 @@ export const sessionSchema = z.object({
   submittedEarly: z.literal(true).optional(),
   assessment: z.object({
     minutes: z.union([z.literal(10), z.literal(20), z.literal(30)]).nullable(),
-    picks: z.record(z.array(z.string()).min(1)),
+    picks: z.record(z.string(), z.array(z.string()).min(1)),
     flagged: z.array(z.string()),
   }).optional(),
   questionIds: z.array(z.string()).min(1), index: z.number().int().nonnegative(),

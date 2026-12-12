@@ -10,13 +10,13 @@ import { cloudConfig } from '../cloud/config'
  */
 const countSet = z.object({
   total: z.number().int().nonnegative(),
-  byLanguage: z.record(z.number().int().nonnegative()),
-  byTopic: z.record(z.number().int().nonnegative()),
+  byLanguage: z.record(z.string(), z.number().int().nonnegative()),
+  byTopic: z.record(z.string(), z.number().int().nonnegative()),
 })
 export const questionInventorySchema = z.object({
   total: z.number().int().nonnegative(),
-  byLanguage: z.record(z.number().int().nonnegative()),
-  byTopic: z.record(z.number().int().nonnegative()),
+  byLanguage: z.record(z.string(), z.number().int().nonnegative()),
+  byTopic: z.record(z.string(), z.number().int().nonnegative()),
   practice: countSet,
   published: countSet,
 })
