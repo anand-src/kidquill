@@ -3,15 +3,15 @@ import { cloudClient } from '../cloud/client'
 import { cloudConfig } from '../cloud/config'
 import { readPublishedCache, writePublishedCache, workspaceDatabase } from '../database'
 import { documentSchema, type Document } from '../../features/studio/engine/content'
-import {
-  dailyDataSchema, localDate, publicationTimezone, quizDataSchema, resolveDaily, type QuizData,
-} from '../../features/studio/engine/quiz'
+import { dailyDataSchema, quizDataSchema, type QuizData } from '../../features/studio/engine/quiz'
+import { hasCourse } from '../../data/curriculum'
 
 const publicationRow = z.object({
   kind: z.string(),
   id: z.string().regex(/^[a-z0-9-]{1,128}$/),
   version: z.number().int().positive(),
   publishedAt: z.string().nullable(),
+  availableForMs: z.number().int().nonnegative().optional(),
   document: z.unknown(),
 })
 export interface PublishedDocument {
@@ -25,6 +25,7 @@ export interface PublishedCatalogue {
   documents: PublishedDocument[]
   source: 'network' | 'cache' | 'empty'
   fetchedAt: number
+  dailyDeadlines?: Record<string, number>
   error?: string
 }
 export interface PublishedQuiz {
@@ -37,6 +38,7 @@ export interface PublishedQuiz {
 export interface DailyAssignment {
   id: string
   version: number
+  title: string
   date: string
   timezone: string
   quiz: PublishedQuiz
@@ -64,7 +66,7 @@ function decode(rows: unknown[]) {
 export async function loadPublishedCatalogue(options: { refresh?: boolean } = {}): Promise<PublishedCatalogue> {
   const database = workspaceDatabase()
   const cached = await readPublishedCache(database)
-  const cachedRows = decode(cached.documents.filter(row => row.current !== false))
+  const cachedRows = decode(cached.documents.filter(row => row.current !== false && row.kind !== 'daily'))
   const base: PublishedCatalogue = {
     documents: cachedRows, fetchedAt: cached.fetchedAt,
     source: cachedRows.length ? 'cache' : 'empty',
@@ -72,12 +74,18 @@ export async function loadPublishedCatalogue(options: { refresh?: boolean } = {}
   const online = typeof navigator === 'undefined' || navigator.onLine !== false
   if (cloudConfig.state !== 'configured' || options.refresh === false || !online) return base
   try {
+    const requestStarted = performance.now()
     const { data, error } = await (await cloudClient()).rpc('kidquill_published_catalog')
     if (error) throw new Error(error.message)
-    const fresh = decode(z.array(publicationRow).parse(data))
-    await writePublishedCache(fresh, database)
+    const rows = z.array(publicationRow).parse(data)
+    const fresh = decode(rows)
+    // The server returns only currently eligible schedules and the time left
+    // in each slot. A monotonic local deadline does not trust the device date.
+    const dailyDeadlines = Object.fromEntries(rows.flatMap(row => row.kind === 'daily' && row.availableForMs !== undefined
+      ? [[row.id, requestStarted + row.availableForMs]] : []))
+    await writePublishedCache(fresh.filter(row => row.kind !== 'daily'), database)
     return {
-      documents: fresh, fetchedAt: Date.now(), source: 'network',
+      documents: fresh, fetchedAt: Date.now(), source: 'network', dailyDeadlines,
     }
   } catch (cause) {
     return { ...base, error: cause instanceof Error ? cause.message : 'Published content is unavailable.' }
@@ -88,31 +96,22 @@ export function publishedQuizzes(catalogue: PublishedCatalogue): PublishedQuiz[]
   return catalogue.documents.flatMap(row => {
     if (row.kind !== 'quiz') return []
     const parsed = quizDataSchema.safeParse(row.document.data)
-    if (!parsed.success || !parsed.data.questions.length) return []
+    if (!parsed.success || !parsed.data.questions.length || !hasCourse(parsed.data.language)) return []
     return [{ id: row.id, version: row.version, publishedAt: row.publishedAt, title: row.document.title, data: parsed.data }]
   })
 }
 
-export function publishedDailies(catalogue: PublishedCatalogue) {
+export function availableDailies(catalogue: PublishedCatalogue, now = performance.now()): DailyAssignment[] {
+  if (catalogue.source !== 'network') return []
+  const quizzes = new Map(publishedQuizzes(catalogue).map(quiz => [quiz.id, quiz]))
   return catalogue.documents.flatMap(row => {
-    if (row.kind !== 'daily') return []
+    if (row.kind !== 'daily' || (catalogue.dailyDeadlines?.[row.id] ?? 0) <= now) return []
     const parsed = dailyDataSchema.safeParse(row.document.data)
     if (!parsed.success) return []
-    return [{ id: row.id, version: row.version, data: parsed.data }]
+    const quiz = quizzes.get(parsed.data.quizId)
+    return quiz ? [{ id: row.id, version: row.version, title: row.document.title,
+      date: parsed.data.date, timezone: parsed.data.timezone, quiz }] : []
   })
-}
-
-export function todayDaily(catalogue: PublishedCatalogue, timezoneName = publicationTimezone(), now = new Date()): DailyAssignment | undefined {
-  const date = localDate(timezoneName, now)
-  const quizzes = new Map(publishedQuizzes(catalogue).map(quiz => [quiz.id, quiz]))
-  const assignment = resolveDaily(publishedDailies(catalogue), date, timezoneName)
-  if (!assignment) return undefined
-  const quiz = quizzes.get(assignment.data.quizId)
-  if (!quiz) return undefined
-  return {
-    id: assignment.id, version: assignment.version, date: assignment.data.date,
-    timezone: assignment.data.timezone, quiz,
-  }
 }
 
 export async function readQuizVersion(id: string, version: number) {

@@ -519,6 +519,7 @@ export default function StudioEditor({ kind, initial, catalog, published, locked
       {kind === 'set' && <OrderedQuestions value={values.questionIds} language={values.language} topic={values.topic}
         catalog={catalog} change={questionIds => setValues({ ...values, questionIds })} />}
       {selectedQuiz?.kind === 'quiz' && <p>{selectedQuiz.title} · {selectedQuiz.data.questions.length} questions · {selectedQuiz.data.difficulty}</p>}
+      {kind === 'daily' && !selectedQuiz && <p className="muted">Select an existing published quiz to save this schedule.</p>}
       <div className="studio-actions">
         <button className="button primary" type="button" disabled={busy || (kind === 'daily' && !selectedQuiz)} onClick={() => check('save')}>Save draft</button>
         <button className="button secondary" type="button" onClick={() => check('check')}>Check content</button>
