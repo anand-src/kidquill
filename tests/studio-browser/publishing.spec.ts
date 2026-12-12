@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { questionCsvTemplate } from '../../src/features/studio/engine/import'
 import { adminEmail, signIn, signInStudent, studentEmail, studioFixture } from './fixture'
+import { screenshotWithRetry } from './screenshot'
 
 async function publish(page: Page) {
   await page.getByRole('button', { name: 'Mark structurally validated' }).click()
@@ -59,17 +60,17 @@ test('publishes an imported question in a versioned quiz and retains archived at
       }
     }
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.screenshot({ path: `artifacts/phase7/studio/${info.project.name}-quiz-preview.png`, fullPage: true })
+    await screenshotWithRetry(page, `artifacts/phase7/studio/${info.project.name}-quiz-preview.png`, { fullPage: true })
     await page.getByRole('button', { name: 'Review and publish', exact: true }).click()
     await page.getByRole('button', { name: 'Save draft' }).click()
     await expect(page.getByText('Draft saved.')).toBeVisible()
-    await page.screenshot({ path: `artifacts/phase7/studio/${info.project.name}-quiz-editor.png`, fullPage: true })
+    await screenshotWithRetry(page, `artifacts/phase7/studio/${info.project.name}-quiz-editor.png`, { fullPage: true })
     await guest.reload()
     await expect(guest.getByText('No quizzes are currently published.')).toBeVisible()
     await publish(page)
     await guest.reload()
     await expect(guest.getByRole('button', { name: 'Start Fixture return types' })).toBeVisible()
-    await guest.screenshot({ path: `artifacts/phase7/studio/${info.project.name}-published-library.png`, fullPage: true })
+    await screenshotWithRetry(guest, `artifacts/phase7/studio/${info.project.name}-published-library.png`, { fullPage: true })
     await guest.getByRole('button', { name: 'Start Fixture return types' }).click()
     await expect(guest.getByRole('heading', { name: /which word gives the return type/ })).toBeVisible()
     await guest.getByRole('button', { name: 'Exit quiz' }).click()
@@ -86,7 +87,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await expect(learner.getByText('Fixture return types · v1')).toBeVisible()
     await expect(learner.getByText('100%', { exact: true })).toBeVisible()
     await learner.waitForTimeout(700)
-    await learner.screenshot({ path: `artifacts/phase7/studio/${info.project.name}-learner-results.png`, fullPage: true })
+    await screenshotWithRetry(learner, `artifacts/phase7/studio/${info.project.name}-learner-results.png`, { fullPage: true })
     await page.getByRole('button', { name: 'Create new working version' }).click()
     await expect(page.getByText('Working version opened.')).toBeVisible()
     await page.getByLabel('Description').fill('A revised description for practice with function declarations.')

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import axe from 'axe-core'
-import { newStudentEmail, signInStudent, studioFixture } from './fixture'
+import { questions } from '../../src/data/questions/c'
+import { newStudentEmail, signInStudent, studentEmail, studioFixture } from './fixture'
 
 test('requires profile completion once and enrolls the learner automatically', async ({ page, context, browserName }) => {
   const fixture = await studioFixture()
@@ -10,6 +11,11 @@ test('requires profile completion once and enrolls the learner automatically', a
     await page.goto('/#/practice')
     await expect(page).toHaveURL(/profile-setup/)
     await expect(page.getByRole('heading', { name: 'Complete your profile' })).toBeVisible()
+    for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width)
+    }
+    await page.setViewportSize({ width: 1440, height: 900 })
     // Firefox's renderer crashes inside axe on this page (Page crashed), not an
     // accessibility violation. The functional test still runs there and the
     // audit runs in Chromium and WebKit.
@@ -45,5 +51,48 @@ test('requires profile completion once and enrolls the learner automatically', a
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog', { name: 'Account menu' })).toHaveCount(0)
     }
+  } finally { await fixture.close() }
+})
+
+test('profile setup never blocks account management or password recovery', async ({ page, context }) => {
+  const fixture = await studioFixture()
+  await fixture.wire(context)
+  try {
+    await signInStudent(page, newStudentEmail)
+    await page.goto('/#/practice')
+    await expect(page).toHaveURL(/profile-setup/)
+    // Account management and recovery stay reachable while setup is pending.
+    await page.goto('/account')
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await page.goto('/reset-password')
+    await expect(page.getByRole('heading', { name: /invalid or expired/ })).toBeVisible()
+  } finally { await fixture.close() }
+})
+
+test('published quiz questions refresh the student counts without double counting', async ({ page, context }) => {
+  const fixture = await studioFixture()
+  await fixture.wire(context)
+  const question = questions.find(item => item.id === 'c-fundamentals-entry')!
+  const quiz = (id: string, questionId: string) => JSON.stringify({
+    id, kind: 'quiz', title: `Count fixture ${id}`, provenance: { source: 'manual' },
+    data: { language: 'c', topic: 'fundamentals', description: 'Count fixture.', difficulty: 'beginner',
+      timeLimitMinutes: null, questions: [{ ...question, id: questionId }] },
+  })
+  try {
+    await signInStudent(page, studentEmail)
+    await page.goto('/#/')
+    await expect(page.getByText('440 unique questions across C Programming (340) and Python Programming (100).')).toBeVisible()
+    await fixture.database.query(`insert into public.kidquill_studio_versions(kind,content_id,version,state,payload,published_at)
+      values('quiz','count-published',1,'published',$1,clock_timestamp())`, [quiz('count-published', 'c-count-new')])
+    await page.reload()
+    await expect(page.getByText('441 unique questions across C Programming (341) and Python Programming (100).')).toBeVisible()
+    // A draft is not learner content and must not change the count.
+    await fixture.database.query(`insert into public.kidquill_studio_versions(kind,content_id,version,state,payload)
+      values('quiz','count-draft',1,'draft',$1)`, [quiz('count-draft', 'c-count-draft')])
+    await page.reload()
+    await expect(page.getByText('441 unique questions across C Programming (341) and Python Programming (100).')).toBeVisible()
+    await fixture.database.query("update public.kidquill_studio_versions set state='archived' where content_id='count-published'")
+    await page.reload()
+    await expect(page.getByText('440 unique questions across C Programming (340) and Python Programming (100).')).toBeVisible()
   } finally { await fixture.close() }
 })
