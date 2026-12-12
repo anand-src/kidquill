@@ -1,3 +1,6 @@
+import { isAdminPath, isDeprecatedAdminPath } from '../admin/routes'
+import { studentAuthPaths } from './routing'
+
 const destinationKey = 'kidquill.auth-destination.v1'
 
 /** Only same-origin student routes are valid post-authentication destinations. */
@@ -5,9 +8,10 @@ export function safeDestination(raw: string | null | undefined): string | undefi
   if (!raw) return
   let value = raw
   try { value = decodeURIComponent(raw) } catch { return }
-  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return
-  const route = value.replace(/^\//, '').split(/[?#]/)[0]
-  if (['sign-in', 'sign-up', 'verify-email', 'welcome', 'account', 'forgot-password', 'reset-password'].includes(route) || route.startsWith('auth/')) return
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\t\r\n]/.test(value)) return
+  const pathname = new URL(value, 'https://kidquill.invalid').pathname.toLowerCase().replace(/\/+$/, '')
+  if (isAdminPath(pathname) || isDeprecatedAdminPath(pathname) || pathname === '/auth' || pathname.startsWith('/auth/')) return
+  if (pathname === '/account' || studentAuthPaths.includes(pathname)) return
   return value
 }
 

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Cloud, Download, LogOut, Settings2, ShieldCheck, UserRound, WifiOff } from 'lucide-react'
 import { Modal } from '../../components/ui'
 import { googleEnabled } from '../../services/cloud/config'
 import { friendlyAuthError, type AuthErrorLike } from '../auth/errors'
-import { deleteAccount, googleSignIn, initializeCloud, retrySync, sendEmailOtp, signOut, updateDisplayName, updatePassword, useAccount } from '../../services/cloud/account'
+import { deleteAccount, googleSignIn, initializeCloud, retrySync, sendEmailOtp, signOut, updateDisplayName, useAccount } from '../../services/cloud/account'
 import { db, readAdaptiveRecords, readLearning, workspaceDatabase } from '../../services/database'
 import { evidenceEnabled } from '../../services/database/evidence'
 import { stageGuestLearning } from '../../services/cloud/replica'
@@ -48,14 +48,8 @@ export default function Account() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    if (recovery) {
-      const password = String(form.get('password') ?? '')
-      void perform(() => updatePassword(password),
-        'Could not update the password. Try a stronger password or request a new reset link.')
-      return
-    }
     const email = String(form.get('email') ?? '').trim()
-    void perform(async () => setStatus(await sendEmailOtp(email, 'signup')),
+    void perform(async () => setStatus(await sendEmailOtp(email)),
       'The code could not be sent. Check your connection and try again.')
   }
   function saveName(event: FormEvent<HTMLFormElement>) {
@@ -74,33 +68,27 @@ export default function Account() {
     }, 'Could not prepare the transfer. Guest records were not changed.')
   }
   if (!ready) return <p role="status">Opening the account connection. <Link className="text-link" to="/practice">Continue to Practice</Link></p>
+  if (recovery && user) return <Navigate to="/reset-password" replace />
   if (!user && verification) return <div className="page-enter account-page">
     <header className="page-heading"><h1>Account</h1></header>
     <VerifyEmail />
   </div>
   if (!user) return <div className="page-enter account-page">
     <header className="page-heading"><h1>Account</h1><p>Practice as a guest or sign in to keep learning across devices.</p></header>
-    {recovery ? <section className="card settings-card">
-      <h2>Set a new password</h2>
-      <p>Your recovery link is valid. Choose a new password for this account.</p>
-      <form className="account-form" onSubmit={submit} key="new">
-        <label>New password<input type="password" name="password" required minLength={8} maxLength={128} autoComplete="new-password" /></label>
-        <button className="button primary" disabled={busy}>Save new password</button>
-      </form>
-      <Link className="text-link" to="/practice">Continue to Practice</Link>
-    </section> : <section className="card settings-card">
+    <section className="card settings-card">
       <h2>Continue with email</h2>
-      <p>Enter your email and we will send a six-digit code. New and returning students use the same step, and no password is needed.</p>
+      <p>Already use email codes? Sign in to your existing account with a six-digit code.</p>
       <form className="account-form" onSubmit={submit}>
         <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
         <button className="button primary" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</button>
       </form>
       <div className="account-actions">
         {googleEnabled && <button className="button secondary" disabled={busy} onClick={() => void perform(googleSignIn, 'Google sign-in could not start. You can still use email or practice as a guest.')}>Continue with Google</button>}
+        <Link className="button secondary" to="/forgot-password">Set or reset your password</Link>
         <Link className="button secondary" to="/sign-up">Create an account</Link>
       </div>
       <Link className="text-link" to="/practice">Continue as guest</Link>
-    </section>}
+    </section>
     {(status || notice) && <p role="status">{status || notice}</p>}
     {error && <p role="alert" className="error-text">{error}</p>}
   </div>

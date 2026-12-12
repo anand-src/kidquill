@@ -31,6 +31,9 @@ export function friendlyAuthError(error: AuthErrorLike, fallback = 'The request 
   if (code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
     return 'Confirm your email address first. Enter the verification code sent to your email.'
   }
+  if (code === 'email_confirmation_unavailable') {
+    return 'Email verification is unavailable. Please try again later.'
+  }
   if (code === 'otp_expired' || /token has expired or is invalid|invalid otp|otp.*expired/i.test(message)) {
     return 'This code is invalid or has expired. Request a new code.'
   }

@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
+import { createHash } from 'node:crypto'
 import { openIsolatedPostgres } from '../../scripts/isolated-postgres'
 import { adminPaths } from '../../src/features/admin/routes'
 
@@ -55,6 +56,8 @@ export async function studioFixture() {
     return { access_token:`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:user.id,aud:user.aud,exp:expires_at})}.fixture`,
       token_type:'bearer', refresh_token:'fixture', expires_at, expires_in:3600, user }
   }
+  let swapNextOAuthWorkspace = false
+  const oauthFlows = new Map<string, { challenge: string; email: string }>()
   async function wire(context: BrowserContext) {
     await context.route(`${project}/**`, async route => {
       const request = route.request()
@@ -66,7 +69,27 @@ export async function studioFixture() {
       }
       const send = (json:unknown,status=200) => route.fulfill({status,headers,json})
       if (request.method()==='OPTIONS') return route.fulfill({status:204,headers})
+      if (url.pathname === '/auth/v1/authorize') {
+        const target = new URL(url.searchParams.get('redirect_to') ?? '')
+        const studio = target.searchParams.get('workspace') === 'studio'
+        const code = `fixture-oauth-${oauthFlows.size}`
+        oauthFlows.set(code, { challenge: url.searchParams.get('code_challenge') ?? '', email: studio ? adminEmail : studentEmail })
+        if (swapNextOAuthWorkspace) {
+          if (studio) target.searchParams.delete('workspace')
+          else target.searchParams.set('workspace', 'studio')
+          swapNextOAuthWorkspace = false
+        }
+        target.searchParams.set('code', code)
+        // WebKit cannot fulfill a routed request with a redirect response.
+        return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(target.href)})</script>` })
+      }
       if (url.pathname==='/auth/v1/token') {
+        if (url.searchParams.get('grant_type') === 'pkce') {
+          const flow = oauthFlows.get(String(body?.auth_code))
+          const challenge = createHash('sha256').update(String(body?.code_verifier)).digest('base64url')
+          if (flow?.challenge !== challenge) return send({ code: 'bad_code_verifier' }, 400)
+          return send(session(flow.email))
+        }
         if (body?.password==='isolated-fixture-only' && typeof body.email==='string' && users[body.email]) return send(session(body.email))
         return send({ code: 'invalid_credentials', message: 'Invalid login credentials' }, 400)
       }
@@ -111,11 +134,10 @@ export async function studioFixture() {
       }
     })
   }
-  return { wire, database, close: () => database.close() }
+  return { wire, database, swapNextOAuthWorkspace: () => { swapNextOAuthWorkspace = true }, close: () => database.close() }
 }
 export async function signIn(page: Page,email:string) {
-  // Administrator sign-in is the only password form left; the isolated fixture
-  // grants the session for both fixture accounts and the portal decides access.
+  // The isolated fixture grants a session; Studio independently decides access.
   if (new URL(page.url()).pathname !== adminPaths.login) await page.goto(adminPaths.login)
   await page.getByLabel('Email',{exact:true}).fill(email)
   await page.getByLabel('Password',{exact:true}).fill('isolated-fixture-only')

@@ -12,11 +12,12 @@ const assets = files(root)
 if (!assets.some(file => /\.(?:[cm]?js)$/i.test(file))) throw new Error('No built JavaScript was found.')
 const findings = []
 const knownSecrets = Object.entries(process.env)
-  .filter(([name, value]) => /^(?:VITE_)?SUPABASE_(?:SERVICE_ROLE_KEY|SECRET_KEY)$/.test(name) && value?.length >= 20)
+  .filter(([name, value]) => /^(?:VITE_)?(?:SUPABASE_(?:SERVICE_ROLE_KEY|SECRET_KEY)|GOOGLE_(?:OAUTH_)?CLIENT_SECRET|SMTP_PASS(?:WORD)?)$/.test(name) && value?.length >= 20)
   .map(([, value]) => value)
 for (const path of assets) {
   const source = readFileSync(path, 'utf8')
   if (/\bsb_secret_[\w-]{20,}\b/.test(source)) findings.push({ path, pattern: 'Supabase secret key' })
+  if (/\bGOCSPX-[\w-]{20,}\b/.test(source)) findings.push({ path, pattern: 'Google OAuth client secret' })
   if (knownSecrets.some(secret => source.includes(secret))) findings.push({ path, pattern: 'Configured server-only credential' })
   for (const match of source.matchAll(/\beyJ[\w-]+\.(eyJ[\w-]+)\.[\w-]+\b/g)) {
     let claims

@@ -26,7 +26,9 @@ export default function AuthCallback() {
       else if (state.user) {
         const next = studio ? undefined : readDestination()
         if (!studio) clearDestination()
-        navigate(studio ? adminPaths.login : next ?? '/account', { replace: true })
+        if (studio) navigate(adminPaths.login, { replace: true })
+        else if (location.pathname === '/auth/callback') location.replace(`/#${next ?? '/account'}`)
+        else navigate(next ?? '/account', { replace: true })
       } else setError(state.notice || 'This sign-in link could not be used.')
     }).catch(() => { if (active) setError('The account connection could not open. Check your network.') })
     return () => { active = false }
@@ -38,8 +40,10 @@ export default function AuthCallback() {
         <h1 id="auth-callback-title">Sign-in link unavailable</h1>
         <p role="alert">{error}</p>
         <div className="auth-actions">
-          <Link className="button primary" to={studio ? adminPaths.recovery : '/forgot-password'}>Request a new link</Link>
-          {!studio && <Link className="button secondary" to="/">Continue as guest</Link>}
+          {studio
+            ? <Link className="button primary" to={adminPaths.recovery}>Request a new link</Link>
+            : <a className="button primary" href="/#/forgot-password">Request a new link</a>}
+          {!studio && <a className="button secondary" href="/#/practice">Continue as guest</a>}
         </div>
       </> : <>
         <h1 id="auth-callback-title">Completing sign-in…</h1>

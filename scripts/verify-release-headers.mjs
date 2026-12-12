@@ -40,10 +40,16 @@ const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
     let pathname = decodeURIComponent(url.pathname)
     if (pathname === '/') pathname = '/index.html'
+    const rewrite = config.rewrites.find(({ source }) => {
+      const prefix = source.endsWith('/:path*') ? source.slice(0, -'/:path*'.length) : undefined
+      return pathname === source || (prefix && (pathname === prefix || pathname.startsWith(`${prefix}/`)))
+    })
+    pathname = rewrite?.destination ?? pathname
     const file = resolve(join(root, normalize(pathname)))
     if (!file.startsWith(root)) { response.writeHead(403).end(); return }
     const info = await stat(file).catch(() => null)
-    const target = info?.isFile() ? file : resolve(join(root, 'index.html'))
+    if (!info?.isFile()) { response.writeHead(404).end(); return }
+    const target = file
     const body = await readFile(target)
     const headers = headersFor(target === resolve(join(root, 'index.html')) ? '/index.html' : pathname)
     headers['content-type'] = types[extname(target)] ?? 'application/octet-stream'
@@ -77,6 +83,7 @@ try {
 
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome' })
   const context = await browser.newContext({ serviceWorkers: 'block' })
+  await context.route('https://*.supabase.co/rest/v1/**', route => route.fulfill({ json: [] }))
   const page = await context.newPage()
   const errors = []
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
@@ -90,6 +97,13 @@ try {
     ['/#/practice/python', 'Topics in Python Programming'],
     ['/#/settings', 'Settings'],
     ['/#/library', 'Published quizzes'],
+    ['/sign-in', 'Welcome back'],
+    ['/sign-up', 'Create your account'],
+    ['/verify-email', 'Verify your email'],
+    ['/forgot-password', 'Reset your password'],
+    ['/reset-password', 'This reset link is invalid or expired'],
+    ['/auth/callback?kidquill_auth=oauth&error_code=access_denied', 'Sign-in link unavailable'],
+    ['/auth/callback?kidquill_auth=oauth&workspace=studio&error_code=access_denied', 'Sign-in link unavailable'],
   ]
   for (const [path, heading] of routes) {
     await page.goto(`${base}${path}`)
@@ -100,7 +114,8 @@ try {
   await page.waitForURL(`${base}/#/practice/c/fundamentals`)
   if (await page.getByRole('link', { name: 'Learn', exact: true }).count()) failures.push('Lesson navigation is still visible')
   await page.goto(`${base}/#/settings`)
-  const settings = await page.locator('body').innerText()
+  const privacy = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Privacy', exact: true }) })
+  const settings = await privacy.innerText()
   if (!/Guest progress stays in this browser/.test(settings)) failures.push('Privacy guidance is missing from Settings')
   if (!/delete your account/i.test(settings)) failures.push('Account deletion guidance is missing from Settings')
   if (errors.length) failures.push(`Browser errors: ${errors.join(' | ')}`)

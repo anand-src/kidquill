@@ -30,18 +30,35 @@ The student auth flow now uses dedicated pages: `/sign-in`, `/sign-up`, `/verify
 
 Behaviour:
 
-- **Sign up:** name, email, password and confirmation → Supabase `signUp` with `display_name` metadata → email verification → session → intended destination or the app. An existing session (project with confirmation disabled) goes straight in.
+- **Sign up:** name, email, password and confirmation → Supabase `signUp` with `display_name` metadata → email verification → session → intended destination or the app. Before signup the app checks the public Auth settings for mandatory confirmation. It also signs out an unexpected immediate signup session. Supabase **Confirm email** is the server-side enforcement.
 - **Sign in:** email + password (`signInWithPassword`). An unconfirmed account is routed to verification instead of a dead end.
 - **Google:** `signInWithOAuth` with the existing callback; the button appears only when `VITE_SUPABASE_GOOGLE_ENABLED=true`.
-- **Forgot / reset:** `resetPasswordForEmail` sends a recovery code or link; the code is verified with Supabase OTP, and `updateUser({ password })` only runs with a recovery or authenticated session.
-- Session persistence, sign out, sync, guest practice and the separate Studio auth are unchanged.
+- **Forgot / reset:** use the email already on the account. `resetPasswordForEmail` and then `updateUser({ password })` in a verified recovery session add or replace the password on the same Supabase user. Existing OTP-only learners can also continue to use the email-code form on Account; it cannot create a user. Recovery changes the credential for that identity without moving any learning data.
+- Student and Studio use separate browser session keys and PKCE verifier stores. Studio also requires its server-side administrator role. Google identity linking for a verified matching email is handled by Supabase; the app does not match or merge accounts itself.
 
-Required dashboard configuration (no database migration):
+### Auth release gate and owner checklist
 
-1. **Authentication → Providers → Email:** enable **Confirm email**, so first-time signup must verify.
-2. **Authentication → URL Configuration:** Site URL `https://learn-kidquill.vercel.app`; redirect URLs `https://learn-kidquill.vercel.app/auth/callback` (plus localhost equivalents for development).
-3. **Email templates:** include `{{ .Token }}` in the confirmation and recovery templates if code entry is wanted; the recovery link path works without it.
-4. **Optional Google:** configure the Google provider in Supabase and set `VITE_SUPABASE_GOOGLE_ENABLED=true` in Vercel.
+Read-only audit of project `xjnjusihusezvrkskvle`: email and signups enabled, email auto-confirm off, Google disabled, Brevo custom SMTP enabled on port **587**, email sends capped at **30/hour**, same-user email cooldown **60 seconds**. The built-in Supabase mailer's team-only restriction and two-per-hour quota apply when falling back to that built-in service. Brevo's account status and recipient restrictions, template contents, and actual delivery still require acceptance.
+
+1. **Stage first.** Use a separately approved non-production Supabase project and a stable staging origin (or a local production build against that project); leave production settings and deployment unchanged until acceptance. No migration is needed for auth. Keep **Authentication → Sign In / Providers → Email → Confirm email** on. Keep OTP length at **6** to match the form and review the expiry and the send/verify rate limits.
+2. **Supabase → Authentication → URL Configuration.** Production Site URL currently points to `https://kidquill-quiz-anand-9486.vercel.app/`; after acceptance, set it to `https://learn-kidquill.vercel.app`. Keep `https://learn-kidquill.vercel.app/auth/callback` and register these exact query-bearing variants (the audit found only the bare callback on this origin):
+
+   ```text
+   https://learn-kidquill.vercel.app/auth/callback?kidquill_auth=confirm
+   https://learn-kidquill.vercel.app/auth/callback?kidquill_auth=recovery
+   https://learn-kidquill.vercel.app/auth/callback?kidquill_auth=oauth
+   https://learn-kidquill.vercel.app/auth/callback?kidquill_auth=recovery&workspace=studio
+   https://learn-kidquill.vercel.app/auth/callback?kidquill_auth=oauth&workspace=studio
+   ```
+
+   Use the matching scheme and origin for staging. Keep the two legacy root email redirects while previously issued emails may be valid; review and remove obsolete alternate Vercel origins and wildcard preview entries once no active flow depends on them. PKCE links must return to the browser/origin that requested them; code entry can be used without opening the link.
+3. **Supabase → Authentication → Emails → Templates.** Verify **Confirm sign up**, **Magic link or OTP** (existing email-code students), and **Reset password** each render `{{ .Token }}`. For signup and recovery emails that also offer a link, use `{{ .ConfirmationURL }}` so the link carries the supplied callback target. Confirm both code and link from delivered mail.
+4. **SMTP provider and Supabase → Authentication → Emails → SMTP Settings.** Verify the sender/domain and SPF, DKIM and DMARC setup with the provider. Confirm the account can send to arbitrary approved test recipients (outside the Supabase team and outside any SMTP sandbox); verify delivered messages and provider logs. Disable click tracking on authentication links and avoid sharing the SMTP credentials.
+5. **Google Cloud → Google Auth Platform.** Set the consent screen branding/support contact, audience (external plus test users in Testing, if appropriate), and `openid`, `email` and `profile` scopes. Create a **Web application** OAuth client. Under **Authorized JavaScript origins**, enter `https://learn-kidquill.vercel.app` for production and the approved staging origin for the staging client. Under **Authorized redirect URIs**, enter the exact callback shown on the Supabase provider page: for production, `https://xjnjusihusezvrkskvle.supabase.co/auth/v1/callback`; use the staging project equivalent for acceptance. The Kidquill `/auth/callback` is the Supabase-to-app redirect and is not the Google redirect URI. Enter the client ID and secret in **Supabase → Authentication → Sign In / Providers → Google** server-side. Finish the consent publishing/domain requirements applicable to the chosen audience before opening access.
+6. **Vercel → Project Settings → Environment Variables.** Use the approved project URL and publishable key (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) for each environment. Set `VITE_SUPABASE_GOOGLE_ENABLED=true` only for builds whose project has working Google OAuth. Never put OAuth/SMTP secrets or a Supabase privileged key in `VITE_*` or the frontend. Confirm the target project's `vercel.json` serves the clean auth routes, `/auth/callback` and Studio. For a different Supabase hostname in staging, align the preview's CSP `connect-src` with that hostname.
+7. **Acceptance before production changes:** with test-only users, verify signup blocks password login until confirmation, resend and verify a received code, and sign in again without OTP. Set a password on a verified OTP-only user via recovery and check that the Supabase user ID and saved progress are unchanged. Test recovery code, recovery link, denial/expired link, and safe return routing. Complete first-time and returning Google login; for a previously verified email account that uses the same Google email, verify Supabase retains the same user ID and progress. Run Student and Studio together in separate tabs and confirm each one's login, callback, authorization and sign-out affect only its workspace. Only then approve production configuration/promotion and repeat route smoke checks.
+
+Live Vercel check on the prior deployment: `/auth/callback` (Student and Studio query variants), `/auth/reset-password` and Studio sign-in served HTML (200). `/sign-in`, `/sign-up`, `/verify-email`, `/forgot-password` and `/reset-password` returned 404. The repository now explicitly rewrites those routes and `/welcome`; hosted verification of this change is pending promotion. Real SMTP delivery and Google exchange have not passed acceptance.
 
 ## Practice workflows
 

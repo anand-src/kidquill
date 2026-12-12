@@ -209,13 +209,7 @@ export function SignUpPage() {
     setError('')
     try {
       await emailAction('signup', address, password, displayName)
-      if (useAccount.getState().user) {
-        const next = readDestination()
-        clearDestination()
-        navigate(next ?? '/practice', { replace: true })
-      } else {
-        navigate('/verify-email', { replace: true })
-      }
+      navigate('/verify-email', { replace: true })
     } catch (cause) {
       setError(friendlyAuthError(cause as AuthErrorLike, 'The account could not be created. Check your details and try again.'))
     } finally {
@@ -263,12 +257,13 @@ export function VerifyEmailPage() {
         const account = useAccount.getState().user
         const recent = account?.createdAt ? Date.now() - new Date(account.createdAt).getTime() < 10 * 60_000 : false
         clearDestination()
-        navigate(!account?.welcomeCompleted && recent && !account?.displayName ? '/welcome' : next ?? '/practice', { replace: true })
+        navigate(next ?? (!account?.welcomeCompleted && recent && !account?.displayName ? '/welcome' : '/practice'), { replace: true })
       }} />
   </AuthLayout>
 }
 
 export function ForgotPasswordPage() {
+  useAuthDestination()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -292,7 +287,7 @@ export function ForgotPasswordPage() {
     } finally { setBusy(false) }
   }
   return <AuthLayout title={sent ? 'Check your email' : 'Reset your password'}
-    lead={sent ? 'Enter the six-digit code, or open the reset link in the email.' : 'We will email you a six-digit code to choose a new password.'}>
+    lead={sent ? 'Enter the six-digit code, or open the reset link in the email.' : 'We will email you a code to reset your password or set one for an existing email-code account.'}>
     {sent ? <div className="auth-done">
       <span className="auth-done-icon"><MailCheck size={22} aria-hidden="true" /></span>
       <p>If <strong>{maskEmail(address)}</strong> has an account, a reset code is on its way.</p>

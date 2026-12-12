@@ -5,7 +5,7 @@ import './styles/global.css'
 import { App } from './app/App'
 import { applyAppearance } from './app/appearance'
 import { isAdminPath } from './features/admin/routes'
-import { isAuthPath } from './features/auth/routing'
+import { isAuthPath, studentAuthPaths } from './features/auth/routing'
 
 applyAppearance()
 // The administrator and authentication portals use clean browser-history URLs
@@ -17,8 +17,9 @@ if (/^\/(?:learn|practice)(?:\/|$)/.test(window.location.pathname)) {
 }
 // Dedicated student auth URLs are shareable as clean paths and then handled by
 // the hash router, which owns the rest of the student application.
-if (/^\/(?:sign-in|sign-up|verify-email|forgot-password|reset-password|welcome)\/?$/.test(window.location.pathname)) {
-  window.history.replaceState(window.history.state, '', `/#${window.location.pathname}${window.location.search}`)
+const studentPath = window.location.pathname.replace(/\/$/, '')
+if (studentAuthPaths.includes(studentPath)) {
+  window.history.replaceState(window.history.state, '', `/#${studentPath}${window.location.search}`)
 }
 const clean = isAdminPath(window.location.pathname) || isAuthPath(window.location.pathname) || window.location.pathname === '/account'
 const Router = clean ? BrowserRouter : HashRouter
