@@ -34,16 +34,16 @@ export interface ProfileInput {
   username: string
   displayName?: string | null
   avatarKey?: string
-  leaderboard?: boolean
   publicProfile?: boolean
-  hideDisplayName?: boolean
-  hideStats?: boolean
 }
 export const saveProfile = (input: ProfileInput) => rpc('kidquill_save_profile', {
   p_username: input.username, p_display_name: input.displayName ?? null, p_avatar_key: input.avatarKey ?? 'quill',
-  p_leaderboard: input.leaderboard ?? false, p_public_profile: input.publicProfile ?? false,
-  p_hide_display_name: input.hideDisplayName ?? false, p_hide_stats: input.hideStats ?? false,
+  p_leaderboard: true, p_public_profile: input.publicProfile ?? false,
+  p_hide_display_name: false, p_hide_stats: false,
 }, schemas => schemas.saveProfileSchema)
+
+export const setAvatar = (path: string | null) => rpc('kidquill_set_avatar', { p_path: path },
+  schemas => schemas.saveProfileSchema)
 
 export const readMyProfile = () => rpc('kidquill_my_profile', {}, schemas => schemas.myProfileSchema)
 export const readSummary = () => rpc('kidquill_gamification_summary', {}, schemas => schemas.summarySchema)

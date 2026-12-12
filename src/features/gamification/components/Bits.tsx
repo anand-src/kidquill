@@ -1,17 +1,22 @@
+import { useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import {
   Braces, Calendar, Code, Flame, Footprints, Gem, Languages, Medal, Shield, Sparkles,
   Target, Terminal, TrendingUp, Trophy, Zap, type LucideIcon,
 } from 'lucide-react'
 import { avatarOption, initials } from '../engine/profile'
+import { avatarUrl } from '../avatar'
 import { levelProgress } from '../engine/levels'
 
-export function Avatar({ name, email, avatarKey, size, className = '' }: {
-  name?: string | null; email?: string | null; avatarKey?: string | null; size?: 'lg'; className?: string
+export function Avatar({ name, email, avatarKey, avatarPath, avatarUpdatedAt, size, className = '' }: {
+  name?: string | null; email?: string | null; avatarKey?: string | null
+  avatarPath?: string | null; avatarUpdatedAt?: string | null; size?: 'lg'; className?: string
 }) {
   const option = avatarOption(avatarKey)
+  const [failed, setFailed] = useState(false)
+  const photo = failed ? undefined : avatarUrl(avatarPath, avatarUpdatedAt)
   return <span className={`avatar avatar-tone-${option.tone} ${size === 'lg' ? 'avatar-lg' : ''} ${className}`.trim()}
-    aria-hidden="true">{initials(name, email)}</span>
+    aria-hidden="true">{photo ? <img src={photo} alt="" onError={() => setFailed(true)} /> : initials(name, email)}</span>
 }
 
 const achievementIcons: Record<string, LucideIcon> = {

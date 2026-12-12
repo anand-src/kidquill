@@ -30,6 +30,7 @@ const SignInPage = lazy(() => import('../features/auth/AuthPages').then(module =
 const VerifyEmailPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.VerifyEmailPage })))
 const ForgotPasswordPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.ForgotPasswordPage })))
 const WelcomePage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.WelcomePage })))
+const ProfileSetup = lazy(() => import('../features/account/ProfileSetup'))
 const PreviewV13 = import.meta.env.DEV ? lazy(() => import('../features/design/PreviewV13')) : null
 const Studio = lazy(() => import('../features/studio/Studio').catch(() => ({
   default: () => <main className="quiz-main"><h1>Studio requires a connection</h1><Link to="/">Back to Kidquill</Link></main>,
@@ -97,6 +98,7 @@ function Workspace() {
     <Route path="forgot-password" element={<ForgotPasswordPage />} />
     <Route path="reset-password" element={<ResetPassword />} />
     <Route path="welcome" element={<WelcomePage />} />
+    <Route path="profile-setup" element={<ProfileSetup />} />
     <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
   </Routes></Suspense>
   if (!data) return status

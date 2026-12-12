@@ -5,7 +5,7 @@ export type EvidenceRow = { user_id: string; kind: string; record_id: string; co
 export type StudioVersionRow = { kind: string; content_id: string; version: number; sequence: number; state: string; payload: Json; author_id: string | null; reviewer_id: string | null; review_note: string | null; created_at: string; published_at: string | null }
 export type ReportRow = { id: string; question_id: string; question_version: number; category: string; detail: string; created_at: string; resolved_at: string | null }
 export type AuditRow = { id: number; actor_id: string | null; operation: string; kind: string; content_id: string; version: number; at: string }
-export type ProfileRow = { user_id: string; username: string; display_name: string | null; avatar_key: string; leaderboard_enabled: boolean; public_profile_enabled: boolean; hide_display_name: boolean; hide_stats: boolean; moderation_status: string; username_changed_at: string | null; created_at: string; updated_at: string }
+export type ProfileRow = { user_id: string; username: string; display_name: string | null; avatar_key: string; avatar_path: string | null; avatar_updated_at: string | null; leaderboard_enabled: boolean; public_profile_enabled: boolean; hide_display_name: boolean; hide_stats: boolean; moderation_status: string; username_changed_at: string | null; created_at: string; updated_at: string }
 export type XpEventRow = { id: number; user_id: string; event_type: string; source_id: string; question_id: string | null; language: string | null; session_id: string | null; points: number; idempotency_key: string; competition_date: string; rule_version: number; metadata: Json; awarded_at: string }
 export type DailyActivityRow = { user_id: string; activity_date: string; verified_distinct_attempts: number; verified_correct_attempts: number; goal_completed_at: string | null; updated_at: string }
 export type AchievementRow = { id: string; title: string; description: string; icon_key: string; rule_type: string; requirement: number; rule_version: number; enabled: boolean }
@@ -42,10 +42,12 @@ export type Database = {
       kidquill_my_rank: { Args: { p_period: string; p_language: string }; Returns: Json }
       kidquill_public_profile: { Args: { p_username: string }; Returns: Json }
       kidquill_published_catalog: { Args: Record<never, never>; Returns: Json }
+      kidquill_question_inventory: { Args: Record<never, never>; Returns: Json }
       kidquill_report_question: { Args: { report_id: string; item_id: string; item_version: number; reason: string; message: string }; Returns: boolean }
       kidquill_resolve_report: { Args: { owner_id: string; report_id: string }; Returns: boolean }
       kidquill_save_profile: { Args: { p_username: string; p_display_name: string; p_avatar_key: string; p_leaderboard: boolean; p_public_profile: boolean; p_hide_display_name: boolean; p_hide_stats: boolean }; Returns: Json }
       kidquill_session_rewards: { Args: { p_session: string }; Returns: Json }
+      kidquill_set_avatar: { Args: { p_path: string | null }; Returns: Json }
       kidquill_start_published: { Args: { run: string; quiz_id: string; quiz_version: number }; Returns: boolean }
       kidquill_studio_change: { Args: { owner_id: string; action: string; item_kind: string; item_id: string; item_version: number; expected_sequence: number; document: Json; note: string }; Returns: Json }
       kidquill_studio_import: { Args: { owner_id: string; documents: Json; note: string }; Returns: Json }

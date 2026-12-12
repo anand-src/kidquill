@@ -15,6 +15,7 @@
     { "source": "/forgot-password", "destination": "/index.html" },
     { "source": "/reset-password", "destination": "/index.html" },
     { "source": "/welcome", "destination": "/index.html" },
+    { "source": "/profile-setup", "destination": "/index.html" },
     { "source": "/account", "destination": "/index.html" }
   ],
   "headers": [

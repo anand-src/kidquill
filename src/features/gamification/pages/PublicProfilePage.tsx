@@ -30,7 +30,8 @@ export default function PublicProfilePage() {
   return <div className="page-enter" style={{ maxWidth: 860, margin: '0 auto' }}>
     <Link className="text-link" to="/leaderboard"><ArrowLeft size={14} aria-hidden="true" /> Leaderboard</Link>
     <header className="public-profile-head" style={{ marginTop: 12 }}>
-      <Avatar name={profile.displayName || profile.username} avatarKey={profile.avatarKey} size="lg" />
+      <Avatar name={profile.displayName || profile.username} avatarKey={profile.avatarKey}
+        avatarPath={profile.avatarPath} avatarUpdatedAt={profile.avatarUpdatedAt} size="lg" />
       <div style={{ flex: 1, minWidth: 0 }}>
         <h1>{profile.displayName || `@${profile.username}`}</h1>
         <p className="muted" style={{ margin: '2px 0' }}><span className="gamify-handle">@{profile.username}</span> · Level {profile.level} {levelTitle(profile.level)}</p>
@@ -63,7 +64,7 @@ export default function PublicProfilePage() {
       </div>}
     </section>
     <p className="muted" style={{ marginTop: 16, fontSize: 11.5 }}>
-      Public profiles show only information the learner allowed. Email addresses, account IDs and private quiz history are never published.
+      Public profiles show your display name, username and approved statistics. Email addresses, account IDs and private quiz history are never published.
     </p>
   </div>
 }

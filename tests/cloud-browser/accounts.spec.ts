@@ -128,7 +128,7 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('button', { name: 'Send code', exact: true }).click()
   await page.getByRole('group', { name: 'Email verification code' }).getByRole('textbox').first().fill('112233')
   await page.getByRole('button', { name: 'Verify and continue' }).click()
-  await expect(page.getByRole('heading', { name: 'Signed in' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 }
 async function passwordSignIn(page: Page, email: string, password: string, path = '/sign-in') {
   await page.goto(path)
@@ -221,7 +221,7 @@ test('confirms signup with a resent OTP, then signs in with a password', async (
   await page.goto('/#/account')
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
   await passwordSignIn(page, emailA, 'Fixture-password-1')
-  await expect(page.locator('.profile-identity').getByText(emailA, { exact: true })).toBeVisible()
+  await expect(page.locator('.profile-hero').getByText(emailA, { exact: true })).toBeVisible()
   expect(supabase.calls.filter(call => call.path === '/auth/v1/verify').map(call => call.type)).toEqual(['signup', 'signup'])
 })
 
@@ -253,7 +253,7 @@ test('handles confirmation and recovery link callbacks', async ({ page, context 
   await expect(page.getByRole('heading', { name: 'Sign-in link unavailable' })).toBeVisible()
   await expect(page).not.toHaveURL(/access_denied/)
   await page.goto('/auth/callback?kidquill_auth=confirm&token_hash=isolated-confirm')
-  await expect(page.locator('.profile-identity').getByText(emailA, { exact: true })).toBeVisible()
+  await expect(page.locator('.profile-hero').getByText(emailA, { exact: true })).toBeVisible()
   await expect(page).toHaveURL('/#/account')
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Continue with email' })).toBeVisible()
