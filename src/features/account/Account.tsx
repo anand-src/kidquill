@@ -11,6 +11,7 @@ import { stageGuestLearning } from '../../services/cloud/replica'
 import { workspaceScope } from '../../services/database/workspace'
 import { isHostedBookmark, isHostedPractice } from '../../data/curriculum'
 import { useGamification } from '../../stores/gamification'
+import { acknowledgeVisibility } from '../gamification/api'
 import { Avatar } from '../gamification/components/Bits'
 import { AvatarUpload } from '../gamification/components/AvatarUpload'
 import { AccountGamification } from '../gamification/components/AccountGamification'
@@ -22,6 +23,9 @@ export default function Account() {
   const { ready, user, recovery, notice, sync, verification } = useAccount()
   const profile = useGamification(state => state.profile)
   const summary = useGamification(state => state.summary)
+  const applyProfile = useGamification(state => state.applyProfile)
+  const refreshProfile = useGamification(state => state.refresh)
+  const [visibilityDismissed, setVisibilityDismissed] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -64,6 +68,14 @@ export default function Account() {
       setDialog(null)
       retrySync()
     }, 'Could not prepare the transfer. Guest records were not changed.')
+  }
+  function acknowledgePublicIdentity() {
+    void perform(async () => {
+      const result = await acknowledgeVisibility()
+      if (result.profile) applyProfile(result.profile)
+      await refreshProfile()
+      setStatus('Public profile settings updated.')
+    }, 'Your visibility settings could not be updated. Nothing changed.')
   }
   if (!ready) return <p role="status">Opening the account connection. <Link className="text-link" to="/practice">Continue to Practice</Link></p>
   if (recovery && user) return <Navigate to="/reset-password" replace />
@@ -112,6 +124,21 @@ export default function Account() {
           <LogOut size={15} aria-hidden="true" /> Sign out</button>
       </div>
     </header>
+    {profile && profile.visibilityAcknowledgedAt == null && !visibilityDismissed &&
+      <section className="panel profile-visibility" aria-labelledby="visibility-title">
+        <div className="panel-head"><h2 id="visibility-title">Your public identity</h2></div>
+        <p>Public profiles now show a learner’s confirmed display name, streak and course statistics. <strong>Your current settings are still in effect</strong> until you choose.</p>
+        <ul className="profile-visibility-list">
+          {profile.hideDisplayName && <li>Your display name is currently hidden.</li>}
+          {profile.hideStats && <li>Your streak and course statistics are currently hidden.</li>}
+          {!profile.leaderboardEnabled && <li>You are currently not on the leaderboard.</li>}
+          <li>If you acknowledge: your display name, username, avatar, level, XP and streak become public, and you join the leaderboard.</li>
+        </ul>
+        <div className="profile-inline-actions">
+          <button className="button primary" disabled={busy} onClick={acknowledgePublicIdentity}>Acknowledge and use public profile</button>
+          <button className="button quiet" disabled={busy} onClick={() => setVisibilityDismissed(true)}>Keep my current settings</button>
+        </div>
+      </section>}
     <AccountGamification />
     {(status || notice) && <p role="status">{status || notice}</p>}
     {error && <p role="alert" className="error-text">{error}</p>}

@@ -1,14 +1,14 @@
--- Profile identity v2: storage-backed avatars, automatic leaderboard
--- participation, and retirement of the optional visibility toggles.
---
--- Visibility change for existing accounts: every completed profile is now a
--- leaderboard participant and its display name and public statistics are shown
--- on the public profile. Emails and private learning records stay private.
+-- Profile identity v2: storage-backed avatars and an opt-in public-identity
+-- update. Existing visibility choices are preserved until the owner explicitly
+-- acknowledges the new public-profile model.
 begin;
 
 alter table public.kidquill_profiles
   add column avatar_path text,
   add column avatar_updated_at timestamptz,
+  -- Null means the account predates the public-identity disclosure. Its
+  -- existing hide flags and leaderboard choice stay authoritative.
+  add column visibility_acknowledged_at timestamptz,
   -- Random public folder, never the auth user id: avatar URLs are visible on
   -- leaderboards and must not disclose an authentication identifier.
   add column avatar_folder text not null default replace(gen_random_uuid()::text, '-', ''),
@@ -17,12 +17,8 @@ alter table public.kidquill_profiles
     or avatar_path ~ '^[a-z0-9]{16,64}/[a-z0-9-]{1,40}\.(webp|jpeg|jpg|png)$');
 alter table public.kidquill_profiles alter column leaderboard_enabled set default true;
 
--- The leaderboard opt-out and the two hide toggles are retired. Existing
--- profiles keep their username, XP and achievements; only visibility changes.
-update public.kidquill_profiles
-  set leaderboard_enabled = (moderation_status = 'active'),
-      hide_display_name = false,
-      hide_stats = false;
+-- No existing row is updated here. A learner keeps hide_display_name,
+-- hide_stats and leaderboard_enabled until they acknowledge the disclosure.
 
 -- One JSON shape for every caller so the client never sees reviewer or auth data.
 create function kidquill_private.kq_profile_json(p_uid uuid) returns jsonb
@@ -32,6 +28,7 @@ language sql stable set search_path = '' as $$
     'avatarPath', p.avatar_path, 'avatarUpdatedAt', p.avatar_updated_at, 'avatarFolder', p.avatar_folder,
     'leaderboardEnabled', p.leaderboard_enabled, 'publicProfileEnabled', p.public_profile_enabled,
     'hideDisplayName', p.hide_display_name, 'hideStats', p.hide_stats,
+    'visibilityAcknowledgedAt', p.visibility_acknowledged_at,
     'moderationStatus', p.moderation_status, 'usernameChangedAt', p.username_changed_at,
     'cooldownSeconds', greatest(0, extract(epoch from
       (p.username_changed_at + interval '30 days' - statement_timestamp())))::bigint)
@@ -39,7 +36,9 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- Same signature as the deployed RPC so older clients keep working. The
--- leaderboard and visibility arguments are accepted but no longer honored.
+-- leaderboard and visibility arguments are accepted for compatibility: a new
+-- profile receives the disclosed public defaults once, while an existing
+-- profile keeps its stored choice until kidquill_acknowledge_visibility().
 create or replace function public.kidquill_save_profile(p_username text, p_display_name text default null,
   p_avatar_key text default 'quill', p_leaderboard boolean default false,
   p_public_profile boolean default false, p_hide_display_name boolean default false,
@@ -76,14 +75,12 @@ begin
   end if;
   if existing.user_id is null then
     insert into public.kidquill_profiles(user_id, username, display_name, avatar_key, leaderboard_enabled,
-      public_profile_enabled, hide_display_name, hide_stats, username_changed_at)
-    values (uid, name, clean_name, avatar, true, p_public_profile, false, false, clock_timestamp());
+      public_profile_enabled, hide_display_name, hide_stats, username_changed_at, visibility_acknowledged_at)
+    values (uid, name, clean_name, avatar, true, p_public_profile, false, false, clock_timestamp(), clock_timestamp());
   else
     update public.kidquill_profiles set
       username = name, display_name = clean_name, avatar_key = avatar,
-      leaderboard_enabled = (moderation_status = 'active'),
       public_profile_enabled = p_public_profile,
-      hide_display_name = false, hide_stats = false,
       username_changed_at = case when username is distinct from name then clock_timestamp() else username_changed_at end
     where user_id = uid;
   end if;
@@ -100,6 +97,22 @@ begin
   select * into profile from public.kidquill_profiles where user_id = uid;
   if not found then return jsonb_build_object('status', 'missing', 'profile', null); end if;
   return jsonb_build_object('status', 'ok', 'profile', kidquill_private.kq_profile_json(uid));
+end $$;
+
+-- Explicit opt-in to the updated public identity. Until this runs, existing
+-- hide flags and the leaderboard choice remain in force.
+create function public.kidquill_acknowledge_visibility() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); profile public.kidquill_profiles%rowtype;
+begin
+  if uid is null then raise exception 'Sign in to update your visibility' using errcode = '42501'; end if;
+  update public.kidquill_profiles set
+    visibility_acknowledged_at = clock_timestamp(),
+    leaderboard_enabled = (moderation_status = 'active'),
+    hide_display_name = false, hide_stats = false
+  where user_id = uid returning * into profile;
+  if profile.user_id is null then raise exception 'Create your profile first' using errcode = '22023'; end if;
+  return jsonb_build_object('status', 'saved', 'profile', kidquill_private.kq_profile_json(uid));
 end $$;
 
 -- The avatar object path is written only after an owner-scoped Storage upload.
@@ -183,14 +196,16 @@ begin
   ), ranked as (
     select user_id, xp, rank() over (order by xp desc) as position from totals
   ), page as (
-    select r.user_id, r.xp, r.position, p.username, p.display_name, p.avatar_key, p.avatar_path, p.avatar_updated_at
+    select r.user_id, r.xp, r.position, p.username, p.display_name, p.hide_display_name,
+      p.visibility_acknowledged_at, p.avatar_key, p.avatar_path, p.avatar_updated_at
     from ranked r join public.kidquill_profiles p using (user_id)
     order by r.xp desc, p.username asc
     limit p_limit offset p_offset
   )
   select coalesce(jsonb_agg(jsonb_build_object(
       'rank', page.position, 'xp', page.xp, 'username', page.username,
-      'displayName', nullif(btrim(page.display_name), ''),
+      'displayName', case when page.visibility_acknowledged_at is null and page.hide_display_name
+        then null else nullif(btrim(page.display_name), '') end,
       'avatarKey', page.avatar_key, 'avatarPath', page.avatar_path, 'avatarUpdatedAt', page.avatar_updated_at,
       'level', kidquill_private.kq_level((select coalesce(sum(e.points), 0)
         from public.kidquill_xp_events e where e.user_id = page.user_id)))
@@ -218,7 +233,8 @@ begin
   select coalesce(sum(points), 0) into total from public.kidquill_xp_events where user_id = profile.user_id;
   return jsonb_build_object(
     'username', profile.username,
-    'displayName', nullif(btrim(profile.display_name), ''),
+    'displayName', case when profile.visibility_acknowledged_at is null and profile.hide_display_name
+      then null else nullif(btrim(profile.display_name), '') end,
     'avatarKey', profile.avatar_key, 'avatarPath', profile.avatar_path,
     'avatarUpdatedAt', profile.avatar_updated_at,
     'level', kidquill_private.kq_level(total),
@@ -226,16 +242,16 @@ begin
     'joinedAt', profile.created_at,
     'achievements', coalesce((select jsonb_agg(achievement_id order by unlocked_at desc)
       from public.kidquill_user_achievements where user_id = profile.user_id), '[]'::jsonb),
-    'streak', jsonb_build_object(
+    'streak', case when profile.visibility_acknowledged_at is null and profile.hide_stats then null else jsonb_build_object(
       'current', kidquill_private.kq_current_streak(profile.user_id, today),
-      'longest', kidquill_private.kq_longest_streak(profile.user_id)),
-    'stats', jsonb_build_object(
+      'longest', kidquill_private.kq_longest_streak(profile.user_id)) end,
+    'stats', case when profile.visibility_acknowledged_at is null and profile.hide_stats then null else jsonb_build_object(
       'cCorrect', (select count(*) from public.kidquill_xp_events where user_id = profile.user_id and language = 'c'),
-      'pythonCorrect', (select count(*) from public.kidquill_xp_events where user_id = profile.user_id and language = 'python')));
+      'pythonCorrect', (select count(*) from public.kidquill_xp_events where user_id = profile.user_id and language = 'python')) end);
 end $$;
 
-revoke all on function kidquill_private.kq_profile_json(uuid), public.kidquill_set_avatar(text)
-  from public, anon, authenticated, service_role;
-grant execute on function public.kidquill_set_avatar(text) to authenticated;
+revoke all on function kidquill_private.kq_profile_json(uuid), public.kidquill_set_avatar(text),
+  public.kidquill_acknowledge_visibility() from public, anon, authenticated, service_role;
+grant execute on function public.kidquill_set_avatar(text), public.kidquill_acknowledge_visibility() to authenticated;
 
 commit;

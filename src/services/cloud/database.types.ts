@@ -5,7 +5,7 @@ export type EvidenceRow = { user_id: string; kind: string; record_id: string; co
 export type StudioVersionRow = { kind: string; content_id: string; version: number; sequence: number; state: string; payload: Json; author_id: string | null; reviewer_id: string | null; review_note: string | null; created_at: string; published_at: string | null }
 export type ReportRow = { id: string; question_id: string; question_version: number; category: string; detail: string; created_at: string; resolved_at: string | null }
 export type AuditRow = { id: number; actor_id: string | null; operation: string; kind: string; content_id: string; version: number; at: string }
-export type ProfileRow = { user_id: string; username: string; display_name: string | null; avatar_key: string; avatar_path: string | null; avatar_updated_at: string | null; leaderboard_enabled: boolean; public_profile_enabled: boolean; hide_display_name: boolean; hide_stats: boolean; moderation_status: string; username_changed_at: string | null; created_at: string; updated_at: string }
+export type ProfileRow = { user_id: string; username: string; display_name: string | null; avatar_key: string; avatar_path: string | null; avatar_updated_at: string | null; avatar_folder: string; visibility_acknowledged_at: string | null; leaderboard_enabled: boolean; public_profile_enabled: boolean; hide_display_name: boolean; hide_stats: boolean; moderation_status: string; username_changed_at: string | null; created_at: string; updated_at: string }
 export type XpEventRow = { id: number; user_id: string; event_type: string; source_id: string; question_id: string | null; language: string | null; session_id: string | null; points: number; idempotency_key: string; competition_date: string; rule_version: number; metadata: Json; awarded_at: string }
 export type DailyActivityRow = { user_id: string; activity_date: string; verified_distinct_attempts: number; verified_correct_attempts: number; goal_completed_at: string | null; updated_at: string }
 export type AchievementRow = { id: string; title: string; description: string; icon_key: string; rule_type: string; requirement: number; rule_version: number; enabled: boolean }
@@ -27,6 +27,7 @@ export type Database = {
     Views: Record<never, never>
     Functions: {
       kidquill_achievements: { Args: Record<never, never>; Returns: Json }
+      kidquill_acknowledge_visibility: { Args: Record<never, never>; Returns: Json }
       kidquill_admin_adjust_xp: { Args: { p_target: string; p_points: number; p_reason: string }; Returns: Json }
       kidquill_admin_audit: { Args: { p_limit: number }; Returns: Json }
       kidquill_admin_leaderboard: { Args: { p_period: string; p_language: string; p_search: string; p_limit: number; p_offset: number }; Returns: Json }

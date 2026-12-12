@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readFile, readdir } from 'node:fs/promises'
 
-export async function openIsolatedPostgres() {
+export async function openIsolatedPostgres(upTo?: string) {
   const postgres = new PGlite()
   try {
     // Model the Supabase auth objects referenced by the migrations. No HTTP server or production access.
@@ -33,11 +33,21 @@ export async function openIsolatedPostgres() {
     `)
     const folder = 'supabase/migrations'
     for (const migration of (await readdir(folder)).filter(file => file.endsWith('.sql')).sort()) {
+      if (upTo && migration > upTo) continue
       await postgres.exec(await readFile(`${folder}/${migration}`, 'utf8'))
     }
     return postgres
   } catch (error) {
     await postgres.close()
     throw error
+  }
+}
+
+/** Applies migrations newer than a cutoff to an already-open isolated database. */
+export async function applyMigrationsAfter(postgres: Awaited<ReturnType<typeof openIsolatedPostgres>>, after: string) {
+  const folder = 'supabase/migrations'
+  for (const migration of (await readdir(folder)).filter(file => file.endsWith('.sql')).sort()) {
+    if (migration <= after) continue
+    await postgres.exec(await readFile(`${folder}/${migration}`, 'utf8'))
   }
 }

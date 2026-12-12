@@ -44,6 +44,8 @@ export const saveProfile = (input: ProfileInput) => rpc('kidquill_save_profile',
 
 export const setAvatar = (path: string | null) => rpc('kidquill_set_avatar', { p_path: path },
   schemas => schemas.saveProfileSchema)
+export const acknowledgeVisibility = () => rpc('kidquill_acknowledge_visibility', {},
+  schemas => schemas.saveProfileSchema)
 
 export const readMyProfile = () => rpc('kidquill_my_profile', {}, schemas => schemas.myProfileSchema)
 export const readSummary = () => rpc('kidquill_gamification_summary', {}, schemas => schemas.summarySchema)

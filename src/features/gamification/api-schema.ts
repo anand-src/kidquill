@@ -7,6 +7,7 @@ export const profileSchema = z.object({
   username: z.string(), displayName: z.string().nullable(), avatarKey: z.string(),
   avatarPath: z.string().nullable().optional(), avatarUpdatedAt: z.string().nullable().optional(),
   avatarFolder: z.string().optional(),
+  visibilityAcknowledgedAt: z.string().nullable().optional(),
   leaderboardEnabled: z.boolean(), publicProfileEnabled: z.boolean(),
   hideDisplayName: z.boolean(), hideStats: z.boolean(), moderationStatus: z.string(),
   usernameChangedAt: z.string().nullable(), cooldownSeconds: z.number().int().nonnegative(),

@@ -114,7 +114,7 @@ export function ProfileForm({ mode, profile, initialDisplayName, onSaved, onCanc
       <div><dt>Display name</dt><dd>{cleanName}</dd></div>
       <div><dt>Username</dt><dd>{publicIdentity(normalized)}</dd></div>
     </dl>
-    <p className="muted profile-review-note"><Trophy size={14} aria-hidden="true" /> You will be added to the leaderboard. Your email address is never shown.</p>
+    <p className="muted profile-review-note"><Trophy size={14} aria-hidden="true" /> You will be added to the leaderboard. Your username, display name, avatar, level, XP and streak become public. Your email address is never shown.</p>
     {error && <p role="alert" className="error-text">{error}</p>}
     <div className="dialog-actions">
       <button type="button" className="button secondary" disabled={busy} onClick={() => setConfirming(false)}>
