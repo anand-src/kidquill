@@ -61,33 +61,46 @@ describe('question inventory', () => {
 
     const id = 'c-inventory-live'
     await publish(id)
+    // A published question document is an administrative record until a
+    // learner-facing quiz exposes it.
+    expect((await inventory()).published.total).toBe(0)
+    expect((await inventory()).total).toBe(baseline.total)
+
+    const quizFor = (quizId: string) => ({ id: quizId, kind: 'quiz', title: `Inventory quiz ${quizId}`,
+      provenance: { source: 'manual' },
+      data: { language: 'c', topic: question.topic, description: 'Inventory dedupe fixture.', difficulty: 'beginner',
+        timeLimitMinutes: null, questions: [{ ...question, id }] } })
+    async function publishQuiz(quizId: string) {
+      const quiz = quizFor(quizId)
+      const created = await as<{ version: number; sequence: number }>(admin,
+        'public.kidquill_studio_change($1,$2,$3,$4,$5,$6,$7,$8)',
+        [admin, 'create', 'quiz', quizId, 0, 0, JSON.stringify(quiz), 'Inventory quiz review.'])
+      for (const action of ['validate', 'review', 'publish']) {
+        const row = (await db.query<{ sequence: number }>(
+          "select sequence from public.kidquill_studio_versions where kind='quiz' and content_id=$1 and state<>'archived' order by version desc limit 1", [quizId])).rows[0]
+        await as(admin, 'public.kidquill_studio_change($1,$2,$3,$4,$5,$6,$7,$8)',
+          [admin, action, 'quiz', quizId, created.version, row.sequence, JSON.stringify(quiz), 'Inventory quiz review.'])
+      }
+      return quiz
+    }
+    const firstQuiz = await publishQuiz('inventory-quiz')
     const published = await inventory()
     expect(published.published.total).toBe(1)
     expect(published.byLanguage.c).toBe(baseline.byLanguage.c + 1)
     expect(published.total).toBe(baseline.total + 1)
     expect(published.byTopic[`c:${question.topic}`]).toBe(baseline.byTopic[`c:${question.topic}`] + 1)
 
-    const quizId = 'inventory-quiz'
-    const quiz = { id: quizId, kind: 'quiz', title: 'Inventory quiz', provenance: { source: 'manual' },
-      data: { language: 'c', topic: question.topic, description: 'Inventory dedupe fixture.', difficulty: 'beginner',
-        timeLimitMinutes: null, questions: [{ ...question, id }] } }
-    const created = await as<{ version: number; sequence: number }>(admin,
-      'public.kidquill_studio_change($1,$2,$3,$4,$5,$6,$7,$8)',
-      [admin, 'create', 'quiz', quizId, 0, 0, JSON.stringify(quiz), 'Inventory quiz review.'])
-    for (const action of ['validate', 'review', 'publish']) {
-      const row = (await db.query<{ sequence: number }>(
-        "select sequence from public.kidquill_studio_versions where kind='quiz' and content_id=$1 and state<>'archived' order by version desc limit 1", [quizId])).rows[0]
-      await as(admin, 'public.kidquill_studio_change($1,$2,$3,$4,$5,$6,$7,$8)',
-        [admin, action, 'quiz', quizId, created.version, row.sequence, JSON.stringify(quiz), 'Inventory quiz review.'])
-    }
+    // The same question in a second published quiz is still one question.
+    const secondQuiz = await publishQuiz('inventory-quiz-2')
     expect((await inventory()).published.total).toBe(1)
 
-    const liveQuiz = (await db.query<{ version: number; sequence: number }>(
-      "select version,sequence from public.kidquill_studio_versions where kind='quiz' and content_id=$1 and state='published'", [quizId])).rows[0]
-    await as(admin, 'public.kidquill_studio_change($1,$2,$3,$4,$5,$6,$7,$8)',
-      [admin, 'archive', 'quiz', quizId, liveQuiz.version, liveQuiz.sequence, JSON.stringify(quiz), 'Archive fixture.'])
-    // The question document is still published after its quiz is archived.
-    expect((await inventory()).published.total).toBe(1)
+    for (const [quizId, quiz] of [['inventory-quiz', firstQuiz], ['inventory-quiz-2', secondQuiz]] as const) {
+      const liveQuiz = (await db.query<{ version: number; sequence: number }>(
+        "select version,sequence from public.kidquill_studio_versions where kind='quiz' and content_id=$1 and state='published'", [quizId])).rows[0]
+      await as(admin, 'public.kidquill_studio_change($1,$2,$3,$4,$5,$6,$7,$8)',
+        [admin, 'archive', 'quiz', quizId, liveQuiz.version, liveQuiz.sequence, JSON.stringify(quiz), 'Archive fixture.'])
+    }
+    expect((await inventory()).published.total).toBe(0)
 
     const live = (await db.query<{ version: number; sequence: number }>(
       "select version,sequence from public.kidquill_studio_versions where kind='question' and content_id=$1 and state='published'", [id])).rows[0]

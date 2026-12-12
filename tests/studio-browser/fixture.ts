@@ -32,6 +32,7 @@ const map = {
   kidquill_grade_published: ['run','question_id','selected'],
   kidquill_start_learning_session: ['p_language','p_topic','p_kind','p_mode','p_question_ids','p_question_versions'],
   kidquill_my_profile: [],
+  kidquill_question_inventory: [],
   kidquill_check_username: ['p_username'],
   kidquill_save_profile: ['p_username','p_display_name','p_avatar_key','p_leaderboard','p_public_profile','p_hide_display_name','p_hide_stats'],
   kidquill_gamification_summary: [],

@@ -1,20 +1,15 @@
 -- One authoritative question inventory for the student UI. Counts are unique
--- question IDs, not placements: bundled practice questions plus published
--- Studio questions that are not already part of the practice bank. A question
--- inside several published quizzes is counted once. Only aggregate counts are
--- returned; no question text, answer key or learner data leaves the database.
-begin;
+-- question IDs, not placements: bundled practice questions plus questions that
+-- learners can actually open inside a published quiz. A standalone published
+-- question document is an administrative record, not learner content, so it is
+-- excluded until a quiz exposes it. A question inside several quizzes counts
+-- once. Only aggregate counts leave the database.
+ begin;
 
 create function public.kidquill_question_inventory() returns jsonb
 language sql stable security definer set search_path = '' as $$
  with practice as (
    select id, language, topic from kidquill_private.question_keys
- ), studio_questions as (
-   select v.payload #>> '{data,question,id}' as id,
-     v.payload #>> '{data,question,language}' as language,
-     v.payload #>> '{data,question,topic}' as topic
-   from public.kidquill_studio_versions v
-   where v.kind = 'question' and v.state = 'published'
  ), quiz_questions as (
    select q ->> 'id' as id, q ->> 'language' as language, q ->> 'topic' as topic
    from public.kidquill_studio_versions v
@@ -22,8 +17,6 @@ language sql stable security definer set search_path = '' as $$
      then v.payload #> '{data,questions}' else '[]'::jsonb end) q
    where v.kind = 'quiz' and v.state = 'published'
  ), published as (
-   select id, language, topic from studio_questions where id is not null
-   union
    select id, language, topic from quiz_questions where id is not null
  ), new_published as (
    select * from published p

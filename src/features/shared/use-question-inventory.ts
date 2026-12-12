@@ -7,15 +7,16 @@ export function useQuestionInventory(): QuestionInventory | null {
   useEffect(() => {
     let active = true
     const apply = (value: QuestionInventory | null) => { if (active && value) setInventory(value) }
-    const refresh = () => { void loadQuestionInventory().then(apply) }
-    const force = () => { void loadQuestionInventory(true).then(apply) }
+    // Show the cached counts immediately, then revalidate once per mount and
+    // again when the tab regains focus or the network returns.
+    const refresh = () => { void loadQuestionInventory(true).then(apply) }
     refresh()
-    window.addEventListener('focus', force)
-    window.addEventListener('online', force)
+    window.addEventListener('focus', refresh)
+    window.addEventListener('online', refresh)
     return () => {
       active = false
-      window.removeEventListener('focus', force)
-      window.removeEventListener('online', force)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('online', refresh)
     }
   }, [])
   return inventory
