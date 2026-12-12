@@ -82,6 +82,65 @@ it('publishes only reviewed snapshots and grades assigned versions after replace
   expect(await change('restore', quiz, 1, 5)).toMatchObject({ version: 3, state: 'published' })
 })
 
+it('keeps unsupported courses private and publishes registered course versions without creating grading keys', async () => {
+  const course = { kind: 'language', id: 'java', title: 'Java Programming',
+    data: { description: 'A reviewed description for a future course.' } }
+  const before = (await db.query('select count(*)::int from kidquill_private.question_keys')).rows
+  await change('create', course)
+  await expect(change('publish', course, 1, 1)).rejects.toThrow('Invalid content transition')
+  await change('validate', course, 1, 1)
+  await change('review', course, 1, 2)
+  await expect(change('publish', course, 1, 3)).rejects.toThrow('supported student course')
+  const registered = { ...course, id: 'c', title: 'C Programming metadata' }
+  const first = await change('create', registered)
+  expect(await catalogue()).not.toContainEqual(expect.objectContaining({ id: 'c' }))
+  await change('validate', registered, first.version, 1)
+  await change('review', registered, first.version, 2)
+  await expect(change('publish', registered, first.version, 3, learner)).rejects.toThrow('Studio permission required')
+  const live = await change('publish', registered, first.version, 3)
+  expect(await catalogue()).toContainEqual(expect.objectContaining({ id: 'c', version: live.version }))
+  expect(await catalogue()).not.toContainEqual(expect.objectContaining({ id: 'java' }))
+  await change('archive', registered, live.version, live.sequence)
+  expect(await catalogue()).not.toContainEqual(expect.objectContaining({ id: 'c' }))
+  expect((await db.query('select count(*)::int from kidquill_private.question_keys')).rows).toEqual(before)
+})
+
+it('validates daily slots on the server and exposes only the eligible published date', async () => {
+  const quizVersion = await change('create', { ...quiz, id: 'daily-eligibility-quiz' })
+  const linked = { ...quiz, id: 'daily-eligibility-quiz' }
+  await change('validate', linked, quizVersion.version, 1)
+  await change('review', linked, quizVersion.version, 2)
+  await change('publish', linked, quizVersion.version, 3)
+  const { today, tomorrow, yesterday } = (await db.query<{ today: string; tomorrow: string; yesterday: string }>(`
+    select d::text as today,(d+1)::text as tomorrow,(d-1)::text as yesterday
+    from (select (statement_timestamp() at time zone 'Asia/Kolkata')::date d) dates`)).rows[0]
+  const daily = { kind: 'daily', id: 'eligibility-daily', title: 'Today in Kolkata',
+    data: { date: today, timezone: 'Asia/Kolkata', quizId: linked.id } }
+  const invalid = { ...daily, id: 'invalid-daily', data: { ...daily.data, date: '2026-02-30' } }
+  await change('create', invalid)
+  await expect(change('validate', invalid, 1, 1)).rejects.toThrow('valid date')
+  const missing = { ...daily, id: 'missing-daily-quiz', data: { ...daily.data, quizId: 'not-published' } }
+  await change('create', missing)
+  await expect(change('validate', missing, 1, 1)).rejects.toThrow('available published quiz')
+  for (const [id, date] of [[daily.id, today], ['tomorrow-daily', tomorrow], ['yesterday-daily', yesterday]]) {
+    const candidate = { ...daily, id, data: { ...daily.data, date } }
+    await change('create', candidate)
+    expect(await catalogue()).not.toContainEqual(expect.objectContaining({ id }))
+    await change('validate', candidate, 1, 1)
+    await change('review', candidate, 1, 2)
+    await change('publish', candidate, 1, 3)
+  }
+  const current = await catalogue()
+  expect(current).toContainEqual(expect.objectContaining({ id: daily.id, availableForMs: expect.any(Number) }))
+  expect(current.map(item => item.id)).not.toContain('tomorrow-daily')
+  expect(current.map(item => item.id)).not.toContain('yesterday-daily')
+  const duplicate = { ...daily, id: 'duplicate-daily' }
+  await change('create', duplicate)
+  await expect(change('validate', duplicate, 1, 1)).rejects.toThrow('already scheduled')
+  await change('archive', daily, 1, 4)
+  expect(await catalogue()).not.toContainEqual(expect.objectContaining({ id: daily.id }))
+})
+
 it('rejects incomplete quizzes and rolls back failed imports without committing audit rows', async () => {
   const invalid = { ...quiz, id: 'broken-quiz', data: { ...quiz.data, questions: [] } }
   await change('create', invalid)

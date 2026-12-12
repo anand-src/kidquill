@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 import { openIsolatedPostgres } from '../../scripts/isolated-postgres'
+import { adminPaths } from '../../src/features/admin/routes'
 
 export const adminEmail = 'studio-fixture@example.test'
 export const studentEmail = 'learner-fixture@example.test'
@@ -115,7 +116,7 @@ export async function studioFixture() {
 export async function signIn(page: Page,email:string) {
   // Administrator sign-in is the only password form left; the isolated fixture
   // grants the session for both fixture accounts and the portal decides access.
-  await page.goto('/kq-studio-7x9m4v2p/login')
+  if (new URL(page.url()).pathname !== adminPaths.login) await page.goto(adminPaths.login)
   await page.getByLabel('Email',{exact:true}).fill(email)
   await page.getByLabel('Password',{exact:true}).fill('isolated-fixture-only')
   await page.getByRole('button',{name:'Sign in',exact:true}).click()

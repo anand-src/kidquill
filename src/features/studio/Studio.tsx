@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
@@ -12,6 +12,7 @@ import { studioClient } from '../../services/cloud/client'
 import { cloudConfig } from '../../services/cloud/config'
 import { readImportHistory, recordImport, workspaceDatabase } from '../../services/database'
 import { useSettings } from '../../stores/settings'
+import { hasCourse } from '../../data/curriculum'
 import { bundledCatalog } from './engine/catalog'
 import {
   decodeStudioRow, identity, validateDocument, type Catalog, type ContentKind, type Document, type StudioRow,
@@ -135,13 +136,17 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
   const [library, setLibrary] = useState<Catalog>()
   const [remote, setRemote] = useState<Remote>()
   const [busy, setBusy] = useState(false)
+  const mutation = useRef(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [dirty, setDirty] = useState(false)
   const [collapsed, setCollapsed] = useState(() => readStored('kidquill.studio-sidebar') === 'collapsed')
   const [navOpen, setNavOpen] = useState(false)
-  const drawer = useRef<HTMLElement>(null)
+  const [mobile, setMobile] = useState(() => matchMedia('(max-width: 900px)').matches)
+  const drawerClose = useRef<HTMLButtonElement>(null)
   const drawerTrigger = useRef<HTMLButtonElement>(null)
+  const studioMain = useRef<HTMLElement>(null)
+  const restoreDrawerFocus = useRef<number>(0)
   const [compact, setCompact] = useState(() => readStored('kidquill.studio-compact') === '1')
   const [theme, cycleTheme] = useStudioTheme()
   const [questionNote, setQuestionNote] = useState('')
@@ -151,22 +156,29 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
   useEffect(() => { writeStored('kidquill.studio-compact', compact ? '1' : '0') }, [compact])
   useEffect(() => { setNavOpen(false) }, [section, action, itemId])
   useEffect(() => {
-    if (!navOpen) return
     const media = matchMedia('(max-width: 900px)')
-    const closeOnDesktop = () => { if (!media.matches) setNavOpen(false) }
-    const panel = drawer.current
-    const trigger = drawerTrigger.current
-    const focusTimer = setTimeout(() => {
-      const button = panel?.querySelector<HTMLButtonElement>('.studio-drawer-close')
-      button?.focus({ preventScroll: true })
-    }, 60)
-    media.addEventListener('change', closeOnDesktop)
-    return () => {
-      media.removeEventListener('change', closeOnDesktop)
-      clearTimeout(focusTimer)
-      if (media.matches) setTimeout(() => trigger?.focus({ preventScroll: true }), 0)
+    const resize = () => {
+      setMobile(media.matches)
+      if (!media.matches) setNavOpen(false)
     }
-  }, [navOpen])
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+  useLayoutEffect(() => {
+    if (!navOpen || !mobile) return
+    cancelAnimationFrame(restoreDrawerFocus.current)
+    const main = studioMain.current
+    const trigger = drawerTrigger.current
+    const frame = requestAnimationFrame(() => {
+      drawerClose.current?.focus({ preventScroll: true })
+      if (main) main.inert = true
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      if (main) main.inert = false
+      restoreDrawerFocus.current = requestAnimationFrame(() => trigger?.focus({ preventScroll: true }))
+    }
+  }, [navOpen, mobile])
   useEffect(() => {
     const controller = new AbortController()
     void Promise.all([bundledCatalog(), loadStudio(controller.signal)]).then(([baseline, result]) => {
@@ -209,12 +221,18 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
     }), [remote, catalog])
   const questionItems = useMemo(() => collectQuestionItems(remote?.versions ?? [], library ?? []), [remote, library])
 
-  async function mutate(task: () => Promise<void>, success: string) {
-    if (busy) return
+  async function mutate(task: () => Promise<void | (() => void)>, success: string) {
+    if (mutation.current) return
+    mutation.current = true
     setError(''); setNotice(''); setBusy(true)
-    try { await task(); setRemote(await loadStudio()); setNotice(success) }
+    try {
+      const afterRefresh = await task()
+      setRemote(await loadStudio())
+      afterRefresh?.()
+      setNotice(success)
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Operation could not be completed.') }
-    finally { setBusy(false) }
+    finally { mutation.current = false; setBusy(false) }
   }
   async function saveQuestion(doc: Document, row?: StudioRow) {
     const updated = await changeVersion(owner, row ? 'edit' : 'create', doc, row)
@@ -314,7 +332,7 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
   }}>
     <meta name="robots" content="noindex, nofollow" />
     {navOpen && <div className="studio-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} />}
-    <aside ref={drawer} id="studio-sidebar" className="studio-sidebar" role={navOpen ? 'dialog' : undefined}
+    <aside id="studio-sidebar" className="studio-sidebar" inert={mobile && !navOpen} role={navOpen ? 'dialog' : undefined}
       aria-modal={navOpen || undefined} aria-label="Studio sidebar" onKeyDown={event => {
         if (!navOpen) return
         if (event.key === 'Escape') { event.preventDefault(); setNavOpen(false); return }
@@ -336,7 +354,7 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
           aria-expanded={!collapsed} aria-controls="studio-navigation" onClick={() => setCollapsed(value => !value)}>
           {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
         </button>
-        <button type="button" className="icon-button studio-drawer-close" aria-label="Close navigation" onClick={() => setNavOpen(false)}>×</button>
+        <button ref={drawerClose} type="button" className="icon-button studio-drawer-close" aria-label="Close navigation" onClick={() => setNavOpen(false)}>×</button>
       </div>
       <nav id="studio-navigation" aria-label="Studio navigation">
         {navGroups.map(group => <div className="studio-nav-group" key={group.label}>
@@ -350,7 +368,7 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
       </nav>
       <a className="studio-student-link" href="/"><ArrowLeft size={16} aria-hidden="true" /> Student workspace</a>
     </aside>
-    <main className="studio-main" id="studio-main" inert={navOpen}>
+    <main ref={studioMain} className="studio-main" id="studio-main">
       <header className="studio-header">
         <div className="studio-header-title">
           <button ref={drawerTrigger} type="button" className="icon-button studio-menu-button" aria-label="Open Studio navigation" aria-expanded={navOpen}
@@ -392,6 +410,7 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
       {!remote || !library ? !error && <p role="status">Loading content catalog…</p> : <>
         {section === 'overview' && <Overview catalog={catalog} library={library} remote={remote} problems={validationProblems} />}
         {section === 'curriculum' && <CurriculumTree library={library} />}
+        {section === 'daily' && <p className="muted">Choose a published quiz, save the schedule, then validate and review it. Publishing makes the assignment available only on its scheduled date in the selected timezone.</p>}
 
         {section === 'questions' && !action && <QuestionBank
           rows={remote.versions} library={library} catalog={catalog} busy={busy} compact={compact} onCompact={setCompact}
@@ -478,7 +497,7 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
   </div>
 }
 
-type Mutate = (task: () => Promise<void>, success: string) => Promise<void>
+type Mutate = (task: () => Promise<void | (() => void)>, success: string) => Promise<void>
 
 function Overview({ catalog, library, remote, problems }: { catalog: Catalog; library: Catalog; remote: Remote; problems: ValidationProblem[] }) {
   const latest = useMemo(() => {
@@ -488,12 +507,13 @@ function Overview({ catalog, library, remote, problems }: { catalog: Catalog; li
   }, [remote.versions])
   const states = ['draft', 'validated', 'reviewed', 'published', 'archived'] as const
   const stats = [
-    { label: 'Courses', value: catalog.filter(item => item.kind === 'language').length, to: 'curriculum' },
-    { label: 'Questions', value: catalog.filter(item => item.kind === 'question').length, to: 'questions' },
+    { label: 'Student courses', value: library.filter(item => item.kind === 'language' && hasCourse(item.id)).length, to: 'curriculum' },
+    { label: 'Question bank items', value: catalog.filter(item => item.kind === 'question').length, to: 'questions' },
     { label: 'Archived Content', value: catalog.filter(item => item.kind === 'lesson').length, to: 'lessons' },
     { label: 'Practice sets', value: catalog.filter(item => item.kind === 'set').length, to: 'sets' },
   ]
   const secondary = [
+    { label: 'Working courses', value: latest.filter(item => item.kind === 'language' && canEditVersion(item)).length, to: 'curriculum' },
     { label: 'Topics', value: catalog.filter(item => item.kind === 'topic').length, to: 'curriculum' },
     { label: 'Bundled practice sets', value: library.filter(item => item.kind === 'set').length, to: 'sets' },
     { label: 'Published quizzes', value: remote.versions.filter(item => item.kind === 'quiz' && item.state === 'published').length, to: 'quizzes' },
@@ -523,6 +543,7 @@ function Overview({ catalog, library, remote, problems }: { catalog: Catalog; li
         <p>New content is always a draft until it passes review and publication.</p>
         <div className="studio-quick-actions">
           <Link className="button primary" to={adminHref('questions/new')}>Add questions</Link>
+          <Link className="button secondary" to={adminHref('curriculum?new=language')}>Create course</Link>
           <Link className="button secondary" to={adminHref('quizzes/new')}>Create quiz</Link>
           <Link className="button secondary" to={adminHref('daily?new=daily')}>Schedule daily quiz</Link>
           <Link className="button secondary" to={adminHref('import')}>Import content</Link>
@@ -552,7 +573,7 @@ function CurriculumTree({ library }: { library: Catalog }) {
   const count = (predicate: (item: Catalog[number]) => boolean) => library.filter(predicate).length
   return <section className="card reading-card curriculum-tree" aria-labelledby="curriculum-tree-title">
     <h2 id="curriculum-tree-title">Course and topic hierarchy</h2>
-    <p>Expand a course to see its topics and how much content is attached to each one. The full content table remains below for editing.</p>
+    <p>These are the courses bundled in student practice. Use Course and topic management to create a course or review a working version.</p>
     <div className="curriculum-courses">{courses.map(course => {
       const topics = library.filter((item): item is Extract<Catalog[number], { kind: 'topic' }> => item.kind === 'topic' && item.data.language === course.id)
       const courseLessons = count(item => item.kind === 'lesson' && item.data.language === course.id)
@@ -670,6 +691,9 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
   const location = useLocation()
   const route = useParams()
   const quizzes = kinds.includes('quiz')
+  const courses = kinds.includes('language')
+  const schedules = kinds.includes('daily')
+  const managed = courses || schedules
   const emptyLabel = !history && kinds.length === 1
     ? ({ question: 'questions', quiz: 'quizzes', daily: 'daily quizzes', set: 'practice sets', lesson: 'lessons',
         topic: 'topics', course: 'courses', language: 'languages', settings: 'settings' } as Record<ContentKind, string>)[kinds[0]]
@@ -688,12 +712,11 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   const heading = useRef<HTMLHeadingElement>(null)
   const firstFocus = useRef(true)
-  const requested = useRef(false)
   useEffect(() => {
-    if (requested.current) return
-    requested.current = true
     const value = search.get('new')
-    if (!quizzes && value && kinds.includes(value as ContentKind)) setNewKind(value as ContentKind)
+    if (!quizzes && value && kinds.includes(value as ContentKind)) {
+      setSelected(''); setNewKind(value as ContentKind); setDuplicate(undefined); setNote('')
+    }
   }, [search, kinds, quizzes])
   useEffect(() => {
     // Do not steal focus on the initial route render; move it only when the editor target changes.
@@ -712,7 +735,7 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
     const q = doc.kind === 'question' ? doc.data.question : undefined
     const language = documentLanguage(doc)
     const topic = documentTopic(doc)
-    return (filter.language === '' || language === filter.language) && (!filter.topic || topic === filter.topic) &&
+    return (schedules || filter.language === '' || language === filter.language) && (!filter.topic || topic === filter.topic) &&
       (!filter.difficulty || q?.difficulty === filter.difficulty) && (!filter.type || q?.type === filter.type) &&
       `${doc.id} ${doc.title} ${q?.question ?? ''}`.toLowerCase().includes(query.trim().toLowerCase())
   })
@@ -730,10 +753,26 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
   const topicOptions = catalog.filter(item => item.kind === 'topic' && (!filter.language || item.data.language === filter.language)).map(item => ({ id: item.id, title: item.title }))
   const showsTopic = kinds.some(kind => ['topic', 'lesson', 'question', 'set', 'quiz'].includes(kind))
   const discard = () => !dirty || window.confirm('Discard unsaved Studio edits?')
+  const publishingWorkflow = active?.doc.kind === 'language' || active?.doc.kind === 'daily'
+  const blocker = active?.doc.kind === 'language' && !hasCourse(active.doc.id)
+    ? 'This course can be drafted and reviewed. Publication requires a registered student course with a verified question bank, practice and grading.'
+    : undefined
+  const problems = active && publishingWorkflow
+    ? validateDocument(active.doc, active.doc.kind === 'daily' ? published : catalog).errors : []
+  const publishReason = blocker ?? (dirty ? 'Save your changes before publishing.'
+    : row?.state === 'draft' ? 'Validate the saved draft and record a review first.'
+    : row?.state === 'validated' ? 'Record a review before publishing.'
+    : problems.length ? 'Resolve the publication errors listed below.' : undefined)
+  function selectItem(item: (typeof items)[number]) {
+    if (selected === item.key || !discard()) return
+    if (quizzes) openQuiz(item.doc.id, item.row?.version)
+    else { setSelected(item.key); setNewKind(undefined); setDuplicate(undefined); setNote('') }
+  }
   function operate(action: string) {
     if (!active || !row || !discard()) return
     void mutate(async () => {
-      const validation = validateDocument(active.doc, ['publish', 'restore'].includes(action) ? published : catalog)
+      if (blocker && ['publish', 'restore'].includes(action)) throw new Error(blocker)
+      const validation = validateDocument(active.doc, active.doc.kind === 'daily' || ['publish', 'restore'].includes(action) ? published : catalog)
       if (['validate', 'review', 'publish', 'restore'].includes(action) && validation.errors.length) throw new Error(validation.errors.join(' '))
       if (action === 'review' && active.doc.kind === 'question' && active.doc.data.question.language === 'c' &&
         active.doc.data.question.type === 'output' && active.doc.data.verification?.method !== 'gcc-c17') {
@@ -747,7 +786,8 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
       }
       await changeVersion(owner, action, active.doc, row, note)
       setConfirm(undefined)
-    }, `${action[0].toUpperCase()}${action.slice(1)} recorded.`)
+    }, active.doc.kind === 'daily' && action === 'publish' ? 'Daily quiz schedule published.'
+      : `${action[0].toUpperCase()}${action.slice(1)} recorded.`)
   }
   function openQuiz(id: string, version?: number) {
     navigate(adminHref(`quizzes/edit/${id}${version ? `?version=${version}` : ''}`))
@@ -756,12 +796,13 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
     {quizEditor && <Link className="text-link" to={adminHref('quizzes')}>Back to quizzes</Link>}
     {quizEditor && !draftType && <p role="alert">This quiz version could not be found.</p>}
     {!quizEditor && <>
+    {courses && <h2>Course and topic management</h2>}
     <div className="studio-filters">
       <label>Search content<input value={query} onChange={event => { setQuery(event.target.value); setPage(0) }} /></label>
       <label>Publication state<select value={filter.state} onChange={event => { setFilter({ ...filter, state: event.target.value }); setPage(0) }}>
         {['', 'draft', 'validated', 'reviewed', 'published', 'archived'].map(value => <option key={value} value={value}>{value || 'All states'}</option>)}
       </select></label>
-      {languageOptions.length > 1 && <label>Language<select value={filter.language} onChange={event => {
+      {!schedules && languageOptions.length > 1 && <label>Language<select value={filter.language} onChange={event => {
         setFilter(current => ({ ...current, language: event.target.value, topic: '' })); setPage(0)
       }}>
         <option value="">All languages</option>{languageOptions.map(option => <option key={option.id} value={option.id}>{option.title}</option>)}
@@ -783,13 +824,14 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
         if (!discard()) return
         if (quizzes) navigate(adminHref('quizzes/new'))
         else { setSelected(''); setDuplicate(undefined); setNewKind(kind); setNote('') }
-      }}>Add {kind === 'set' ? 'practice set' : kind}</button>)}
+      }}>{kind === 'language' ? 'Create course' : kind === 'daily' ? 'Create daily quiz' : `Add ${kind === 'set' ? 'practice set' : kind}`}</button>)}
       <details className="studio-table-settings"><summary><Settings2 size={15} aria-hidden="true" /> Table settings</summary>
         <label className="density-control"><input type="checkbox" checked={compact} onChange={event => onCompact(event.target.checked)} /> Compact table rows</label>
       </details>
     </div>
-    <div className={`studio-table card${compact ? ' is-compact' : ''}`}><table>
-      <thead><tr><th scope="col">Select</th><th scope="col">Content</th><th scope="col">Version</th><th scope="col">State</th></tr></thead>
+    <div className={`studio-table card${compact ? ' is-compact' : ''}${managed ? ' studio-managed-table' : ''}`}><table>
+      <thead><tr><th scope="col">Select</th><th scope="col">Content</th><th scope="col" className="studio-version-column">Version</th><th scope="col">State</th>
+        {managed && <th scope="col" className="studio-actions-column">Actions</th>}</tr></thead>
       <tbody>{visible.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize).map(item => <tr key={item.key}>
         <td><input type="checkbox" aria-label={`Select ${item.doc.title}, ${item.row ? `version ${item.row.version}` : 'bundled'}`} checked={chosen.has(item.key)}
           onChange={event => setChosen(previous => {
@@ -797,12 +839,15 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
             if (event.target.checked) next.add(item.key); else next.delete(item.key)
             return next
           })} /></td>
-        <th scope="row"><button type="button" className="text-link" onClick={() => {
-          if (selected === item.key || !discard()) return
-          if (quizzes) openQuiz(item.doc.id, item.row?.version)
-          else { setSelected(item.key); setNewKind(undefined); setDuplicate(undefined); setNote(item.row?.review_note ?? '') }
-        }}>{item.doc.title}</button><small>{item.doc.id}</small></th>
-        <td>{item.row?.version ?? 1}</td><td>{item.row?.state ?? 'Bundled'}</td>
+        <th scope="row"><button type="button" className="text-link" onClick={() => selectItem(item)}>{item.doc.title}</button>
+          <small>{item.doc.id}</small>{item.doc.kind === 'daily' && <small>{item.doc.data.date} · {item.doc.data.timezone}</small>}
+          {managed && <button type="button" className="button secondary studio-mobile-manage" onClick={() => selectItem(item)}
+            aria-label={`Manage ${item.doc.title}, version ${item.row?.version ?? 1}`}>Manage</button>}</th>
+        <td className="studio-version-column">{item.row?.version ?? 1}</td><td>{item.row?.state === 'published' && item.doc.kind === 'daily' ? 'Published schedule' : item.row?.state ?? 'Bundled'}</td>
+        {managed && <td className="studio-actions-column"><button type="button" className="button secondary" onClick={() => selectItem(item)}
+          aria-label={`Manage ${item.doc.title}, version ${item.row?.version ?? 1}`}>
+          {item.row?.state === 'draft' ? 'Edit draft' : item.row && canEditVersion(item.row) ? 'Review' : 'Manage'}
+        </button></td>}
       </tr>)}</tbody>
     </table></div>
     {chosenItems.length > 0 && <div className="studio-actions">
@@ -814,7 +859,7 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
       <button className="button quiet" onClick={() => setChosen(new Set())}>Clear selection</button>
     </div>}
     {!items.length
-      ? <p>No {emptyLabel} yet.</p>
+      ? <p>{schedules ? 'No daily quizzes yet. Create a schedule using an existing published quiz.' : `No ${emptyLabel} yet.`}</p>
       : !visible.length && <p>No content matches your filters.</p>}
     <div className="studio-actions">
       <button className="button secondary" disabled={!pageIndex} onClick={() => setPage(pageIndex - 1)}>Previous page</button>
@@ -823,8 +868,9 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
     </div>
     </>}
     {draftType && <section className="card reading-card" aria-label="Content editor">
-      <h2 ref={heading} tabIndex={-1}>{active ? active.doc.title : `New ${draftType}`}</h2>
+      <h2 ref={heading} tabIndex={-1}>{active ? active.doc.title : `New ${draftType === 'language' ? 'course' : draftType === 'daily' ? 'daily quiz' : draftType}`}</h2>
       {row && <p>Version {row.version} · {row.state}{row.published_at && ` · Approved ${new Date(row.published_at).toLocaleDateString()}`}{row.review_note && ` · ${row.review_note}`}</p>}
+      {active && !row && active.doc.kind === 'language' && <p>Available in student practice as a bundled course. Studio can publish a metadata version; archiving it keeps the bundled course available.</p>}
       {history && row && <VersionComparison key={stableKey(row)} current={row} versions={rows} />}
       {canEdit ? <StudioEditor key={`${draftType}/${draftKey}/${location.key}`}
         kind={draftType} initial={active?.doc ?? (newQuiz ? quizCopy : duplicate)} lockedId={Boolean(active)} catalog={catalog} published={published} busy={busy} onDirty={onDirty}
@@ -832,8 +878,10 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
         save={doc => void mutate(async () => {
           const updated = await changeVersion(owner, row ? 'edit' : 'create', doc, row)
           clearDraft(scope, draftType, draftKey)
-          if (quizzes && !row) openQuiz(doc.id, updated.version)
-          else { setSelected(stableKey(updated)); setNewKind(undefined); setDuplicate(undefined) }
+          return () => {
+            if (quizzes && !row) openQuiz(doc.id, updated.version)
+            else { setSelected(stableKey(updated)); setNewKind(undefined); setDuplicate(undefined) }
+          }
         }, 'Draft saved.')} /> : active && <StudioPreview doc={active.doc} catalog={catalog} />}
       {active && ['question', 'quiz'].includes(active.doc.kind) && <button className="button secondary" onClick={() => {
         if (!discard()) return
@@ -842,23 +890,37 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
         else { setDuplicate(copy); setSelected(''); setNewKind(active.doc.kind) }
       }}>Duplicate as draft</button>}
       {active && row && <div className="studio-actions">
-        {row.state === 'draft' && <button className="button secondary" disabled={busy} onClick={() => operate('validate')}>Mark structurally validated</button>}
+        {publishingWorkflow && <div className="studio-publication-summary">
+          <h3>{active.doc.kind === 'daily' ? 'Review and schedule' : 'Course publication'}</h3>
+          {publishReason && <p className="muted">{publishReason}</p>}
+          {problems.length > 0 && <ul>{problems.map(problem => <li key={problem}>{friendlyIssue(problem).text}</li>)}</ul>}
+        </div>}
+        {row.state === 'draft' && <button className="button secondary"
+          disabled={busy || (publishingWorkflow && (dirty || problems.length > 0))}
+          onClick={() => operate('validate')}>{active.doc.kind === 'daily' ? 'Validate schedule' : publishingWorkflow ? 'Validate course' : 'Mark structurally validated'}</button>}
         {row.state === 'validated' && <><label>Educational review notes<textarea rows={2} value={note} onChange={event => setNote(event.target.value)} /></label>
-          <button className="button secondary" disabled={busy || note.trim().length < 12} onClick={() => operate('review')}>Record review</button></>}
-        {row.state === 'reviewed' && <button className="button primary" disabled={busy} onClick={() => setConfirm('publish')}>Publish to learners</button>}
+          <button className="button secondary" disabled={busy || note.trim().length < 12 || (publishingWorkflow && (dirty || problems.length > 0))}
+            onClick={() => operate('review')}>{publishingWorkflow ? 'Submit review' : 'Record review'}</button></>}
+        {(row.state === 'reviewed' || (publishingWorkflow && canEditVersion(row))) &&
+          <button className="button primary" disabled={busy || (publishingWorkflow && Boolean(publishReason))} onClick={() => setConfirm('publish')}>
+            {active.doc.kind === 'daily' ? 'Publish schedule' : publishingWorkflow ? 'Publish course' : 'Publish to learners'}
+          </button>}
         {row.state !== 'archived' && <button className="button secondary" disabled={busy} onClick={() => setConfirm('archive')}>Archive version</button>}
-        {row.state === 'archived' && row.published_at && <button className="button secondary" disabled={busy} onClick={() => setConfirm('restore')}>Restore approved version</button>}
+        {row.state === 'archived' && row.published_at && <button className="button secondary" disabled={busy || Boolean(blocker) || problems.length > 0} onClick={() => setConfirm('restore')}>Restore approved version</button>}
         {['published', 'archived'].includes(row.state) && <button className="button secondary" disabled={busy} onClick={() => void mutate(async () => {
           const version = await changeVersion(owner, 'create', active.doc)
-          if (quizzes) openQuiz(active.doc.id, version.version)
-          else setSelected(stableKey(version))
+          return () => {
+            if (quizzes) openQuiz(active.doc.id, version.version)
+            else setSelected(stableKey(version))
+          }
         }, 'Working version opened.')}>Create new working version</button>}
       </div>}
     </section>}
     {confirm && <Modal title={confirm === 'publish' ? 'Publish this version to learners?' : `${confirm === 'archive' ? 'Archive' : 'Restore'} this version?`}
       close={() => setConfirm(undefined)}>
       <p>{confirm === 'publish'
-        ? 'This creates an immutable published version. Learners see it on their next catalogue refresh; drafts never reach them. Historical attempts stay on their original version.'
+        ? active?.doc.kind === 'daily' ? `Students can start this daily assignment on ${active.doc.data.date} in ${active.doc.data.timezone}. The linked quiz remains available in the regular library.`
+          : 'This creates an immutable published version. Learners see it on their next catalogue refresh; drafts never reach them. Historical attempts stay on their original version.'
         : 'Historical versions and attempts are retained. Published student content changes on the next catalogue refresh.'}</p>
       <div className="studio-actions"><button className="button secondary" onClick={() => setConfirm(undefined)}>Cancel</button>
         <button className="button primary" disabled={busy} onClick={() => operate(confirm)}>Confirm {confirm}</button></div>

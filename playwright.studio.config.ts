@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 const port = process.env.KIDQUILL_STUDIO_TEST_PORT ?? '4182'
 const baseURL = `http://127.0.0.1:${port}`
+const build = 'artifacts/phase7/studio-build'
 
 // Firefox and WebKit refuse well-known non-web ports (e.g. 4190 is ManageSieve) with
 // "This address is restricted". Fail early with a useful message instead of a browser timeout.
@@ -25,7 +26,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `vite build --outDir ${build} && vite preview --outDir ${build} --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     env: {
       VITE_SUPABASE_URL: 'http://127.0.0.1:54322',

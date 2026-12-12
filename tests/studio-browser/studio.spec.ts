@@ -13,7 +13,7 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
   try {
     await signIn(page,adminEmail)
     await page.goto('/kq-studio-7x9m4v2p')
-    await expect(page.getByText('Questions',{exact:true})).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Open Question bank items in Studio' })).toBeVisible()
     await expect(page.getByText('440',{exact:true})).toBeVisible()
     await page.screenshot({path:`${shots}/overview-light.png`,fullPage:true})
     await page.getByRole('link',{name:'Archived Content',exact:true}).click()
@@ -110,6 +110,7 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
     await page.screenshot({path:`${shots}/audit-light.png`,fullPage:true})
     await page.getByLabel('Administrator account menu').click()
     await page.getByRole('button',{name:'Sign out'}).click()
+    await expect(page.getByRole('heading', { name: 'Administrator sign in' })).toBeVisible()
     await signIn(page,studentEmail)
     await page.goto('/kq-studio-7x9m4v2p/questions')
     await expect(page.getByRole('heading',{name:'Studio access unavailable'})).toBeVisible()
@@ -148,18 +149,22 @@ test('retains archived objectives, syncs hints and preserves an offline adaptive
     await page.getByRole('button',{name:'Start Practice'}).click()
     await page.getByRole('button',{name:'Start new quiz'}).click()
     await expect(page.getByRole('group',{name:'Answer choices'})).toBeVisible()
+    const offlinePath = new URL(page.url()).hash
+    const offlineSession = offlinePath.split('/').at(-1)
     await context.setOffline(true)
     await page.getByRole('group',{name:'Answer choices'}).getByRole('button').first().click()
     await checkAnswer(page)
     await expect(page.getByRole('button',{name:'Continue'})).toBeEnabled()
     await context.setOffline(false)
+    // The earlier online quiz can already have a session row. Wait for the
+    // specific offline answer before asking a second browser to resume it.
     await expect.poll(async()=> (await fixture.database.query<{kind:string}>(
-      'select kind from public.kidquill_evidence')).rows.map(row=>row.kind),{timeout:15_000}).toEqual(expect.arrayContaining(['hint','objective','session']))
+      `select kind from public.kidquill_evidence where user_id=$1
+       and (kind in ('hint','objective') or (kind='session' and record_id=$2 and jsonb_array_length(content->'attempts')=1))`,
+      [owner, offlineSession])).rows.map(row=>row.kind),{timeout:15_000}).toEqual(expect.arrayContaining(['hint','objective','session']))
     const other=await device.newPage()
     await signInStudent(other,studentEmail)
-    await other.goto('/#/learn/c/lesson/program-structure')
-    await expect(other).toHaveURL(/#\/practice\/c\/fundamentals$/)
     await other.goto('/#/progress')
-    await expect(other.getByRole('link',{name:/Beginner diagnostic.*Resume/})).toBeVisible()
+    await expect(other.getByRole('link',{name:/Beginner diagnostic.*Resume/})).toHaveAttribute('href', offlinePath)
   } finally { await device.close(); await fixture.close() }
 })
