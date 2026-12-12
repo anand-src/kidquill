@@ -12,7 +12,7 @@ type Phase = 'loading' | 'ready' | 'invalid' | 'done'
 
 /**
  * New-password screen reached from a recovery link. It never updates a
- * password without a recovery or authenticated Supabase session.
+ * password without a verified recovery session.
  */
 export default function ResetPassword({ workspace = 'student' }: { workspace?: 'student' | 'studio' }) {
   const studio = workspace === 'studio'
@@ -30,7 +30,7 @@ export default function ResetPassword({ workspace = 'student' }: { workspace?: '
     void initialize().then(() => {
       if (!active) return
       const state = (studio ? studioAccount.useAccount : useAccount).getState()
-      setPhase(state.recovery || state.user ? 'ready' : 'invalid')
+      setPhase(state.recovery && state.user ? 'ready' : 'invalid')
     }).catch(() => { if (active) setPhase('invalid') })
     return () => { active = false }
   }, [studio])
@@ -43,7 +43,7 @@ export default function ResetPassword({ workspace = 'student' }: { workspace?: '
     catch (cause) { setError(friendlyAuthError(cause as AuthErrorLike, 'The password could not be updated. Request a new reset link.')) }
     finally { setBusy(false) }
   }
-  return <main className="auth-screen">
+  return <main className="auth-screen" data-theme="dark">
     <section className="auth-card" aria-labelledby="reset-title">
       <Brand />
       {phase === 'loading' && <>
@@ -54,8 +54,10 @@ export default function ResetPassword({ workspace = 'student' }: { workspace?: '
         <h1 id="reset-title">This reset link is invalid or expired</h1>
         <p role="alert">Recovery links can be used once and expire quickly. Request a new one to continue.</p>
         <div className="auth-actions">
-          <Link className="button primary" to={studio ? adminPaths.recovery : '/account'}>Request a new link</Link>
-          <Link className="button secondary" to={adminPaths.login}>Administrator sign in</Link>
+          {studio ? <>
+            <Link className="button primary" to={adminPaths.recovery}>Request a new link</Link>
+            <Link className="button secondary" to={adminPaths.login}>Administrator sign in</Link>
+          </> : <a className="button primary" href="/#/forgot-password">Request a new link</a>}
         </div>
       </>}
       {phase === 'ready' && <>
@@ -86,16 +88,18 @@ export default function ResetPassword({ workspace = 'student' }: { workspace?: '
           <button className="button primary" disabled={busy || Boolean(problem)}>{busy ? 'Updating…' : 'Update password'}</button>
         </form>
         <div className="auth-links">
-          <Link to={adminPaths.login}>Administrator sign in</Link>
-          {!studio && <Link to="/account">Use a different account</Link>}
+          {studio ? <Link to={adminPaths.login}>Back to sign in</Link> : <>
+            <a href="/#/sign-in">Back to sign in</a>
+            <a href="/#/forgot-password">Request a new link</a>
+          </>}
         </div>
       </>}
       {phase === 'done' && <>
         <h1 id="reset-title">Password updated</h1>
         <p role="status">Your new password is active. Sign in with it on this device or any other.</p>
         <div className="auth-actions">
-          {!studio && <Link className="button primary" to="/account">Sign in</Link>}
-          <Link className="button secondary" to={adminPaths.login}>Administrator sign in</Link>
+          {!studio && <a className="button primary" href="/#/sign-in">Sign in</a>}
+          {studio && <Link className="button secondary" to={adminPaths.login}>Administrator sign in</Link>}
         </div>
       </>}
     </section>

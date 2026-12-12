@@ -25,6 +25,10 @@ The palette is centralized in [`src/styles/tokens.css`](../src/styles/tokens.css
 
 The Stitch reference specifies Iosevka Charon, Instrument Sans and Iosevka Charon Mono. Those families are not bundled or licensed in this repository, so Kidquill keeps its locally hosted, optimized WOFF2 faces instead of adding broken external font requests: **Inter Variable** for UI and headings, **JetBrains Mono Variable** for code, line numbers and counters. The type scale follows the reference's sizes (28–36 px display headings, 20 px section headings, 17 px card titles, 14 px body, 12 px labels, 13 px code).
 
+### Authentication surfaces
+
+The full-page auth experience (`/sign-in`, `/sign-up`, `/verify-email`, `/forgot-password`, `/reset-password`) is a standalone dark surface in both app themes. `AuthLayout` sets `data-theme="dark"` on the page, which scopes the dark token block to that subtree; the rest of the app keeps the learner's light/dark/system preference. The card uses the 24 px radius, `#252526` surface, `#333333` border, pill actions and the VS Code blue accent. Mobile drops to a 20 px card with 16 px gutters and keeps full-width controls.
+
 
 ## v1.1 direction and token ladder
 

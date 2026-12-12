@@ -2,6 +2,34 @@ import { expect, test } from '@playwright/test'
 import { adminHref, adminPaths } from '../../src/features/admin/routes'
 import { adminEmail, secondStudentEmail, signIn, signInStudent, studentEmail, studioFixture } from './fixture'
 
+test('Google PKCE callbacks are bound to the initiating workspace', async ({ page, context }) => {
+  const fixture = await studioFixture()
+  await fixture.wire(context)
+  try {
+    for (const start of ['/#/sign-in', adminPaths.login]) {
+      await page.goto(start)
+      fixture.swapNextOAuthWorkspace()
+      await page.getByRole('button', { name: 'Continue with Google' }).click()
+      await expect(page.getByRole('heading', { name: 'Sign-in link unavailable' })).toBeVisible()
+      await expect(page).not.toHaveURL(/(?:code|sb_flow_id)=/)
+    }
+    await page.goto('/sign-in?next=%2Fprogress')
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await expect(page).toHaveURL('/#/progress')
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Your progress', exact: true })).toBeVisible()
+    await page.goto(adminPaths.login)
+    await expect(page.getByRole('heading', { name: 'Administrator sign in' })).toBeVisible()
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await expect(page.getByLabel('Administrator account menu').getByText(adminEmail, { exact: true })).toBeVisible()
+    await page.goto('/#/account')
+    await expect(page.locator('.profile-identity').getByText(studentEmail, { exact: true })).toBeVisible()
+  } finally {
+    await fixture.close()
+  }
+})
+
 test('Studio credentials do not open a student session in another tab', async ({ page, context }) => {
   test.setTimeout(55_000)
   const fixture = await studioFixture()

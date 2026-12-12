@@ -31,7 +31,7 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: 'http://127.0.0.1:54322',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_isolated-studio-only',
-      VITE_SUPABASE_GOOGLE_ENABLED: 'false',
+      VITE_SUPABASE_GOOGLE_ENABLED: 'true',
       VITE_KIDQUILL_EVIDENCE_SYNC: 'true',
     },
   },

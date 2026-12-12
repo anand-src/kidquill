@@ -11,7 +11,7 @@ import { startSync, type SyncState } from './sync'
 import { normalizeDisplayName } from '../../lib/profile'
 
 export type VerificationPurpose = 'signup' | 'recovery' | 'email'
-export interface PendingVerification { email: string; purpose: VerificationPurpose; createUser?: boolean }
+export interface PendingVerification { email: string; purpose: VerificationPurpose }
 
 interface AccountState {
   ready: boolean
@@ -21,6 +21,18 @@ interface AccountState {
   sync?: SyncState
   verification: PendingVerification | null
 }
+
+async function requireSignupConfirmation() {
+  if (cloudConfig.state !== 'configured') throw new Error('Cloud accounts are not configured.')
+  const response = await fetch(new URL('/auth/v1/settings', cloudConfig.url), {
+    headers: { apikey: cloudConfig.key },
+    signal: AbortSignal.timeout(12_000),
+  })
+  if (!response.ok || (await response.json()).mailer_autoconfirm !== false) {
+    throw Object.assign(new Error('Email verification is unavailable.'), { code: 'email_confirmation_unavailable' })
+  }
+}
+
 function createAccountWorkspace(workspace: AuthWorkspace) {
   const authStorageKey = workspaceAuthKey(workspace)
   const cloudClient = () => clientFor(workspace)
@@ -58,6 +70,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
   let initialization: Promise<void> | undefined
   let sync: ReturnType<typeof startSync> | undefined
   let signingOut = false
+  let signingUp = false
   function acceptSession(session: Session | null) {
     if (signingOut && session) return
     const previous = useAccount.getState().user?.scope ?? null
@@ -67,7 +80,9 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
       id: session.user.id,
       email: session.user.email,
       scope,
-      displayName: typeof metadata.display_name === 'string' ? metadata.display_name : undefined,
+      displayName: typeof metadata.display_name === 'string' ? metadata.display_name
+        : typeof metadata.full_name === 'string' ? metadata.full_name
+          : typeof metadata.name === 'string' ? metadata.name : undefined,
       welcomeCompleted: metadata.welcome_completed === true,
       emailVerified: Boolean(session.user.email_confirmed_at || session.user.confirmed_at),
       createdAt: session.user.created_at,
@@ -90,7 +105,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
       const auth = (await cloudClient()).auth
       let processingCallback = true
       auth.onAuthStateChange((event, session) => {
-        if (processingCallback || signingOut) return
+        if (processingCallback || signingOut || signingUp) return
         acceptSession(session)
         if (event === 'PASSWORD_RECOVERY') useAccount.setState({ recovery: true })
       })
@@ -99,13 +114,19 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
       })
       const url = new URL(location.href)
       const ownsCallback = !isAdminPath(url.pathname) && callbackWorkspace(url) === workspace
+      const callback = ownsCallback ? url.searchParams.get('kidquill_auth') : null
       const fragment = ownsCallback ? readAuthFragment(url.hash) : {}
       if (fragment.accessToken && fragment.refreshToken) {
         // Implicit-flow credentials (recovery/confirmation) arrive in the fragment.
         // Consume them with Supabase before the router treats the hash as a route.
         url.hash = ''
+        url.searchParams.delete('kidquill_auth')
         history.replaceState(history.state, '', url)
         try {
+          // Studio uses PKCE only. A bearer fragment has no workspace binding.
+          if (workspace === 'studio' || callback === 'oauth' || !['/', '/auth/callback'].includes(url.pathname)) {
+            throw new Error('Unsupported callback')
+          }
           const response = await auth.setSession({ access_token: fragment.accessToken, refresh_token: fragment.refreshToken })
           if (response.error) throw response.error
           acceptSession(response.data.session)
@@ -115,12 +136,13 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
         } finally { processingCallback = false }
         return
       }
-      const callback = ownsCallback ? url.searchParams.get('kidquill_auth') : null
       const code = ownsCallback ? url.searchParams.get('code') : null
+      const flowId = ownsCallback ? url.searchParams.get('sb_flow_id') : null
       const token = ownsCallback ? url.searchParams.get('token_hash') : null
       const providerError = ownsCallback && (url.searchParams.has('error') || url.searchParams.has('error_code'))
-      if (callback || code || token || providerError) {
-        for (const parameter of ['kidquill_auth', 'code', 'token_hash', 'type', 'error', 'error_code', 'error_description']) url.searchParams.delete(parameter)
+      const hasCallback = Boolean(callback || code || token || providerError)
+      if (hasCallback) {
+        for (const parameter of ['kidquill_auth', 'code', 'sb_flow_id', 'token_hash', 'type', 'error', 'error_code', 'error_description']) url.searchParams.delete(parameter)
         // Legacy hash routing lands on the account page. Clean /auth routes keep
         // their path so the callback screen can route onward without a loop.
         url.hash = url.pathname === '/' ? '/account' : ''
@@ -128,19 +150,23 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
         window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
       }
       try {
-        if (providerError) throw new Error('Callback failed')
+        if (providerError || (hasCallback && Boolean(code) === Boolean(token))) throw new Error('Callback failed')
+        if (code && !['oauth', 'confirm', 'recovery'].includes(callback ?? '') ||
+          token && !['recovery', 'confirm'].includes(callback ?? '')) throw new Error('Unsupported callback')
         const response = code && ['oauth', 'confirm', 'recovery'].includes(callback ?? '')
-          ? await auth.exchangeCodeForSession(code)
+          ? await auth.exchangeCodeForSession(code, flowId === null ? undefined : { flowId })
           : token && (callback === 'recovery' || callback === 'confirm')
             ? await auth.verifyOtp({ token_hash: token, type: callback === 'recovery' ? 'recovery' : 'email' })
             : await auth.getSession()
         if (response.error) throw response.error
         acceptSession(response.data.session)
-        if (callback === 'recovery' && (code || token) && response.data.session) useAccount.setState({ recovery: true })
+        if ((code ? 'redirectType' in response.data && response.data.redirectType === 'recovery' : token && callback === 'recovery') &&
+          response.data.session) useAccount.setState({ recovery: true })
+        if (hasCallback && response.data.session) persistVerification(null)
         if (callback === 'confirm' && (code || token) && response.data.session) useAccount.setState({ notice: 'Email verified. Your account is ready.' })
       } catch (cause) {
         const fallback = workspace === 'studio' ? 'The Studio session could not be restored. Sign in again.' : 'The account could not be restored. Guest practice is available.'
-        useAccount.setState({ ready: true, notice: callback ? friendlyAuthError(cause as AuthErrorLike, 'This sign-in link could not be used. Request a new link or sign in again.') : fallback })
+        useAccount.setState({ ready: true, notice: hasCallback ? friendlyAuthError(cause as AuthErrorLike, 'This sign-in link could not be used. Request a new link or sign in again.') : fallback })
       } finally { processingCallback = false }
     })().catch(error => {
       initialization = undefined
@@ -149,11 +175,11 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     })
   }
 
-  async function emailAction(mode: EmailMode, email: string, password: string) {
+  async function emailAction(mode: EmailMode, email: string, password: string, displayName?: string) {
     email = email.trim()
     const auth = (await cloudClient()).auth
     if (mode === 'resend') {
-      const { error } = await auth.resend({ type: 'signup', email })
+      const { error } = await auth.resend({ type: 'signup', email, options: { emailRedirectTo: authRedirect('confirm') } })
       if (error) throw error
       return 'If this address is awaiting confirmation, a new code will arrive by email.'
     }
@@ -164,9 +190,18 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
       return 'If the address has an account, a recovery code will arrive by email.'
     }
     if (mode === 'signup') {
-      const response = await auth.signUp({ email, password })
-      if (response.error) throw response.error
-      if (response.data.session) { acceptSession(response.data.session); return 'Signed in.' }
+      await requireSignupConfirmation()
+      signingUp = true
+      try {
+        const response = await auth.signUp({ email, password, options: {
+          emailRedirectTo: authRedirect('confirm'), data: { display_name: displayName?.trim() },
+        } })
+        if (response.error) throw response.error
+        if (response.data.session) {
+          await signOut()
+          throw new Error('Email verification is unavailable. Please try again later.')
+        }
+      } finally { signingUp = false }
       persistVerification({ email, purpose: 'signup' })
       return 'Enter the verification code sent to your email.'
     }
@@ -187,23 +222,29 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     const type = pending.purpose === 'recovery' ? 'recovery' : pending.purpose === 'signup' ? 'signup' : 'email'
     const { data, error } = await (await cloudClient()).auth.verifyOtp({ email: pending.email, token, type })
     if (error) throw error
+    if (!data.session) throw new Error('The code did not open a session. Request a new code.')
     acceptSession(data.session)
-    if (pending.purpose === 'recovery' && data.session) useAccount.setState({ recovery: true })
+    if (pending.purpose === 'recovery') useAccount.setState({ recovery: true })
     persistVerification(null)
     return pending.purpose
   }
 
   /**
-   * Passwordless student entry. Sign-up allows Supabase to create the account;
-   * sign-in never does, so an unknown address cannot become an account silently.
-   * Both paths return the same public message to avoid account enumeration.
+   * Compatibility path for existing passwordless students.
    */
-  async function sendEmailOtp(email: string, mode: 'signup' | 'signin' = 'signup') {
+  async function sendEmailOtp(email: string) {
     const address = email.trim()
-    const { error } = await (await cloudClient()).auth.signInWithOtp({ email: address, options: { shouldCreateUser: mode === 'signup' } })
+    const { error } = await (await cloudClient()).auth.signInWithOtp({
+      email: address, options: { shouldCreateUser: false, emailRedirectTo: authRedirect('confirm') },
+    })
+    // Supabase can return this for unknown addresses when creation is disabled.
+    if (error?.code === 'otp_disabled' || error?.code === 'user_not_found') {
+      persistVerification({ email: address, purpose: 'email' })
+      return 'If the address has an account, a six-digit code will arrive shortly.'
+    }
     if (error) throw error
-    persistVerification({ email: address, purpose: 'email', createUser: mode === 'signup' })
-    return 'If the address is valid, a six-digit code will arrive shortly.'
+    persistVerification({ email: address, purpose: 'email' })
+    return 'If the address has an account, a six-digit code will arrive shortly.'
   }
 
   /** Sends a fresh code for the pending verification using native Supabase limits. */
@@ -214,8 +255,11 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     const { error } = pending.purpose === 'recovery'
       ? await auth.resetPasswordForEmail(pending.email, { redirectTo: authRedirect('recovery') })
       : pending.purpose === 'email'
-        ? await auth.signInWithOtp({ email: pending.email, options: { shouldCreateUser: pending.createUser === true } })
-        : await auth.resend({ type: 'signup', email: pending.email })
+        ? await auth.signInWithOtp({
+          email: pending.email, options: { shouldCreateUser: false, emailRedirectTo: authRedirect('confirm') },
+        })
+        : await auth.resend({ type: 'signup', email: pending.email, options: { emailRedirectTo: authRedirect('confirm') } })
+    if (pending.purpose === 'email' && (error?.code === 'otp_disabled' || error?.code === 'user_not_found')) return
     if (error) throw error
   }
 
@@ -245,9 +289,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
   }
   async function updatePassword(password: string) {
     const state = useAccount.getState()
-    // Supabase also enforces the session server-side; this guard only prevents
-    // a password update from a screen that has neither recovery nor a session.
-    if (!state.recovery && !state.user) throw new Error('Request a fresh password reset link.')
+    if (!state.recovery || !state.user) throw new Error('Request a fresh password reset link.')
     const { error } = await (await cloudClient()).auth.updateUser({ password })
     if (error) throw error
     useAccount.setState({ recovery: false, notice: 'Password updated.' })

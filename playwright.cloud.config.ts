@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
+const build = 'artifacts/phase7/cloud-build'
+
 export default defineConfig({
   testDir: 'tests/cloud-browser',
   outputDir: 'artifacts/phase7/cloud-test-results',
@@ -12,7 +14,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4181 --strictPort',
+    command: `vite build --outDir ${build} && vite preview --outDir ${build} --host 127.0.0.1 --port 4181 --strictPort`,
     url: 'http://127.0.0.1:4181',
     env: {
       VITE_SUPABASE_URL: 'http://127.0.0.1:54321',

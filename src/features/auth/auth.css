@@ -1,26 +1,200 @@
-/* Shared standalone layout for authentication screens (callback, reset). */
+/* ==========================================================================
+   Kidquill authentication
+   Full-page, standalone auth experience. The auth surface is deliberately
+   dark in both app themes (`data-theme="dark"` on the page), matching the
+   product's Stitch charcoal-and-blue language.
+   ========================================================================== */
+
+.auth-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(22px, 6vh, 60px) clamp(14px, 4vw, 24px);
+  color: var(--text);
+  background:
+    radial-gradient(62% 48% at 50% -8%, color-mix(in srgb, #3794ff 15%, transparent), transparent 72%),
+    var(--bg);
+}
+.auth-shell { width: min(100%, 432px); display: grid; gap: 18px; }
+.auth-brand { justify-self: center; display: inline-flex; align-items: center; min-height: 48px; }
+.auth-brand .brand { font-size: 22px; letter-spacing: -.05em; }
+.auth-brand .brand-logo { width: 34px; height: 34px; }
+.auth-brand .brand-dot { color: var(--primary); }
+.auth-panel {
+  display: grid;
+  gap: 18px;
+  padding: clamp(22px, 4vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 30px 70px -30px rgb(0 0 0 / 65%);
+}
+.auth-heading h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 30px); letter-spacing: -.03em; line-height: 1.12; }
+.auth-lead { margin: 0; color: var(--subtle); font-size: 14px; line-height: 1.5; }
+
+/* Provider button and divider */
+.auth-oauth {
+  width: 100%;
+  min-height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 14px var(--font-body);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.auth-oauth:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); }
+.auth-oauth:disabled { opacity: .6; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--subtle); font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--border); }
+
+/* Forms and fields */
+.auth-form { display: grid; gap: 14px; }
+.auth-field { display: grid; gap: 6px; }
+.auth-field-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.auth-field-label label { color: var(--text); font-size: 12.5px; font-weight: 600; }
+.auth-field-label a, .auth-linkish { color: var(--primary); font-size: 12px; font-weight: 600; }
+.auth-linkish { border: 0; background: none; padding: 0; text-decoration: underline; }
+.auth-field-control { position: relative; display: flex; align-items: center; }
+.auth-field-icon { position: absolute; left: 14px; display: grid; place-items: center; color: var(--subtle); pointer-events: none; }
+.auth-field-control input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 44px 0 42px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+.auth-field-control input::placeholder { color: color-mix(in srgb, var(--subtle) 78%, transparent); }
+.auth-field-control input:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.auth-field-control input:disabled { opacity: .6; }
+.auth-reveal {
+  position: absolute;
+  right: 5px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--subtle);
+}
+.auth-reveal:hover { background: var(--surface-3); color: var(--text); }
+.auth-submit { width: 100%; min-height: 50px; justify-content: center; border-radius: var(--pill); font-size: 15px; }
+.auth-resend { width: 100%; min-height: 44px; justify-content: center; border-radius: var(--pill); }
+.auth-alert {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--error) 35%, var(--border));
+  border-radius: 10px;
+  background: var(--error-bg);
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.auth-status { margin: 0; color: var(--success); font-size: 13px; }
+.auth-hint { margin: 0; color: var(--subtle); font-size: 12px; line-height: 1.45; }
+.auth-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; color: var(--subtle); font-size: 12px; }
+.auth-checks li[data-met='true'] { color: var(--success); }
+.auth-switch { margin: 0; text-align: center; color: var(--subtle); font-size: 13px; }
+.auth-switch a { color: var(--primary); font-weight: 600; }
+.auth-switch a:hover { text-decoration: underline; }
+.auth-guest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0 auto;
+  color: var(--subtle);
+  font-size: 13px;
+  font-weight: 550;
+}
+.auth-guest:hover { color: var(--primary); }
+.auth-foot { display: flex; justify-content: center; gap: 8px; margin: 0; color: var(--subtle); font-size: 12px; }
+.auth-foot a:hover { color: var(--primary); }
+.auth-foot-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--subtle); font-size: 12px; }
+.auth-optional { color: var(--subtle); font-size: 11px; font-weight: 450; }
+.auth-skip { justify-self: center; }
+.auth-done { display: grid; gap: 14px; justify-items: center; text-align: center; }
+.auth-done p { margin: 0; color: var(--subtle); font-size: 14px; }
+.auth-done strong { color: var(--text); }
+.auth-done-icon, .auth-verify-head .auth-done-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border));
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.auth-verify-head { display: grid; gap: 6px; justify-items: start; }
+.auth-verify-head h2 { margin: 0; font-size: 19px; }
+.auth-verify-head p { margin: 0; color: var(--subtle); font-size: 13px; }
+.auth-verify-head strong { color: var(--text); }
+.auth-unavailable { display: grid; gap: 12px; justify-items: start; }
+.auth-unavailable p { margin: 0; }
+
+/* OTP entry */
+.otp-input { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.otp-input input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 650 20px var(--mono);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.otp-input input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus-ring); }
+@media (max-width: 420px) {
+  .otp-input { gap: 5px; }
+  .otp-input input { min-height: 50px; font-size: 17px; }
+}
+
+/* Secondary auth surfaces keep their own layout but share the dark canvas. */
 .auth-screen {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: clamp(20px, 5vw, 56px);
+  padding: clamp(20px, 5vw, 56px) clamp(14px, 4vw, 24px);
+  color: var(--text);
   background:
-    radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 70%),
+    radial-gradient(62% 48% at 50% -8%, color-mix(in srgb, #3794ff 15%, transparent), transparent 72%),
     var(--bg);
 }
 .auth-card {
   width: min(440px, 100%);
   display: grid;
   gap: 14px;
-  padding: clamp(22px, 4vw, 34px);
+  padding: clamp(22px, 4vw, 30px);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
   background: var(--surface);
-  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  box-shadow: 0 30px 70px -30px rgb(0 0 0 / 65%);
 }
-.auth-card h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+.auth-card h1 { margin: 0; font-size: 23px; letter-spacing: -.02em; }
 .auth-card p { margin: 0; color: var(--subtle); }
-.auth-form { display: grid; gap: 12px; }
 .auth-form label { display: grid; gap: 6px; font-weight: 600; font-size: 13px; }
 .auth-input { position: relative; display: flex; align-items: center; }
 .auth-input input {
@@ -29,7 +203,7 @@
   padding: 8px 44px 8px 12px;
   border: 1px solid var(--border);
   border-radius: var(--small-radius);
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--text);
   transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
 }
@@ -39,52 +213,24 @@
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
-.auth-reveal {
-  position: absolute;
-  right: 4px;
-  min-width: 40px;
-  min-height: 40px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: var(--small-radius);
-  background: transparent;
-  color: var(--subtle);
-  cursor: pointer;
-}
-.auth-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; color: var(--subtle); }
-.auth-checks li[data-met='true'] { color: var(--success); }
 .auth-actions, .auth-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.auth-links { font-size: 13px; }
+.auth-links { font-size: 13px; color: var(--subtle); }
+.auth-links a:hover, .auth-links .text-link:hover { color: var(--primary); }
+.auth-help { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 12px; }
+.auth-help p { color: var(--text); }
+.auth-help ul { margin: 5px 0 0; padding-left: 18px; color: var(--subtle); display: grid; gap: 2px; }
+.verify-panel { display: grid; gap: 14px; }
+.verify-panel h2 { margin: 0; font-size: 19px; }
+.verify-panel p { margin: 0; color: var(--subtle); font-size: 13px; }
+.welcome-points { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 12.5px; }
+.welcome-points p { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--text); }
+.welcome-points svg { color: var(--primary); }
 
-/* Email OTP verification */
-.verify-card {
-  display: grid;
-  gap: 14px;
-  width: 100%;
-  max-width: 460px;
-  padding: clamp(20px, 4vw, 30px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-lg);
+/* Mobile: keep the card balanced and comfortable instead of a cramped popup. */
+@media (max-width: 480px) {
+  .auth-page { align-items: start; padding-top: 22px; }
+  .auth-panel { border-radius: 20px; padding: 22px 16px; gap: 16px; }
+  .auth-brand .brand { font-size: 20px; }
+  .auth-brand .brand-logo { width: 30px; height: 30px; }
+  .auth-foot { padding-bottom: 8px; }
 }
-.verify-card h2 { margin: 0; font-size: 20px; }
-.verify-card p { margin: 0; color: var(--subtle); }
-.verify-card form { display: grid; gap: 12px; }
-.verify-icon { color: var(--primary); }
-.otp-input { display: flex; gap: 8px; flex-wrap: nowrap; }
-.otp-input input {
-  width: clamp(38px, 12vw, 52px);
-  min-height: 56px;
-  padding: 0;
-  text-align: center;
-  font: 650 22px var(--mono);
-  border: 1px solid var(--border);
-  border-radius: var(--small-radius);
-  background: var(--surface);
-  color: var(--text);
-  transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
-}
-.otp-input input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus-ring); }
-@media (max-width: 380px) { .otp-input { gap: 5px; } }

@@ -36,10 +36,11 @@ const patterns = [
   { name: 'Database URL with password', test: source => /\bpostgres(?:ql)?:\/\/[^\s:/@]+:[^\s@/]{6,}@/.test(source) },
   { name: 'Server-only Supabase setting', test: source => /\bSUPABASE_(?:SERVICE_ROLE_KEY|SECRET_KEY)\s*=\s*[^\s#]{20,}/.test(source) },
   { name: 'SMTP password setting', test: source => /\bSMTP_(?:PASS|PASSWORD)\s*=\s*[^\s#]{8,}/.test(source) },
+  { name: 'Google OAuth client secret', test: source => /\bGOCSPX-[\w-]{20,}\b/.test(source) },
   { name: 'Email provider API key', test: source => /\b(?:RESEND_API_KEY|BREVO_API_KEY|SENDGRID_API_KEY|MAILGUN_API_KEY)\s*=\s*(?:re_|xkeysib-|SG\.|key-)[A-Za-z0-9_-]{16,}/.test(source) },
 ]
 const known = Object.entries(process.env)
-  .filter(([name, value]) => /^(?:SUPABASE_(?:SERVICE_ROLE_KEY|SECRET_KEY)|DATABASE_URL|SMTP_PASS(?:WORD)?|RESEND_API_KEY|BREVO_API_KEY)$/.test(name) && value?.length >= 20)
+  .filter(([name, value]) => /^(?:SUPABASE_(?:SERVICE_ROLE_KEY|SECRET_KEY)|DATABASE_URL|SMTP_PASS(?:WORD)?|RESEND_API_KEY|BREVO_API_KEY|GOOGLE_(?:OAUTH_)?CLIENT_SECRET)$/.test(name) && value?.length >= 20)
   .map(([, value]) => value)
 
 const findings = []

@@ -7,7 +7,7 @@ import { readLearning } from '../services/database'
 import { useWorkspace } from '../services/database/workspace'
 import { authStorageKey } from '../services/cloud/config'
 import { isAdminPath, isDeprecatedAdminPath, adminPaths, adminRoute } from '../features/admin/routes'
-import { callbackWorkspace, isAuthPath, readAuthFragment } from '../features/auth/routing'
+import { callbackWorkspace, isAuthPath, readAuthFragment, studentAuthPaths } from '../features/auth/routing'
 import { LegacyPracticeRedirect } from '../features/practice/routes'
 
 const Practice = lazy(() => import('../features/practice/Practice'))
@@ -28,9 +28,9 @@ const ResetPassword = lazy(() => import('../features/auth/ResetPassword'))
 const SignUpPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.SignUpPage })))
 const SignInPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.SignInPage })))
 const VerifyEmailPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.VerifyEmailPage })))
+const ForgotPasswordPage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.ForgotPasswordPage })))
 const WelcomePage = lazy(() => import('../features/auth/AuthPages').then(module => ({ default: module.WelcomePage })))
 const PreviewV13 = import.meta.env.DEV ? lazy(() => import('../features/design/PreviewV13')) : null
-const studentAuthPaths = ['/sign-up', '/sign-in', '/verify-email', '/welcome']
 const Studio = lazy(() => import('../features/studio/Studio').catch(() => ({
   default: () => <main className="quiz-main"><h1>Studio requires a connection</h1><Link to="/">Back to Kidquill</Link></main>,
 })))
@@ -94,6 +94,8 @@ function Workspace() {
     <Route path="sign-up" element={<SignUpPage />} />
     <Route path="sign-in" element={<SignInPage />} />
     <Route path="verify-email" element={<VerifyEmailPage />} />
+    <Route path="forgot-password" element={<ForgotPasswordPage />} />
+    <Route path="reset-password" element={<ResetPassword />} />
     <Route path="welcome" element={<WelcomePage />} />
     <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
   </Routes></Suspense>

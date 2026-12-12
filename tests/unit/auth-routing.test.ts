@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { authCallbackPath, authRedirectTarget, authRedirectUrl, isAuthPath, readAuthFragment, readAuthQuery, resetPasswordPath } from '../../src/features/auth/routing'
+import { readFileSync } from 'node:fs'
+import { authCallbackPath, authRedirectTarget, authRedirectUrl, isAuthPath, readAuthFragment, readAuthQuery, resetPasswordPath, studentAuthPaths } from '../../src/features/auth/routing'
 
 describe('authentication routing', () => {
   it('returns every flow through the rewritten callback route', () => {
@@ -14,6 +15,13 @@ describe('authentication routing', () => {
   it('recognises auth paths but not look-alikes', () => {
     for (const path of ['/auth', '/auth/callback', '/auth/reset-password']) expect(isAuthPath(path), path).toBe(true)
     for (const path of ['/', '/account', '/author', '/admin']) expect(isAuthPath(path), path).toBe(false)
+  })
+
+  it('rewrites clean auth entry points to the SPA on Vercel', () => {
+    const { rewrites } = JSON.parse(readFileSync('vercel.json', 'utf8'))
+    for (const source of [...studentAuthPaths, '/auth/:path*', '/kq-studio-7x9m4v2p/:path*']) {
+      expect(rewrites).toContainEqual({ source, destination: '/index.html' })
+    }
   })
 
   it('reads implicit-flow recovery credentials from the fragment', () => {

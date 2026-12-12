@@ -109,7 +109,7 @@
   color-scheme: light;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'], [data-theme='dark'] {
   color-scheme: dark;
 
   /* Stitch dark theme */

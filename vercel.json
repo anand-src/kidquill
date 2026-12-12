@@ -9,6 +9,12 @@
     { "source": "/kq-studio-7x9m4v2p/:path*", "destination": "/index.html" },
     { "source": "/auth", "destination": "/index.html" },
     { "source": "/auth/:path*", "destination": "/index.html" },
+    { "source": "/sign-in", "destination": "/index.html" },
+    { "source": "/sign-up", "destination": "/index.html" },
+    { "source": "/verify-email", "destination": "/index.html" },
+    { "source": "/forgot-password", "destination": "/index.html" },
+    { "source": "/reset-password", "destination": "/index.html" },
+    { "source": "/welcome", "destination": "/index.html" },
     { "source": "/account", "destination": "/index.html" }
   ],
   "headers": [
