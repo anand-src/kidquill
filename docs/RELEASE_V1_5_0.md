@@ -38,10 +38,10 @@ Behaviour:
 
 ### Auth release gate and owner checklist
 
-Read-only audit of project `xjnjusihusezvrkskvle`: email and signups enabled, email auto-confirm off, Google disabled, Brevo custom SMTP enabled on port **587**, email sends capped at **30/hour**, same-user email cooldown **60 seconds**. The built-in Supabase mailer's team-only restriction and two-per-hour quota apply when falling back to that built-in service. Brevo's account status and recipient restrictions, template contents, and actual delivery still require acceptance.
+Read-only audit of project `xjnjusihusezvrkskvle`: email and signups enabled, email auto-confirm off, Google enabled server-side (the client flag still controls whether the button renders), Brevo custom SMTP enabled on port **587**, email sends capped at **30/hour**, same-user email cooldown **60 seconds**. The built-in Supabase mailer's team-only restriction and two-per-hour quota apply when falling back to that built-in service. Brevo's account status and recipient restrictions, template contents, and actual delivery still require acceptance.
 
 1. **Stage first.** Use a separately approved non-production Supabase project and a stable staging origin (or a local production build against that project); leave production settings and deployment unchanged until acceptance. No migration is needed for auth. Keep **Authentication → Sign In / Providers → Email → Confirm email** on. Keep OTP length at **6** to match the form and review the expiry and the send/verify rate limits.
-2. **Supabase → Authentication → URL Configuration.** Production Site URL currently points to `https://kidquill-quiz-anand-9486.vercel.app/`; after acceptance, set it to `https://learn-kidquill.vercel.app`. Keep `https://learn-kidquill.vercel.app/auth/callback` and register these exact query-bearing variants (the audit found only the bare callback on this origin):
+2. **Supabase → Authentication → URL Configuration.** Confirm the production Site URL is `https://learn-kidquill.vercel.app/` (the owner reports it configured). Keep `https://learn-kidquill.vercel.app/auth/callback` and register these exact query-bearing variants (the audit found only the bare callback on this origin):
 
    ```text
    https://learn-kidquill.vercel.app/auth/callback?kidquill_auth=confirm
@@ -102,12 +102,12 @@ For the complete file list, use `git diff --name-status a03d282..release/v1.5.0`
 All gates were run on the final local tree:
 
 - `npm run typecheck`, `npm run lint` and `npm run build` pass.
-- Vitest: **154 passed** in 40 files, including C17 and CPython execution, evidence protocol, gamification, publishing, backup compatibility and a new guard that keeps curriculum topic counts equal to the shipped banks.
+- Vitest: **157 passed** in 40 files, including C17 and CPython execution, evidence protocol, gamification, publishing, backup compatibility and a new guard that keeps curriculum topic counts equal to the shipped banks.
 - Student Playwright: **74 passed, 0 failed**. The set includes the responsive matrix at 320/360/390/430/768/1024/1366/1440/1920 px in both themes, the Home, configuration and code-question axe WCAG checks in both themes, the full-page sign-up validation test, and the leaderboard test at 320 px dark that previously timed out. That test now waits for the `kidquill_leaderboard` response instead of racing the lazy route and RPC; the timeout was not increased and no test was skipped.
-- Studio Playwright: 44 scenarios across Chrome, Edge, Firefox and WebKit. The last full run reported 43 passed and one Firefox timeout in the long two-context offline/sync test at its 30 s cap; that test passes in isolation in 14.6 s. Two earlier WebKit flakes were root-caused and fixed by synchronization (results-route wait; transitions disabled during axe sampling), not by raising timeouts. The shared student sign-in fixture now uses the new password form.
-- Cloud account Playwright: **3 passed**, covering progress transfer, confirmation and recovery callbacks, and offline/reconnect queueing.
-- Auth surface: 30 browser checks (sign-in, sign-up, forgot password, verify, reset × desktop/390/320) with **0 axe violations**, no horizontal overflow and no console errors.
-- Secret scan: 414 files scanned, **0 findings**. Database compatibility: 11 existing migrations, **440 question keys/versions, 85 lesson sets, 34 readings**; no schema or content change was made.
+- Studio Playwright: **56 passed** across Chrome, Edge, Firefox and WebKit on the integrated Studio Publishing branch. One earlier Firefox run crashed the renderer during the axe audit (`page.evaluate: Page crashed`, not an accessibility violation); the exact test and then the complete suite passed on rerun, with no timeout raised and no test skipped. Two earlier WebKit flakes were root-caused and fixed by synchronization (results-route wait; transitions disabled during axe sampling).
+- Cloud account Playwright: **13 passed**, covering progress transfer, signup confirmation and resend, unexpected auto-confirmed sessions, confirmation/recovery callbacks, OTP-only password establishment, workspace isolation, offline/reconnect queueing, and axe audits of the auth forms.
+- Auth surface: sign-in, sign-up, forgot password, verify and reset forms pass axe WCAG checks at 320, 390 and 1440 px in both colour preferences, with no horizontal overflow.
+- Secret scan: 419 files scanned, **0 findings**. Database compatibility: 12 migrations, **440 question keys/versions, 85 lesson sets, 34 readings**; the Studio Publishing migration is applied without changing content.
 - Evidence synchronization was compiled both with `VITE_KIDQUILL_EVIDENCE_SYNC=true` and with it unset (the shipped default). The evidence protocol is covered by the passing integration tests. Extended sync remains disabled in the production build until the owner enables it in Vercel and redeploys.
 
 Lighthouse **13.7.0** (fetched through `npx`; not installed in the repo) was run against the production preview over loopback with its default mobile throttling and desktop preset. Three cold runs per profile:
