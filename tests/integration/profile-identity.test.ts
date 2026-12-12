@@ -38,6 +38,10 @@ describe('profile identity, avatars and leaderboard enrolment', () => {
     expect(folder).toMatch(/^[a-z0-9]{16,64}$/)
     expect(folder).not.toBe(learner)
     await run(learner, "insert into storage.objects(bucket_id,name) values('avatars',$1)", [`${folder}/avatar.jpg`])
+    // Avatars are publicly readable, but anonymous writes are not.
+    expect((await run('', "select count(*)::int as n from storage.objects where bucket_id='avatars'", [], 'anon')).rows[0])
+      .toEqual({ n: 1 })
+    expect((await run('', "delete from storage.objects where bucket_id='avatars'", [], 'anon')).rowCount).toBe(0)
     await expect(run(learner, "insert into storage.objects(bucket_id,name) values('avatars',$1)", [`${otherFolder}/avatar.jpg`]))
       .rejects.toThrow(/row-level security|violates/)
     await run(other, "insert into storage.objects(bucket_id,name) values('avatars',$1)", [`${otherFolder}/avatar.jpg`])

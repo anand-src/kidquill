@@ -81,4 +81,11 @@ describe('existing visibility is preserved until explicit acknowledgement', () =
     expect(saved.profile).toMatchObject({ leaderboardEnabled: true, hideDisplayName: false, hideStats: false,
       visibilityAcknowledgedAt: expect.any(String) })
   })
+
+  it('keeps the profile helper private while exposing only the acknowledgement RPC', async () => {
+    expect((await db.query(`select
+      has_function_privilege('authenticated','kidquill_private.kq_profile_json(uuid)','EXECUTE') as helper,
+      has_function_privilege('authenticated','public.kidquill_acknowledge_visibility()','EXECUTE') as acknowledge`)).rows[0])
+      .toEqual({ helper: false, acknowledge: true })
+  })
 })

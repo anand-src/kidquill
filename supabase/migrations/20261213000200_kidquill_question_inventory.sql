@@ -16,6 +16,7 @@ language sql stable security definer set search_path = '' as $$
    cross join lateral jsonb_array_elements(case when jsonb_typeof(v.payload #> '{data,questions}') = 'array'
      then v.payload #> '{data,questions}' else '[]'::jsonb end) q
    where v.kind = 'quiz' and v.state = 'published'
+     and kidquill_private.live_topic(v.payload #>> '{data,language}', v.payload #>> '{data,topic}')
  ), published as (
    select id, language, topic from quiz_questions where id is not null
  ), new_published as (
