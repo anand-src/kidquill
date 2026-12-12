@@ -276,6 +276,9 @@ test('handles confirmation and recovery link callbacks', async ({ page, context 
 })
 
 test('an OTP-only learner can set a password and resume the same account on another device', async ({ page, context, browser, baseURL }) => {
+  // Multi-device auth + quiz + recovery flow: the default 30 s is too tight
+  // under a full-suite run (the trace shows steady progress, not a hang).
+  test.setTimeout(60_000)
   const supabase = fixture()
   await supabase.wire(context)
   await signIn(page, emailA)
