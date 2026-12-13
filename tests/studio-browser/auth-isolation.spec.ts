@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { adminHref, adminPaths } from '../../src/features/admin/routes'
-import { adminEmail, secondStudentEmail, signIn, signInStudent, studentEmail, studioFixture } from './fixture'
+import { adminEmail, secondStudentEmail, secondStudentUsername, signIn, signInStudent, studentEmail, studentUsername, studioFixture } from './fixture'
 
 test('Google PKCE callbacks are bound to the initiating workspace', async ({ page, context }) => {
   const fixture = await studioFixture()
@@ -24,7 +24,7 @@ test('Google PKCE callbacks are bound to the initiating workspace', async ({ pag
     await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
     await expect(page.getByLabel('Administrator account menu').getByText(adminEmail, { exact: true })).toBeVisible()
     await page.goto('/#/account')
-    await expect(page.locator('.profile-identity').getByText(studentEmail, { exact: true })).toBeVisible()
+    await expect(page.locator('.profile-hero').getByText(`@${studentUsername}`, { exact: true })).toBeVisible()
   } finally {
     await fixture.close()
   }
@@ -43,7 +43,7 @@ test('Studio credentials do not open a student session in another tab', async ({
     await expect(student.getByText(adminEmail, { exact: true })).toHaveCount(0)
     await signInStudent(student, studentEmail)
     await student.reload()
-    await expect(student.locator('.profile-identity').getByText(studentEmail, { exact: true })).toBeVisible()
+    await expect(student.locator('.profile-hero').getByText(`@${studentUsername}`, { exact: true })).toBeVisible()
     await student.getByRole('button', { name: 'Sign out', exact: true }).click()
     await expect(student.getByRole('heading', { name: 'Account', exact: true })).toBeVisible()
     await page.reload()
@@ -54,7 +54,7 @@ test('Studio credentials do not open a student session in another tab', async ({
     await page.getByRole('button', { name: 'Sign out', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`${adminPaths.login}$`))
     await student.reload()
-    await expect(student.locator('.profile-identity').getByText(secondStudentEmail, { exact: true })).toBeVisible()
+    await expect(student.locator('.profile-hero').getByText(`@${secondStudentUsername}`, { exact: true })).toBeVisible()
   } finally {
     await fixture.close()
   }

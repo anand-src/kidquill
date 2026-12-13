@@ -7,12 +7,16 @@ import { adminPaths } from '../../src/features/admin/routes'
 export const adminEmail = 'studio-fixture@example.test'
 export const studentEmail = 'learner-fixture@example.test'
 export const secondStudentEmail = 'second-learner@example.test'
+export const newStudentEmail = 'new-learner@example.test'
+export const studentUsername = 'learner_fixture'
+export const secondStudentUsername = 'second_learner'
 const base = `http://127.0.0.1:${process.env.KIDQUILL_STUDIO_TEST_PORT ?? '4182'}`
 const project = 'http://127.0.0.1:54322'
 const users: Record<string, string> = {
   [adminEmail]: '00000000-0000-4000-8000-000000000061',
   [studentEmail]: '00000000-0000-4000-8000-000000000062',
   [secondStudentEmail]: '00000000-0000-4000-8000-000000000063',
+  [newStudentEmail]: '00000000-0000-4000-8000-000000000064',
 }
 const map = {
   kidquill_is_admin: [],
@@ -28,6 +32,9 @@ const map = {
   kidquill_grade_published: ['run','question_id','selected'],
   kidquill_start_learning_session: ['p_language','p_topic','p_kind','p_mode','p_question_ids','p_question_versions'],
   kidquill_my_profile: [],
+  kidquill_question_inventory: [],
+  kidquill_check_username: ['p_username'],
+  kidquill_save_profile: ['p_username','p_display_name','p_avatar_key','p_leaderboard','p_public_profile','p_hide_display_name','p_hide_stats'],
   kidquill_gamification_summary: [],
   kidquill_session_rewards: ['p_session'],
   kidquill_leaderboard: ['p_period','p_language','p_limit','p_offset'],
@@ -42,9 +49,15 @@ const reads: Record<string,string> = {
 
 export async function studioFixture() {
   const database = await openIsolatedPostgres()
-  await database.query('insert into auth.users values ($1),($2),($3)', Object.values(users))
+  await database.query('insert into auth.users values ($1),($2),($3),($4)', Object.values(users))
   // Explicit fixture provisioning. No hosted Auth identity or admin role is assumed.
   await database.query('insert into kidquill_private.admin_roles(user_id) values($1)', [users[adminEmail]])
+  // Completed learner profiles for the signed-in student fixtures. The real
+  // onboarding gate redirects accounts without one, which is not what these
+  // Studio/Publishing tests are exercising.
+  await database.query(`insert into public.kidquill_profiles(user_id,username,display_name,leaderboard_enabled,public_profile_enabled)
+    values ($1,$3,'Learner Fixture',true,true),($2,$4,'Second Learner',true,true)
+    on conflict (user_id) do nothing`, [users[studentEmail], users[secondStudentEmail], studentUsername, secondStudentUsername])
   const principal = (email: string) => ({
     id: users[email], email, aud:'authenticated', role:'authenticated', created_at:'2026-12-08T00:00:00Z',
     app_metadata:{}, user_metadata:{ administrator: email === studentEmail },
@@ -151,5 +164,5 @@ export async function signInStudent(page: Page, email: string) {
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill('isolated-fixture-only')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Signed in', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 }

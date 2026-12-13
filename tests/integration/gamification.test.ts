@@ -102,12 +102,17 @@ describe('username and profile authority', () => {
     expect(statuses.filter(status => status === 'taken')).toHaveLength(1)
   })
 
-  it('honours public display-name and statistics privacy toggles', async () => {
+  it('keeps leaderboard identity public and ignores retired privacy toggles', async () => {
     const saved = (await as<{ r: { status: string } }>(learnerA,
-      "select public.kidquill_save_profile('anand_renamed','Anand Sharma','spark',true,true,true,true) as r")).rows[0].r
+      "select public.kidquill_save_profile('anand_renamed','Anand Sharma','spark',false,true,true,true) as r")).rows[0].r
     expect(saved.status).toBe('saved')
     const visible = (await as<{ p: Record<string, unknown> }>('', 'select public.kidquill_public_profile($1) as p', ['anand_renamed'], 'anon')).rows[0].p
-    expect(visible).toMatchObject({ displayName: null, streak: null, stats: null, username: 'anand_renamed' })
+    expect(visible).toMatchObject({ displayName: 'Anand Sharma', username: 'anand_renamed' })
+    expect(visible.streak).not.toBeNull()
+    expect(visible.stats).not.toBeNull()
+    const own = (await as<{ r: { profile: Record<string, unknown> } }>(learnerA,
+      'select public.kidquill_my_profile() as r')).rows[0].r
+    expect(own.profile).toMatchObject({ leaderboardEnabled: true, hideDisplayName: false, hideStats: false })
   })
 })
 

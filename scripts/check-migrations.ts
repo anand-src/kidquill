@@ -24,7 +24,8 @@ try {
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public','kidquill_private')
       and p.proname in ('kidquill_published_catalog','kidquill_start_published','kidquill_grade_published',
-        'kidquill_studio_import','kidquill_studio_change','valid_quiz','valid_daily','valid_question')
+        'kidquill_studio_import','kidquill_studio_change','valid_quiz','valid_daily','valid_question',
+        'kidquill_question_inventory','kidquill_set_avatar')
     order by 1`)
 
   const catalogue = await db.transaction(async tx => {

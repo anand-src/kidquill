@@ -102,6 +102,10 @@
   --type-support: 0.875rem;
   --type-meta: 0.75rem;
   --type-code: 0.8125rem;
+  --leading-tight: 1.15;
+  --leading-body: 1.6;
+  --tracking-tight: -.02em;
+  --tracking-label: .1em;
   --leading-tight: 1.25;
   --leading-body: 1.55;
   --leading-reading: 1.7;

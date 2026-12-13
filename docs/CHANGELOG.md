@@ -1,5 +1,16 @@
 # Changelog
 
+## Kidquill v1.5.1 profile and content reliability
+
+- Added a required one-time student profile: display name and unique username, with a review step, automatic leaderboard enrollment and a `/profile-setup` route. Existing complete profiles are not prompted again.
+- Retired the manual leaderboard opt-in and the display-name/statistics hide toggles from the UI. Existing accounts keep their stored visibility and leaderboard choice until they acknowledge the updated public-profile disclosure; new accounts join automatically. Emails and private records remain private.
+- Redesigned the account menu as a spacious desktop popover and a mobile bottom sheet with focus containment, Escape, outside-click and focus restoration.
+- Rebuilt the Account page around a profile header, learning identity, photo, sync, preferences and account/data sections.
+- Added Storage-backed profile photos with owner-folder RLS, 2 MB image-only buckets, browser-side square crop/re-encode to metadata-free JPEG, replace and remove.
+- Added a server-authoritative question inventory so Home, Practice and Learn counts include questions learners can open in published quizzes once, exclude drafts/archives and never double-count quiz placements.
+- Made Studio publication progress explicit (stepper, schedule state labels, next-action guidance) for courses and Daily Quizzes.
+- Upgraded Zod to 4.6.7 to clear the high-severity constrained-collection advisory; all schema consumers were migrated and tested.
+
 ## Kidquill v1.5.0 authentication — full-page auth experience (2026-12-11)
 
 - Replaced the compact email-only auth pages with full-page Sign in, Sign up, Verify email, Forgot password and Reset password routes, styled as a standalone dark premium card that follows the Stitch tokens.

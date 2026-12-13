@@ -7,7 +7,7 @@ export type AuthWorkspace = 'student' | 'studio'
 
 export const authCallbackPath = '/auth/callback'
 export const resetPasswordPath = '/auth/reset-password'
-export const studentAuthPaths = ['/sign-up', '/sign-in', '/verify-email', '/forgot-password', '/reset-password', '/welcome']
+export const studentAuthPaths = ['/sign-up', '/sign-in', '/verify-email', '/forgot-password', '/reset-password', '/welcome', '/profile-setup']
 
 /** Relative redirect target handed to Supabase for every email/OAuth flow. */
 export function authRedirectTarget(mode: AuthMode, workspace: AuthWorkspace = 'student'): string {

@@ -5,6 +5,9 @@ import { z } from 'zod'
 const optionalRank = z.number().int().positive().nullable()
 export const profileSchema = z.object({
   username: z.string(), displayName: z.string().nullable(), avatarKey: z.string(),
+  avatarPath: z.string().nullable().optional(), avatarUpdatedAt: z.string().nullable().optional(),
+  avatarFolder: z.string().optional(),
+  visibilityAcknowledgedAt: z.string().nullable().optional(),
   leaderboardEnabled: z.boolean(), publicProfileEnabled: z.boolean(),
   hideDisplayName: z.boolean(), hideStats: z.boolean(), moderationStatus: z.string(),
   usernameChangedAt: z.string().nullable(), cooldownSeconds: z.number().int().nonnegative(),
@@ -31,7 +34,9 @@ export type GamificationSummary = z.infer<typeof summarySchema>
 
 export const leaderboardEntrySchema = z.object({
   rank: z.number().int().positive(), xp: z.number(), username: z.string(),
-  displayName: z.string().nullable(), avatarKey: z.string(), level: z.number().int().positive(),
+  displayName: z.string().nullable(), avatarKey: z.string(),
+  avatarPath: z.string().nullable().optional(), avatarUpdatedAt: z.string().nullable().optional(),
+  level: z.number().int().positive(),
 })
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>
 export const leaderboardSchema = z.object({
@@ -48,6 +53,7 @@ export type MyRank = z.infer<typeof myRankSchema>
 
 export const publicProfileSchema = z.object({
   username: z.string(), displayName: z.string().nullable(), avatarKey: z.string(),
+  avatarPath: z.string().nullable().optional(), avatarUpdatedAt: z.string().nullable().optional(),
   level: z.number().int().positive(), xp: z.number(), joinedAt: z.string(),
   achievements: z.array(z.string()),
   streak: z.object({ current: z.number().int(), longest: z.number().int() }).nullable(),

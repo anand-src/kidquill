@@ -60,7 +60,8 @@ export default function XpHistoryPage() {
     </section> : <>
       <ul className="data-list" aria-label="XP transactions">
         {history.entries.map(entry => <li key={entry.id}>
-          <Avatar name={profile?.username ?? 'You'} avatarKey={profile?.avatarKey} />
+          <Avatar name={profile?.username ?? 'You'} avatarKey={profile?.avatarKey}
+            avatarPath={profile?.avatarPath} avatarUpdatedAt={profile?.avatarUpdatedAt} />
           <span className="grow">
             <strong>{entry.type === 'question' ? `${entry.language === 'python' ? 'Python' : 'C'} correct answer` : entry.detail || rewardLabel(entry.type, entry.points)}</strong>
             <span className="muted">{istTime(entry.at)}{entry.questionId ? ` · ${entry.questionId}` : ''}</span>

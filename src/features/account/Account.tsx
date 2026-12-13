@@ -1,31 +1,38 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Cloud, Download, LogOut, Settings2, ShieldCheck, UserRound, WifiOff } from 'lucide-react'
+import { Cloud, Download, LogOut, Settings2, ShieldCheck, Trophy, UserRound, WifiOff, Zap } from 'lucide-react'
 import { Modal } from '../../components/ui'
 import { googleEnabled } from '../../services/cloud/config'
 import { friendlyAuthError, type AuthErrorLike } from '../auth/errors'
-import { deleteAccount, googleSignIn, initializeCloud, retrySync, sendEmailOtp, signOut, updateDisplayName, useAccount } from '../../services/cloud/account'
+import { deleteAccount, googleSignIn, initializeCloud, retrySync, sendEmailOtp, signOut, useAccount } from '../../services/cloud/account'
 import { db, readAdaptiveRecords, readLearning, workspaceDatabase } from '../../services/database'
 import { evidenceEnabled } from '../../services/database/evidence'
 import { stageGuestLearning } from '../../services/cloud/replica'
 import { workspaceScope } from '../../services/database/workspace'
-import { initials } from '../shared/identity'
+import { isHostedBookmark, isHostedPractice } from '../../data/curriculum'
+import { useGamification } from '../../stores/gamification'
+import { acknowledgeVisibility } from '../gamification/api'
+import { Avatar } from '../gamification/components/Bits'
+import { AvatarUpload } from '../gamification/components/AvatarUpload'
 import { AccountGamification } from '../gamification/components/AccountGamification'
+import VerifyEmail from '../auth/VerifyEmail'
 
 const syncLabels = { connecting: 'Connecting', syncing: 'Syncing', synced: 'Up to date', offline: 'Offline', retrying: 'Connection needs attention' }
 
 export default function Account() {
   const { ready, user, recovery, notice, sync, verification } = useAccount()
+  const profile = useGamification(state => state.profile)
+  const summary = useGamification(state => state.summary)
+  const applyProfile = useGamification(state => state.applyProfile)
+  const refreshProfile = useGamification(state => state.refresh)
+  const [visibilityDismissed, setVisibilityDismissed] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState<'transfer' | 'delete' | null>(null)
   const [guestCount, setGuestCount] = useState(0)
   const [confirmation, setConfirmation] = useState('')
-  const [name, setName] = useState('')
-  const nameInput = useRef<HTMLInputElement>(null)
   const scope = user?.scope
-  useEffect(() => { setName(user?.displayName ?? '') }, [user?.displayName])
   useEffect(() => {
     void initializeCloud().catch(() => setError('The account connection could not open. Guest practice is available.'))
   }, [])
@@ -52,11 +59,6 @@ export default function Account() {
     void perform(async () => setStatus(await sendEmailOtp(email)),
       'The code could not be sent. Check your connection and try again.')
   }
-  function saveName(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    void perform(async () => { await updateDisplayName(name); setStatus('Profile saved.') },
-      'The profile could not be saved. Your existing name is unchanged.')
-  }
   function transfer() {
     if (!scope || workspaceScope() !== scope) return
     const database = workspaceDatabase(scope)
@@ -66,6 +68,14 @@ export default function Account() {
       setDialog(null)
       retrySync()
     }, 'Could not prepare the transfer. Guest records were not changed.')
+  }
+  function acknowledgePublicIdentity() {
+    void perform(async () => {
+      const result = await acknowledgeVisibility()
+      if (result.profile) applyProfile(result.profile)
+      await refreshProfile()
+      setStatus('Public profile settings updated.')
+    }, 'Your visibility settings could not be updated. Nothing changed.')
   }
   if (!ready) return <p role="status">Opening the account connection. <Link className="text-link" to="/practice">Continue to Practice</Link></p>
   if (recovery && user) return <Navigate to="/reset-password" replace />
@@ -92,33 +102,51 @@ export default function Account() {
     {(status || notice) && <p role="status">{status || notice}</p>}
     {error && <p role="alert" className="error-text">{error}</p>}
   </div>
+  const displayName = profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Your profile'
   return <div className="page-enter account-page profile-page">
-    <header className="profile-identity">
-      <span className="avatar avatar-lg" aria-hidden="true">{initials(user.displayName, user.email)}</span>
-      <div className="profile-identity-copy">
-        <h1>{user.displayName || 'Your profile'}</h1>
-        <p>{user.email ?? 'Kidquill account'}</p>
-        <span className={`status-badge ${user.emailVerified ? 'ok' : 'warn'}`}><ShieldCheck size={13} aria-hidden="true" /> {user.emailVerified ? 'Email verified' : 'Email not verified'}</span>
+    <header className="profile-hero panel">
+      <Avatar name={displayName} email={user.email} avatarKey={profile?.avatarKey}
+        avatarPath={profile?.avatarPath} avatarUpdatedAt={profile?.avatarUpdatedAt} size="lg" />
+      <div className="profile-hero-copy">
+        <p className="eyebrow accent-text">YOUR PROFILE</p>
+        <h1>{displayName}</h1>
+        <p className="profile-handle">{profile ? `@${profile.username}` : user.email}</p>
+        <div className="profile-hero-badges">
+          <span className={`status-badge ${user.emailVerified ? 'ok' : 'warn'}`}>
+            <ShieldCheck size={13} aria-hidden="true" /> {user.emailVerified ? 'Email verified' : 'Email not verified'}</span>
+          {summary && <span className="status-badge"><Zap size={13} aria-hidden="true" /> Level {summary.level} · {summary.xp.toLocaleString('en-IN')} XP</span>}
+          {profile?.leaderboardEnabled && <span className="status-badge ok"><Trophy size={13} aria-hidden="true" /> Leaderboard</span>}
+        </div>
       </div>
-      <button className="button secondary profile-edit" type="button" onClick={() => nameInput.current?.focus()}>Edit profile</button>
+      <div className="profile-hero-actions">
+        {profile && <Link className="button secondary" to={`/u/${profile.username}`}>Public profile</Link>}
+        <button className="button quiet" disabled={busy} onClick={() => void perform(signOut, 'Could not complete sign-out. Reload Kidquill before continuing.')}>
+          <LogOut size={15} aria-hidden="true" /> Sign out</button>
+      </div>
     </header>
+    {profile && profile.visibilityAcknowledgedAt == null && !visibilityDismissed &&
+      <section className="panel profile-visibility" aria-labelledby="visibility-title">
+        <div className="panel-head"><h2 id="visibility-title">Your public identity</h2></div>
+        <p>Public profiles now show a learner’s confirmed display name, streak and course statistics. <strong>Your current settings are still in effect</strong> until you choose.</p>
+        <ul className="profile-visibility-list">
+          {profile.hideDisplayName && <li>Your display name is currently hidden.</li>}
+          {profile.hideStats && <li>Your streak and course statistics are currently hidden.</li>}
+          {!profile.leaderboardEnabled && <li>You are currently not on the leaderboard.</li>}
+          <li>If you acknowledge: your display name, username, avatar, level, XP and streak become public, and you join the leaderboard.</li>
+        </ul>
+        <div className="profile-inline-actions">
+          <button className="button primary" disabled={busy} onClick={acknowledgePublicIdentity}>Acknowledge and use public profile</button>
+          <button className="button quiet" disabled={busy} onClick={() => setVisibilityDismissed(true)}>Keep my current settings</button>
+        </div>
+      </section>}
     <AccountGamification />
     {(status || notice) && <p role="status">{status || notice}</p>}
     {error && <p role="alert" className="error-text">{error}</p>}
     <div className="profile-grid">
-      <section className="panel profile-panel" aria-labelledby="personal-title">
-        <div className="panel-head"><h2 id="personal-title">Personal information</h2></div>
-        <form className="account-form" onSubmit={saveName}>
-          <label>Account display name <span className="muted">Optional, private to your account header</span>
-            <input ref={nameInput} value={name} maxLength={80} autoComplete="nickname" onChange={event => setName(event.target.value)} />
-          </label>
-          <label>Email address
-            <input value={user.email ?? ''} readOnly aria-describedby="email-note" />
-          </label>
-          <p className="muted" id="email-note">Changing your email is not available yet.</p>
-          <button className="button primary" disabled={busy}>Save changes</button>
-        </form>
-      </section>
+      {profile && <section className="panel profile-panel" aria-labelledby="photo-title">
+        <div className="panel-head"><h2 id="photo-title">Profile photo</h2></div>
+        <AvatarUpload profile={profile} />
+      </section>}
       <section className="panel profile-panel" aria-labelledby="sync-title">
         <div className="panel-head"><h2 id="sync-title">Learning sync</h2>
           <span className={`status-badge ${sync?.status === 'synced' ? 'ok' : sync?.status === 'offline' ? 'warn' : ''}`}>
@@ -144,19 +172,13 @@ export default function Account() {
           <li><Link to="/settings"><span>Backup and restore</span><Download size={15} aria-hidden="true" /></Link></li>
         </ul>
       </section>
-      <section className="panel profile-panel" aria-labelledby="privacy-title">
-        <div className="panel-head"><h2 id="privacy-title">Privacy and data</h2></div>
-        <p className="muted">Leaderboard participation and public-profile visibility are optional and controlled in your learning identity above. A public profile shows only your username, approved statistics and unlocked achievements. Email addresses, account IDs and private quiz history are never published. Export a copy of your learning data before deleting your account.</p>
+      <section className="panel profile-panel" aria-labelledby="security-title">
+        <div className="panel-head"><h2 id="security-title">Account and data</h2></div>
+        <p className="muted"><UserRound size={14} aria-hidden="true" /> {user.email ?? 'Kidquill account'} · {user.emailVerified ? 'verified' : 'not verified'}</p>
+        <p className="muted">Your display name, username and approved statistics can appear on leaderboards and public profiles. Email addresses, account identifiers and private learning history are never published.</p>
         <div className="profile-inline-actions">
           <Link className="button secondary" to="/settings">Export data</Link>
           <button className="button danger" disabled={busy} onClick={() => { setConfirmation(''); setDialog('delete') }}>Delete account</button>
-        </div>
-      </section>
-      <section className="panel profile-panel profile-span" aria-labelledby="session-title">
-        <div className="panel-head"><h2 id="session-title">Signed in</h2></div>
-        <div className="profile-session">
-          <span className="muted"><UserRound size={15} aria-hidden="true" /> {user.email ?? 'Kidquill account'} on this device</span>
-          <button className="button secondary" disabled={busy} onClick={() => void perform(signOut, 'Could not complete sign-out. Reload Kidquill before continuing.')}><LogOut size={15} aria-hidden="true" /> Sign out</button>
         </div>
       </section>
     </div>
@@ -170,5 +192,3 @@ export default function Account() {
     </Modal>}
   </div>
 }
-import { isHostedBookmark, isHostedPractice } from '../../data/curriculum'
-import VerifyEmail from '../auth/VerifyEmail'

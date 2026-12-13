@@ -1,13 +1,10 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Flame, Sparkles, Target, Trophy, Zap } from 'lucide-react'
-import { Modal } from '../../../components/ui'
 import { useAccount } from '../../../services/cloud/account'
 import { useGamification, useGamificationData } from '../../../stores/gamification'
 import { levelProgress } from '../engine/levels'
 import { ACHIEVEMENT_BY_ID } from '../engine/achievements'
 import { BONUS_XP } from '../engine/rewards'
-import { ProfileForm, useProfilePrompt } from './ProfileForm'
 import { AchievementIcon, Avatar, GoalRing, LevelMeter, Metric, StreakCalendar } from './Bits'
 import '../gamification.css'
 
@@ -18,14 +15,11 @@ import '../gamification.css'
  */
 export function DashboardGamification() {
   const user = useAccount(state => state.user)
-  const { scope, status } = useGamificationData()
+  const { status } = useGamificationData()
   const profile = useGamification(state => state.profile)
   const summary = useGamification(state => state.summary)
   const error = useGamification(state => state.error)
   const refresh = useGamification(state => state.refresh)
-  const applyProfile = useGamification(state => state.applyProfile)
-  const prompt = useProfilePrompt(scope, Boolean(profile))
-  const [editing, setEditing] = useState(false)
   if (!user) return null
   if (status === 'error' && !summary) return <section className="panel challenge-card" aria-labelledby="gamify-error">
     <h3 id="gamify-error"><Trophy size={16} aria-hidden="true" /> Rewards unavailable</h3>
@@ -34,17 +28,12 @@ export function DashboardGamification() {
   </section>
   if (status === 'loading' && !summary) return <p role="status">Loading your learning rewards…</p>
   if (!profile) {
-    if (!prompt.visible) return null
     return <section className="panel challenge-card" aria-labelledby="gamify-empty">
-      <h3 id="gamify-empty"><Sparkles size={16} aria-hidden="true" /> Make your learning count</h3>
-      <p>Create a unique username to earn verified XP, keep a streak and join the leaderboard. Your lessons and saved progress stay exactly as they are.</p>
+      <h3 id="gamify-empty"><Sparkles size={16} aria-hidden="true" /> Finish your learner profile</h3>
+      <p>Choose a display name and unique username to earn verified XP, keep a streak and appear on the leaderboard. Your lessons and saved progress stay exactly as they are.</p>
       <div className="panel-actions">
-        <button className="button primary" onClick={() => setEditing(true)}>Create profile <ArrowRight size={15} /></button>
-        <button className="button quiet" onClick={prompt.dismiss}>Not now</button>
+        <Link className="button primary" to="/profile-setup">Complete profile <ArrowRight size={15} /></Link>
       </div>
-      {editing && <Modal title="Create your learner profile" close={() => setEditing(false)}>
-        <ProfileForm mode="onboarding" onCancel={() => setEditing(false)} onSaved={value => { applyProfile(value); setEditing(false); void refresh() }} />
-      </Modal>}
     </section>
   }
   if (!summary) return null
@@ -52,7 +41,8 @@ export function DashboardGamification() {
   const rank = summary.ranks.weekly
   return <section className="panel challenge-card" aria-labelledby="gamify-title">
     <div className="gamify-identity">
-      <Avatar name={profile.displayName || profile.username} avatarKey={profile.avatarKey} size="lg" />
+      <Avatar name={profile.displayName || profile.username} avatarKey={profile.avatarKey}
+        avatarPath={profile.avatarPath} avatarUpdatedAt={profile.avatarUpdatedAt} size="lg" />
       <div className="gamify-identity-copy">
         <h2 id="gamify-title">{profile.displayName || profile.username}</h2>
         <p><span className="gamify-handle">@{profile.username}</span> · Level {progress.level} {progress.title}</p>
@@ -72,7 +62,6 @@ export function DashboardGamification() {
         <strong>{summary.streak.goalCompleted ? 'Daily goal complete' : 'Today’s learning goal'}</strong>
         <span>{summary.streak.distinct} of {summary.streak.target} questions attempted today · {summary.streak.goalCompleted ? `+${BONUS_XP.dailyGoal} XP earned` : 'one correct answer needed'}</span>
       </div>
-      {!profile.leaderboardEnabled && <Link className="button secondary" to="/leaderboard">Join leaderboard</Link>}
     </div>
     <StreakCalendar days={summary.streak.last7} />
     {summary.achievements.recent.length > 0 && <div style={{ marginTop: 14 }}>

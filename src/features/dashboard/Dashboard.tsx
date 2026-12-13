@@ -11,6 +11,7 @@ import { cloudConfig } from '../../services/cloud/config'
 import { BONUS_XP } from '../gamification/engine/rewards'
 import { istDate } from '../gamification/engine/time'
 import { summarize } from '../progress/metrics'
+import { useQuestionInventory } from '../shared/use-question-inventory'
 import { modes, sessionLabel, topicTitle } from '../practice/engine'
 import type { Session } from '../quiz/engine'
 
@@ -23,6 +24,7 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
   const user = useAccount(state => state.user)
   const summary = useGamification(state => state.scope === user?.scope ? state.summary : null)
   const profile = useGamification(state => state.scope === user?.scope ? state.profile : null)
+  const inventory = useQuestionInventory()
   const [showWeekly, setShowWeekly] = useState(false)
   const weekly = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -59,9 +61,12 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
     .filter(session => session.status === 'complete' && session.attempts.length > 0)
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 3)
-  const cCount = languages.find(language => language.id === 'c')?.topics.reduce((sum, topic) => sum + topic.questionCount, 0)
-  const pyCount = languages.find(language => language.id === 'python')?.topics.reduce((sum, topic) => sum + topic.questionCount, 0)
-  const totalCount = languages.reduce((sum, language) => sum + language.topics.reduce((count, topic) => count + topic.questionCount, 0), 0)
+  const bundledCount = (id: string) => languages.find(language => language.id === id)?.topics.reduce((sum, topic) => sum + topic.questionCount, 0) ?? 0
+  // Unique question IDs across bundled practice and published Studio quizzes.
+  // The server inventory is authoritative; bundled metadata is the offline fallback.
+  const cCount = inventory?.byLanguage.c ?? bundledCount('c')
+  const pyCount = inventory?.byLanguage.python ?? bundledCount('python')
+  const totalCount = inventory?.total ?? languages.reduce((sum, language) => sum + language.topics.reduce((count, topic) => count + topic.questionCount, 0), 0)
   const firstName = user?.displayName?.trim().split(/\s+/)[0]
   const greeting = firstName ? `Hi, ${firstName}` : 'Welcome to Kidquill'
   const weeklyRank = summary?.ranks.weekly ? `#${summary.ranks.weekly}` : 'Unranked'
@@ -70,7 +75,7 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
       <div className="home-greeting">
         <span className="eyebrow">QUIZ STUDIO</span>
         <h1>{greeting}</h1>
-        <p>{totalCount} verified coding questions across C Programming ({cCount}) and Python Programming ({pyCount}).</p>
+        <p>{totalCount} unique questions across C Programming ({cCount}) and Python Programming ({pyCount}).</p>
       </div>
       <div className="panel-actions">
         <Link className="button primary" to={coursePath}>Start Practice <ArrowRight size={17} /></Link>
@@ -91,7 +96,7 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
     <section aria-labelledby="home-languages">
       <div className="section-title"><h2 id="home-languages">Question banks</h2><Link to="/practice">All topics <ArrowRight size={14} /></Link></div>
       <div className="home-language-grid">{languages.map(language => {
-        const count = language.topics.reduce((sum, topic) => sum + topic.questionCount, 0)
+        const count = inventory?.byLanguage[language.id] ?? language.topics.reduce((sum, topic) => sum + topic.questionCount, 0)
         const topics = language.topics.filter(topic => topic.questionCount > 0)
         const first = [...(firstByLanguage[language.id]?.values() ?? [])]
         const resume = active?.language === language.id

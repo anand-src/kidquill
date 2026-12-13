@@ -843,10 +843,20 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
           <small>{item.doc.id}</small>{item.doc.kind === 'daily' && <small>{item.doc.data.date} · {item.doc.data.timezone}</small>}
           {managed && <button type="button" className="button secondary studio-mobile-manage" onClick={() => selectItem(item)}
             aria-label={`Manage ${item.doc.title}, version ${item.row?.version ?? 1}`}>Manage</button>}</th>
-        <td className="studio-version-column">{item.row?.version ?? 1}</td><td>{item.row?.state === 'published' && item.doc.kind === 'daily' ? 'Published schedule' : item.row?.state ?? 'Bundled'}</td>
+        <td className="studio-version-column">{item.row?.version ?? 1}</td><td>{item.row?.state === 'published' && item.doc.kind === 'daily' ? 'Published schedule'
+          : item.doc.kind === 'daily' && item.row?.state === 'draft' ? 'Draft schedule'
+          : item.doc.kind === 'daily' && item.row?.state === 'validated' ? 'Schedule validated'
+          : item.doc.kind === 'daily' && item.row?.state === 'reviewed' ? 'Ready to publish'
+          : item.doc.kind === 'daily' && item.row?.state === 'archived' ? 'Archived schedule'
+          : item.row?.state ?? 'Bundled'}</td>
         {managed && <td className="studio-actions-column"><button type="button" className="button secondary" onClick={() => selectItem(item)}
           aria-label={`Manage ${item.doc.title}, version ${item.row?.version ?? 1}`}>
-          {item.row?.state === 'draft' ? 'Edit draft' : item.row && canEditVersion(item.row) ? 'Review' : 'Manage'}
+          {item.doc.kind === 'daily'
+            ? item.row?.state === 'draft' ? 'Edit schedule'
+              : item.row?.state === 'validated' ? 'Review schedule'
+              : item.row?.state === 'reviewed' ? 'Review & publish'
+              : item.row?.state === 'published' ? 'Manage schedule' : 'Manage'
+            : item.row?.state === 'draft' ? 'Edit draft' : item.row && canEditVersion(item.row) ? 'Review' : 'Manage'}
         </button></td>}
       </tr>)}</tbody>
     </table></div>
@@ -892,7 +902,19 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
       {active && row && <div className="studio-actions">
         {publishingWorkflow && <div className="studio-publication-summary">
           <h3>{active.doc.kind === 'daily' ? 'Review and schedule' : 'Course publication'}</h3>
-          {publishReason && <p className="muted">{publishReason}</p>}
+          {row.state === 'archived' ? <p className="muted">This version is archived. Restore an approved version to publish it again.</p>
+            : <ol className="studio-publish-steps" aria-label="Publication progress">
+              {['draft', 'validated', 'reviewed', 'published'].map((step, index) => {
+                const order = ['draft', 'validated', 'reviewed', 'published']
+                const current = order.indexOf(row.state)
+                const state = index < current ? 'done' : index === current ? 'current' : 'todo'
+                return <li key={step} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+                  <span aria-hidden="true">{state === 'done' ? '✓' : index + 1}</span>
+                  <strong>{step === 'draft' ? 'Draft saved' : step === 'validated' ? 'Validated' : step === 'reviewed' ? 'Reviewed' : 'Published'}</strong>
+                </li>
+              })}
+            </ol>}
+          <p className="muted studio-publish-next" role="status">{publishReason ? `Next: ${publishReason}` : 'Ready to publish.'}</p>
           {problems.length > 0 && <ul>{problems.map(problem => <li key={problem}>{friendlyIssue(problem).text}</li>)}</ul>}
         </div>}
         {row.state === 'draft' && <button className="button secondary"
