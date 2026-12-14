@@ -58,6 +58,14 @@ export default function Settings() {
         {([{ label: 'Light', value: 'light', icon: Sun }, { label: 'Dark', value: 'dark', icon: Moon }, { label: 'System', value: 'system', icon: Monitor }] as const)
           .map(({ label, value, icon: Icon }) => <button key={value} aria-pressed={preferences.theme === value} onClick={() => { update({ theme: value }); play('click') }}><Icon size={17} /> {label}</button>)}
       </div>
+      <div className="theme-preview" aria-hidden="true">
+        <div className="theme-preview-card">
+          <span className="theme-preview-mark">Kq</span>
+          <div><strong>{preferences.theme === 'system' ? 'System theme' : `${preferences.theme[0].toUpperCase()}${preferences.theme.slice(1)} theme`}</strong>
+            <small>{preferences.theme === 'system' ? 'Matches your device' : 'Saved on this device'}</small></div>
+          <span className="button primary theme-preview-button">Start</span>
+        </div>
+      </div>
     </section>
     <section className="card settings-card"><h2>Sound & motion</h2><p>Adjust the feedback you hear and see.</p>
       <label className="settings-row sound-row"><span>Sound effects</span><input type="checkbox" checked={preferences.sound} onChange={e => { update({ sound: e.target.checked }); play('click') }} /></label>

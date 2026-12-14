@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, History, Zap } from 'lucide-react'
+import { Illustration } from '../../../components/Illustration'
 import { useAccount } from '../../../services/cloud/account'
 import { readXpHistory, type XpHistory } from '../api'
 import { rewardLabel } from '../engine/rewards'
@@ -46,10 +47,13 @@ export default function XpHistoryPage() {
   }
 
   return <div className="page-enter">
-    <header className="page-heading">
-      <span className="eyebrow accent-text"><Zap size={13} aria-hidden="true" /> VERIFIED XP</span>
-      <h1>Your XP history</h1>
-      <p>Only server-verified rewards appear here. Times use {profile ? 'the competition time zone' : 'IST (Asia/Kolkata)'}.</p>
+    <header className="page-heading with-art">
+      <div>
+        <span className="eyebrow accent-text"><Zap size={13} aria-hidden="true" /> VERIFIED XP</span>
+        <h1>Your XP history</h1>
+        <p>Only server-verified rewards appear here. Times use {profile ? 'the competition time zone' : 'IST (Asia/Kolkata)'}.</p>
+      </div>
+      <Illustration name="trophy" size={104} />
     </header>
     {error && <p role="alert" className="error-text">{error}</p>}
     {!history && loading && <p role="status">Loading XP history…</p>}

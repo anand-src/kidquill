@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bookmark, LogOut, Settings2, Trophy, UserRound, X } from 'lucide-react'
+import { Bookmark, LogOut, Medal, Settings2, Trophy, UserRound, X } from 'lucide-react'
 import { signOut } from '../../services/cloud/account'
 import { useGamification } from '../../stores/gamification'
 import { Avatar } from '../../features/gamification/components/Bits'
@@ -81,7 +81,8 @@ export function ProfileMenu({ open, onClose, trigger, user }: {
             <Link className="button secondary" to="/sign-up" onClick={close}>Create an account</Link>
           </div>}
         <Link to="/bookmarks" onClick={close}><span><Bookmark size={18} aria-hidden="true" /> Saved Questions</span></Link>
-        <Link to="/achievements" onClick={close}><span><Trophy size={18} aria-hidden="true" /> Achievements</span></Link>
+        <Link to="/leaderboard" onClick={close}><span><Trophy size={18} aria-hidden="true" /> Leaderboard</span></Link>
+        <Link to="/achievements" onClick={close}><span><Medal size={18} aria-hidden="true" /> Achievements</span></Link>
         <Link to="/settings" onClick={close}><span><Settings2 size={18} aria-hidden="true" /> Settings</span></Link>
       </nav>
       {user && <div className="profile-menu-foot">

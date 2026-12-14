@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarClock, ChevronDown, Globe2, Info, Trophy, UserRound, Users } from 'lucide-react'
+import { Illustration } from '../../../components/Illustration'
 import { useAccount } from '../../../services/cloud/account'
 import { useGamification, useGamificationData } from '../../../stores/gamification'
 import {
@@ -74,10 +75,13 @@ export default function LeaderboardPage() {
   const me = rank?.username ? board?.entries.find(entry => entry.username === rank.username) : undefined
 
   return <div className="page-enter">
-    <header className="page-heading">
-      <span className="eyebrow accent-text"><Trophy size={13} aria-hidden="true" /> LEADERBOARD</span>
-      <h1>Learn, earn and compete</h1>
-      <p>Rankings use verified XP earned through server-checked practice. Weekly and monthly boards reset by time period; lifetime XP is never removed.</p>
+    <header className="page-heading with-art">
+      <div>
+        <span className="eyebrow accent-text"><Trophy size={13} aria-hidden="true" /> LEADERBOARD</span>
+        <h1>Learn, earn and compete</h1>
+        <p>Rankings use verified XP earned through server-checked practice. Weekly and monthly boards reset by time period; lifetime XP is never removed.</p>
+      </div>
+      <Illustration name="trophy" size={112} />
     </header>
     <div className="leaderboard-toolbar">
       <div className="segmented" role="group" aria-label="Competition period">

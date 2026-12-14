@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Bookmark, RotateCcw, Trash2 } from 'lucide-react'
+import { RotateCcw, Trash2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { languages, loadBank } from '../../data/curriculum'
+import { Illustration } from '../../components/Illustration'
 import type { Question } from '../../data/schema'
 import { play } from '../../services/audio'
 import { toggleBookmark } from '../../services/database'
@@ -41,9 +42,18 @@ export default function Bookmarks({ saved }: { saved: Set<string> }) {
       .map(topic => ({ key: `${language.id}/${topic.id}`, title: `${topic.title} · ${language.mark}` })))
   const scope = topicFilter === 'all' ? (courseFilter === 'all' ? '' : `/${courseFilter}`) : `/${topicFilter}`
   return <div className="page-enter">
-    <header className="page-heading"><h1>Saved questions</h1><p>Revisit the questions you want to remember.</p></header>
+    <header className="page-heading with-art"><div><h1>Saved questions</h1><p>Revisit the questions you want to remember.</p></div>
+      <Illustration name="books" size={104} /></header>
     {error && <p role="alert" className="error-text">{error}</p>}
-    {!saved.size ? <section className="card empty"><Bookmark size={26} /><h2>No saved questions</h2><p>Use Save during a quiz to keep a question for later.</p><Link to="/practice" className="button primary">Explore Practice</Link></section> :
+    {!saved.size ? <section className="card empty saved-empty">
+      <Illustration name="books" size={132} />
+      <h2>Your collection starts here</h2>
+      <p>Choose Save during a quiz to keep a question here. You can return to it for another attempt.</p>
+      <div className="page-actions">
+        {languages.map(language => <Link key={language.id} className="button secondary" to={`/practice/${language.id}`}>{language.name}</Link>)}
+        <Link to="/practice" className="button primary">Explore Practice</Link>
+      </div>
+    </section> :
       !bank ? !error && <p role="status">Loading saved questions…</p> :
         <section className="roadmap" aria-label="Saved questions">
           <div className="saved-controls">

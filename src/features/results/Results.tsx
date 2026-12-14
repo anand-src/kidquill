@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Bookmark, Check, ListChecks, RotateCcw, X } from 'lucide-react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { CodeBlock } from '../../components/CodeBlock'
+import { Illustration } from '../../components/Illustration'
 import { Modal } from '../../components/ui'
 import { resolveCourse } from '../../data/curriculum'
 import type { Question } from '../../data/schema'
@@ -98,6 +99,7 @@ function ResultSummary({ session, saved, active }: { session: Session; saved: Se
       <h1>Quiz results</h1><p>{sessionLabel(session)}{session.quiz && ` · v${session.quiz.version}`}</p></div>
       <Link className="button secondary" to="/practice">Return to Practice</Link></header>
     <section className="panel score-panel" aria-label="Session results">
+      <Illustration name="owl-celebration" size={104} className="results-owl" />
       <div><h2>Score</h2><p className="score-number">{correct}<span>/{total}</span></p></div>
       <dl className="result-metrics">
         <div><dt>Accuracy</dt><dd>{accuracy}</dd></div><div><dt>Correct</dt><dd>{correct}</dd></div>
@@ -149,7 +151,10 @@ function ResultSummary({ session, saved, active }: { session: Session; saved: Se
           </summary>
           {question && openReviews.has(id) && <div className="answer-review-content">
             {question.code && <CodeBlock code={question.code} language={question.language} />}
-            <p><strong>Your answer:</strong> {attempt ? answerText(question, attempt.selected) : 'No answer submitted'}</p>
+            <div className="review-answers">
+              <span className="review-answer is-yours"><small>Your answer</small><strong>{attempt ? answerText(question, attempt.selected) : 'No answer submitted'}</strong></span>
+              <span className="review-answer is-correct"><small>Correct answer</small><strong>{answerText(question, question.correctOptionIds)}</strong></span>
+            </div>
             <Explanation question={question} />
             {!session.quiz && <button className="button secondary" aria-pressed={saved.has(id)}
               onClick={() => void toggleBookmark(id).catch(() => setError('Could not update saved questions.'))}>

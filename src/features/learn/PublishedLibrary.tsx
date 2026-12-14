@@ -86,7 +86,7 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
     onClick={() => { if (sessions.some(session => session.status === 'active')) setConfirm({ quiz, daily }); else void start(quiz, daily) }}>Start {quiz.title}</button>
   return <div className="roadmap">
     <header className="page-heading"><Link className="text-link" to="/practice">Back to Practice</Link>
-      <h1>Published quizzes</h1><p>Explore quizzes and assessments published by Kidquill Studio.</p>
+      <h1>Quiz library</h1><p>Explore quizzes and assessments published by Kidquill Studio.</p>
     </header>
     {refreshing && <p role="status">Checking for published content…</p>}
     {catalogue?.source === 'cache' && <p role="status">Showing the last downloaded catalogue.</p>}

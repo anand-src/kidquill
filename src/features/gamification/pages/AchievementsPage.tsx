@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Award, Flame, Target, Trophy, Zap } from 'lucide-react'
+import { Illustration } from '../../../components/Illustration'
 import { useAccount } from '../../../services/cloud/account'
 import { useGamification, useGamificationData } from '../../../stores/gamification'
 import { readAchievements, type AchievementState } from '../api'
@@ -32,10 +33,13 @@ export default function AchievementsPage() {
 
   const unlocked = items?.filter(item => item.unlockedAt) ?? []
   return <div className="page-enter">
-    <header className="page-heading">
-      <span className="eyebrow accent-text"><Award size={13} aria-hidden="true" /> ACHIEVEMENTS</span>
-      <h1>Milestones that reflect real practice</h1>
-      <p>Achievements unlock automatically from server-verified activity. Opening this page never grants XP.</p>
+    <header className="page-heading with-art">
+      <div>
+        <span className="eyebrow accent-text"><Award size={13} aria-hidden="true" /> ACHIEVEMENTS</span>
+        <h1>Milestones that reflect real practice</h1>
+        <p>Achievements unlock automatically from server-verified activity. Opening this page never grants XP.</p>
+      </div>
+      <Illustration name="trophy" size={112} />
     </header>
     {summary && <>
       <div className="gamify-metrics">

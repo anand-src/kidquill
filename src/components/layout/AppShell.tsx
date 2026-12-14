@@ -13,9 +13,13 @@ import { ProfileMenu } from './ProfileMenu'
 const links = [
   { to: '/', label: 'Home', icon: House },
   { to: '/practice', label: 'Practice', icon: ListChecks },
+  { to: '/library', label: 'Quizzes', icon: Bookmark },
   { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/progress', label: 'Progress', icon: ChartNoAxesColumnIncreasing },
 ]
+// Phones keep four destinations plus the account sheet; Leaderboard stays one
+// tap away inside the profile menu so nothing is lost on small screens.
+const mobileLinks = links.filter(link => link.label !== 'Leaderboard')
 
 export function AppShell() {
   const { pathname } = useLocation()
@@ -42,8 +46,8 @@ export function AppShell() {
     pathname !== '/account' && pathname !== '/settings') {
     return <Navigate to={`/profile-setup?next=${encodeURIComponent(pathname)}`} replace />
   }
-  function primaryLinks() {
-    return links.map(({ to, label, icon: Icon }) => <NavLink to={to} key={to} end={to === '/'} onClick={() => play('click')}>
+  function primaryLinks(items = links) {
+    return items.map(({ to, label, icon: Icon }) => <NavLink to={to} key={to} end={to === '/'} onClick={() => play('click')}>
       <Icon size={18} aria-hidden="true" /><span>{label}</span></NavLink>)
   }
   return <div className="app-frame quiz-first-shell">
@@ -68,7 +72,7 @@ export function AppShell() {
     </header>
     <main id="main" tabIndex={-1} className="content app-content"><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></main>
     <nav className="mobile-nav" aria-label="Mobile navigation">
-      {primaryLinks()}
+      {primaryLinks(mobileLinks)}
       <button ref={mobileTrigger} type="button" aria-haspopup="dialog" aria-expanded={profileOpen === 'mobile'} onClick={() => setProfileOpen(current => current === 'mobile' ? null : 'mobile')}>
         <UserRound size={18} aria-hidden="true" /><span>Profile</span></button>
     </nav>
