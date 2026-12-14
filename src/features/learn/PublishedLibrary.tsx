@@ -94,9 +94,14 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
     {error && <p role="alert">{error}</p>}
     <section className="card reading-card" aria-labelledby="daily-title">
       <h2 id="daily-title">Daily Quiz</h2>
-      {dailies.map(daily => <article key={daily.id}>
-        <h3>{daily.title}</h3><p>{daily.date} · {daily.timezone}</p>{practice(daily.quiz, daily)}
-      </article>)}
+      <div className="roadmap">
+        {dailies.map(daily => <article key={daily.id} className="card reading-card">
+          <h3>{daily.title}</h3>
+          <p>{daily.date} · {daily.timezone}</p>
+          <p>{courseTitles.get(daily.quiz.data.language) ?? (daily.quiz.data.language === 'python' ? 'Python' : daily.quiz.data.language.toUpperCase())} · {daily.quiz.data.questions.length} questions</p>
+          {practice(daily.quiz, daily)}
+        </article>)}
+      </div>
       {!dailies.length && !refreshing && <p>{catalogue?.source === 'cache' || catalogue?.error
         ? 'Connect to check the current daily quiz.' : 'No daily quiz is available today.'}</p>}
     </section>

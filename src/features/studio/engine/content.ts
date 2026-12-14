@@ -167,9 +167,14 @@ export function validateDocument(raw: unknown, catalog: Catalog) {
     const daily = validateDaily(doc.data, catalog)
     errors.push(...daily.errors)
     warnings.push(...daily.warnings)
-    if (catalog.some(item => item.kind === 'daily' && item.id !== doc.id &&
-      item.data.date === doc.data.date && item.data.timezone === doc.data.timezone)) {
-      errors.push('A daily quiz already uses this date and timezone. Choose another date or edit the existing schedule.')
+    const linked = find('quiz', doc.data.quizId)
+    if (linked?.kind === 'quiz' && catalog.some(item => {
+      if (item.kind !== 'daily' || item.id === doc.id ||
+        item.data.date !== doc.data.date || item.data.timezone !== doc.data.timezone) return false
+      const other = find('quiz', item.data.quizId)
+      return other?.kind === 'quiz' && other.data.language === linked.data.language
+    })) {
+      errors.push('A daily quiz already uses this date and timezone for this course. Choose another course or date.')
     }
   }
   return { document: doc, errors, warnings }
