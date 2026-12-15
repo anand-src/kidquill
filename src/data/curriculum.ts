@@ -1,3 +1,4 @@
+import { javaCourse } from './java-course'
 import type { Question } from './schema'
 import { pythonCourse } from './python-course'
 
@@ -41,7 +42,7 @@ export const cCourse: Language = {
 }
 
 /** Canonical course registry. C stays first so a missing preference keeps its old fallback. */
-export const languages: Language[] = [cCourse, pythonCourse]
+export const languages: Language[] = [cCourse, pythonCourse, javaCourse]
 
 export async function loadBank() {
   return (await Promise.all(languages.map(language => language.load()))).flat()

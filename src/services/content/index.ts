@@ -1,3 +1,4 @@
+import { javaQuestions } from '../../data/java-course'
 import { z } from 'zod'
 import { cloudClient } from '../cloud/client'
 import { cloudConfig } from '../cloud/config'
@@ -96,6 +97,11 @@ export function publishedQuizzes(catalogue: PublishedCatalogue): PublishedQuiz[]
   return catalogue.documents.flatMap(row => {
     if (row.kind !== 'quiz') return []
     const parsed = quizDataSchema.safeParse(row.document.data)
+    const match = /^java-start-(\d\d)-(\d\d)$/.exec(row.id)
+    if (match && row.version === 1 && parsed.success && parsed.data.language === 'java' && !parsed.data.questions.length &&
+      +match[1]>=1 && +match[1]<=25 && +match[2]>=1 && +match[2]<=40) {
+      parsed.data.questions = javaQuestions(+match[1]-1,+match[2]-1)
+    }
     if (!parsed.success || !parsed.data.questions.length || !hasCourse(parsed.data.language)) return []
     return [{ id: row.id, version: row.version, publishedAt: row.publishedAt, title: row.document.title, data: parsed.data }]
   })

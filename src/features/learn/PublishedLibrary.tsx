@@ -78,7 +78,13 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
       setBusy(false)
     }
   }
-  const quizzes = catalogue ? publishedQuizzes(catalogue) : []
+  const [lessonId, setLessonId] = useState('java-lesson-01')
+  const all = catalogue ? publishedQuizzes(catalogue) : []
+  const lessons = (catalogue?.documents ?? []).flatMap(({document}) =>
+    document.kind === 'lesson' && document.id.startsWith('java-lesson-') && document.data.language === 'java' ? [document] : [])
+  const lesson = lessons.find(item => item.id === lessonId) ?? lessons[0]
+  const quizzes = all.filter(q => !q.id.startsWith('java-start-') || !lessons.some(item => item.id === q.data.lessonId))
+  const exercises = all.filter(q => q.id.startsWith('java-start-') && q.data.lessonId === lesson?.id)
   const courseTitles = new Map(catalogue?.documents.flatMap(row => row.document.kind === 'language'
     ? [[row.id, row.document.title]] as const : []))
   const dailies = catalogue ? availableDailies(catalogue) : []
@@ -105,6 +111,26 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
       {!dailies.length && !refreshing && <p>{catalogue?.source === 'cache' || catalogue?.error
         ? 'Connect to check the current daily quiz.' : 'No daily quiz is available today.'}</p>}
     </section>
+    {lesson && <section className="card reading-card" aria-labelledby="java-title">
+      <h2 id="java-title">Java Programming</h2>
+      <p>Starter course · {lessons.length} lessons · {all.filter(q => q.id.startsWith('java-start-')).length} quizzes</p>
+      <label>Choose a lesson
+        <select style={{width:'100%', marginBlock:12}} value={lesson.id} onChange={event => setLessonId(event.target.value)}>
+          {lessons.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        </select>
+      </label>
+      <h3>{lesson.title}</h3>
+      <p>{lesson.data.explanation}</p>
+      <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',padding:16,background:'#282640',color:'#fff',borderRadius:12}}>{lesson.data.example}</pre>
+      <p>Output <code>{lesson.data.output}</code></p>
+      <h3>Practice · 10 questions each</h3>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(115px,1fr))',gap:8}}>
+        {exercises.map((quiz,index) => <button type="button" className="button secondary" key={quiz.id} disabled={busy}
+          onClick={() => { if (sessions.some(session => session.status === 'active')) setConfirm({quiz}); else void start(quiz) }}>
+          Quiz {index+1}{sessions.some(session => session.quiz?.id === quiz.id && session.status === 'complete') ? ' ✓' : ''}
+        </button>)}
+      </div>
+    </section>}
     <section className="card reading-card" aria-labelledby="runs-title">
       <h2 id="runs-title">Your published quiz attempts</h2>
       {sessions.some(session => session.kind === 'quiz') ? <ul className="reading-list">
@@ -122,7 +148,7 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
         <p>{quiz.data.description}</p>
         <p>{quiz.data.questions.length} {quiz.data.questions.length === 1 ? 'question' : 'questions'} · {quiz.data.difficulty}</p>{practice(quiz)}
       </article>)}
-      {!quizzes.length && !refreshing && <p>No quizzes are currently published.</p>}
+      {!all.length && !refreshing && <p>No quizzes are currently published.</p>}
     </section>
     {confirm && <Modal title="Start another quiz?" close={() => setConfirm(undefined)}><p>Your unfinished quiz will stay saved.</p>
       <div className="dialog-actions"><button className="button secondary" onClick={() => setConfirm(undefined)}>Cancel</button>
