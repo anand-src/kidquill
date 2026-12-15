@@ -636,6 +636,16 @@
   .home-hero-copy { max-width: 100%; }
   .home-hero-art { display: none; }
 }
+/* Very narrow phones: keep the header on one line with long XP counts. */
+@media (max-width: 420px) {
+  .quiz-first-shell .appbar { padding-inline: 12px; gap: 4px; }
+  .quiz-first-shell .appbar-brand .brand { font-size: 17px; }
+  .quiz-first-shell .appbar-tools { gap: 0; }
+  .quiz-first-shell .header-rewards { min-height: 32px; padding-inline: 8px; gap: 6px; font-size: 12px; }
+  .quiz-first-shell .header-rewards > span { display: none; }
+  .quiz-first-shell .appbar-tools .icon-button { width: 42px; height: 42px; min-height: 42px; }
+  .quiz-first-shell .appbar-tools a.desktop-profile { display: none; }
+}
 
 /* Motion ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {

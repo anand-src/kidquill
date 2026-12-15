@@ -32,6 +32,7 @@ export function AppShell() {
   const [profileOpen, setProfileOpen] = useState<'desktop' | 'mobile' | null>(null)
   const desktopTrigger = useRef<HTMLButtonElement>(null)
   const mobileTrigger = useRef<HTMLButtonElement>(null)
+  const mobileNav = useRef<HTMLElement>(null)
   const ThemeIcon = theme === 'system' ? Monitor : theme === 'dark' ? Moon : Sun
   const closeProfile = useCallback(() => setProfileOpen(null), [])
   useEffect(() => {
@@ -39,6 +40,18 @@ export function AppShell() {
     const target = main?.querySelector<HTMLElement>('[data-route-focus]') ?? main
     target?.focus({ preventScroll: true })
   }, [pathname])
+  // Publish the real reserved height of the fixed bottom bar (including the
+  // safe-area inset) so focused controls and section jumps stay fully visible.
+  useEffect(() => {
+    const element = mobileNav.current
+    if (!element) return
+    const root = document.documentElement
+    const update = () => root.style.setProperty('--mobile-nav-height', `${Math.round(element.getBoundingClientRect().height)}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => { observer.disconnect(); root.style.removeProperty('--mobile-nav-height') }
+  }, [])
   // A signed-in account without a completed profile is sent to the required
   // setup page. Offline learners keep practicing; account and settings remain
   // reachable so a profile error can never lock someone out.
@@ -71,7 +84,7 @@ export function AppShell() {
       </div>
     </header>
     <main id="main" tabIndex={-1} className="content app-content"><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></main>
-    <nav className="mobile-nav" aria-label="Mobile navigation">
+    <nav ref={mobileNav} className="mobile-nav" aria-label="Mobile navigation">
       {primaryLinks(mobileLinks)}
       <button ref={mobileTrigger} type="button" aria-haspopup="dialog" aria-expanded={profileOpen === 'mobile'} onClick={() => setProfileOpen(current => current === 'mobile' ? null : 'mobile')}>
         <UserRound size={18} aria-hidden="true" /><span>Profile</span></button>
