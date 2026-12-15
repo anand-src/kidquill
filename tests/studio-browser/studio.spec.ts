@@ -14,7 +14,7 @@ test('guards Studio, edits lessons and questions, imports drafts and publishes a
     await signIn(page,adminEmail)
     await page.goto('/kq-studio-7x9m4v2p')
     await expect(page.getByRole('link', { name: 'Open Question bank items in Studio' })).toBeVisible()
-    await expect(page.getByText('440',{exact:true})).toBeVisible()
+    await expect(page.getByText('10440',{exact:true})).toBeVisible()
     await page.screenshot({path:`${shots}/overview-light.png`,fullPage:true})
     await page.getByRole('link',{name:'Archived Content',exact:true}).click()
     await page.getByRole('button',{name:'Introduction and syntax',exact:true}).click()

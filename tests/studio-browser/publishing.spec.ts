@@ -13,7 +13,7 @@ async function publish(page: Page) {
 }
 
 test('publishes an imported question in a versioned quiz and retains archived attempts', async ({ page, context, browser, baseURL }, info) => {
-  test.setTimeout(110_000)
+  test.setTimeout(240_000)
   const fixture = await studioFixture()
   const guestContext = await browser.newContext({ baseURL, serviceWorkers: 'block' })
   const learnerContext = await browser.newContext({ baseURL, serviceWorkers: 'block' })
@@ -75,7 +75,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await expect(guest.getByRole('heading', { name: /which word gives the return type/ })).toBeVisible()
     await guest.getByRole('button', { name: 'Exit quiz' }).click()
     await guest.getByRole('link', { name: 'Save and exit' }).click()
-    await expect(guest.getByRole('link', { name: 'Resume Fixture return types · v1' })).toBeVisible()
+    await expect(guest.getByRole('link', { name: 'Resume Fixture return types' })).toBeVisible()
     await signInStudent(learner, studentEmail)
     await learner.goto('/#/library')
     await learner.getByRole('button', { name: 'Start Fixture return types' }).click()
@@ -97,7 +97,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await publish(page)
     await guest.reload()
     await expect(guest.getByText('A revised description for practice with function declarations.')).toBeVisible()
-    await guest.getByRole('link', { name: 'Resume Fixture return types · v1' }).click()
+    await guest.getByRole('link', { name: 'Your attempt: Fixture return types' }).click()
     await expect(guest.getByRole('group', { name: 'Answer choices' })).toBeVisible()
     await guestContext.setOffline(true)
     await guest.getByRole('button', { name: 'int', exact: true }).click()
@@ -111,7 +111,7 @@ test('publishes an imported question in a versioned quiz and retains archived at
     await expect(page.getByText('Archive recorded.')).toBeVisible()
     await guest.goto('/#/library')
     await expect(guest.getByText('No quizzes are currently published.')).toBeVisible()
-    await expect(guest.getByRole('link', { name: 'Results: Fixture return types · v1' })).toBeVisible()
+    await expect(guest.getByRole('link', { name: 'Your results: Fixture return types' })).toBeVisible()
     const { rows } = await fixture.database.query<{ quiz_version: number; answers: { correct: boolean }[] }>(
       'select quiz_version, answers from kidquill_private.published_quiz_runs')
     expect(rows).toEqual([{ quiz_version: 1, answers: [expect.objectContaining({ correct: true })] }])

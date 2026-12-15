@@ -21,7 +21,7 @@ it('requires an eligible quiz, accepts real dates and timezones, and detects con
   expect(validateDocument(schedule, []).errors).toContain('Unknown quiz quiz-one. Create and publish the quiz before scheduling it.')
   expect(validateDocument(schedule, [publishedQuiz, schedule]).errors).toEqual([])
   expect(validateDocument({ ...schedule, id: 'daily-two' }, [publishedQuiz, schedule]).errors).toEqual([
-    'A daily quiz already uses this date and timezone. Choose another date or edit the existing schedule.',
+    'A daily quiz already uses this date and timezone for this course. Choose another course or date.',
   ])
   for (const patch of [{ date: '2099-02-29' }, { timezone: 'Not/A-Timezone' }]) {
     expect(validateDocument({ ...schedule, data: { ...schedule.data, ...patch } }, [publishedQuiz]).errors).not.toHaveLength(0)

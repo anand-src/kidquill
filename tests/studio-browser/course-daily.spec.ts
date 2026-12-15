@@ -38,7 +38,7 @@ async function publish(page: Page, kind: 'course' | 'schedule') {
   await expect(page.getByText(/Version \d+ · published/)).toBeVisible()
 }
 
-test('manages course versions and keeps Java unavailable to learners', async ({ page, context, browser, baseURL }, info) => {
+test('manages course versions and keeps the Java course manageable', async ({ page, context, browser, baseURL }, info) => {
   const fixture = await studioFixture()
   const guest = await browser.newContext({ baseURL, serviceWorkers: 'block' })
   try {
@@ -54,8 +54,10 @@ test('manages course versions and keeps Java unavailable to learners', async ({ 
     await expect(page.getByText('Draft saved.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Manage Java Programming, version 1' })).toBeVisible()
     await review(page, 'course')
-    await expect(page.getByRole('button', { name: 'Publish course' })).toBeDisabled()
-    await expect(page.getByText(/Publication requires a registered student course/)).toBeVisible()
+    // Java is a registered student course now (Java Starter), so its course
+    // metadata version is publishable instead of being deliberately blocked.
+    await expect(page.getByRole('button', { name: 'Publish course' })).toBeEnabled()
+    await expect(page.getByText(/Publication requires a registered student course/)).toHaveCount(0)
     if (info.project.name === 'Chrome') {
       mkdirSync(shots, { recursive: true })
       await page.screenshot({ path: `${shots}/course-eligibility-desktop.png`, fullPage: true })

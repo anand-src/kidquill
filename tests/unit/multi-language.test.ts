@@ -11,17 +11,19 @@ describe('course resolution', () => {
     const courses = [...languages, pythonFixtureCourse]
     expect(resolveCourse('python', courses).id).toBe('python')
     expect(resolveCourse('c', courses).id).toBe('c')
+    expect(resolveCourse('java', courses).id).toBe('java')
     expect(resolveCourse(undefined, courses).id).toBe('c')
-    expect(resolveCourse('java', courses).id).toBe('c')
-    expect(languages.map(course => course.id)).toEqual(['c', 'python'])
+    expect(resolveCourse('ruby', courses).id).toBe('c')
+    expect(languages.map(course => course.id)).toEqual(['c', 'python', 'java'])
   })
   it('distinguishes a known course from an invalid explicit id', () => {
     expect(hasCourse('c')).toBe(true)
     expect(hasCourse('python')).toBe(true)
-    expect(hasCourse('java')).toBe(false)
+    expect(hasCourse('java')).toBe(true)
+    expect(hasCourse('ruby')).toBe(false)
     expect(hasCourse(undefined)).toBe(false)
     expect(isKnownCourse('c')).toBe(true)
-    expect(isKnownCourse('java')).toBe(false)
+    expect(isKnownCourse('ruby')).toBe(false)
   })
 })
 

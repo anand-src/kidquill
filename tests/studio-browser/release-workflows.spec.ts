@@ -153,7 +153,7 @@ test('blocks a duplicate daily slot and opens a version comparison with author a
     await page.getByLabel('Date', { exact: true }).fill(schedule.data.date)
     await page.getByLabel('Timezone', { exact: true }).fill(schedule.data.timezone)
     await page.getByRole('button', { name: 'Save draft' }).click()
-    await expect(page.getByText('A daily quiz already uses this date and timezone.', { exact: false })).toBeVisible()
+    await expect(page.getByText('A daily quiz already uses this date and timezone', { exact: false })).toBeVisible()
     expect((await fixture.database.query("select * from public.kidquill_studio_versions where content_id='second-daily-fixture'")).rows).toHaveLength(0)
     page.once('dialog', dialog => void dialog.accept())
     await page.getByRole('link', { name: 'Version history', exact: true }).click()
