@@ -103,7 +103,10 @@ export async function validateBackup(text: string) {
     for (const [id, picks] of Object.entries(s.assessment?.picks ?? {})) grade(questions.get(id)!, picks)
   }
   if (data.lessons?.length) {
-    const banks = await Promise.all(languages.map(course => loadLessonContent(course.id)))
+    // A registered course may have no bundled lesson bodies (for example a
+    // Studio-authored course). Its records still validate against the schema,
+    // and the other courses keep their full objective checks.
+    const banks = await Promise.all(languages.map(course => loadLessonContent(course.id).catch(() => ({}))))
     const lessons: Record<string, { objectives: { id: string }[] }> = Object.assign({}, ...banks)
     if (new Set(data.lessons.map(record => record.lessonId)).size !== data.lessons.length || data.lessons.some(record => {
       if (!Object.hasOwn(lessons, record.lessonId)) return true
