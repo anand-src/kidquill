@@ -181,9 +181,11 @@ function Workspace({ owner, scope, email, section, action, itemId }: {
   }, [navOpen, mobile])
   useEffect(() => {
     const controller = new AbortController()
-    void Promise.all([bundledCatalog(), loadStudio(controller.signal)]).then(([baseline, result]) => {
+    const local = bundledCatalog().catch(() => { throw new Error('Bundled course content could not load. Reload Studio to retry.') })
+    const online = loadStudio(controller.signal).catch(() => { throw new Error('Studio could not load online records. Check your connection and admin session, then reload.') })
+    void Promise.all([local, online]).then(([baseline, result]) => {
       if (!controller.signal.aborted) { setLibrary(baseline); setRemote(result) }
-    }).catch(() => { if (!controller.signal.aborted) setError('Studio tables are unavailable. Verify the approved migration and retry online.') })
+    }).catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Could not open Studio. Reload to retry.') })
     return () => controller.abort()
   }, [])
   const catalog = useMemo(() => {

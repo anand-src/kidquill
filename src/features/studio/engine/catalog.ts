@@ -13,12 +13,13 @@ export async function bundledCatalog(): Promise<Catalog> {
   for (const course of languages) {
     const bank = await course.load()
     const entries = lessonsFor(course.id)
-    const lessonBank = await loadLessonContent(course.id)
+    // Studio-published lessons (e.g. Java) arrive with the remote versions.
+    const lessonBank: Awaited<ReturnType<typeof loadLessonContent>> = entries.length ? await loadLessonContent(course.id) : {}
     catalog.push({ kind: 'language', id: course.id, title: course.name, provenance: { source: 'manual' }, data: { description: course.description } })
     for (const topic of course.topics) {
       const questions = bank.filter(item => item.topic === topic.id)
       const reading = entries.find(item => item.topic === topic.id || (course.id === 'c' && item.id === 'structures-files' && ['structures', 'files'].includes(topic.id)))
-      const objectives = reading && lessonBank[reading.id] ? lessonBank[reading.id].objectives : [{ id: 'practice', text: topic.description }]
+      const objectives = reading && lessonBank[reading.id] ? lessonBank[reading.id].objectives : [{ id: course.id === 'java' ? topic.id : 'practice', text: topic.description }]
       catalog.push({
         kind: 'topic', id: topic.id, title: topic.title, provenance: { source: 'manual' },
         data: { language: course.id, description: topic.description, order: topic.level, objectives, tags: [...new Set(questions.flatMap(item => item.tags))], prerequisites: [] },

@@ -6,6 +6,7 @@ import { z } from 'zod'
 export async function loadStudio(signal?: AbortSignal) {
   const client = await studioClient()
   let versionsQuery = client.from('kidquill_studio_versions').select('*').order('created_at', { ascending: false })
+    .order('kind').order('content_id').order('version', { ascending: false })
   let reportsQuery = client.from('kidquill_question_reports').select('id,question_id,question_version,category,detail,created_at,resolved_at').order('created_at', { ascending: false })
   let auditQuery = client.from('kidquill_studio_audit').select('*').order('at', { ascending: false }).limit(200)
   if (signal) {

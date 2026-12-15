@@ -24,6 +24,12 @@ export function practiceSets(bank: Question[]) {
  * generated sets it has always shipped.
  */
 export function coursePracticeSets(language: string, topic: string, bank: Question[], lessons: readonly LessonEntry[]): PracticeSet[] {
+  if (language === 'java') {
+    const rows = bank.filter(q => q.topic === topic)
+    return Array.from({ length: Math.ceil(rows.length / 10) }, (_, index) => ({
+      title: 'Quiz ' + (index + 1), difficulty: 'beginner', ids: rows.slice(index * 10, index * 10 + 10).map(q => q.id),
+    }))
+  }
   if (language === 'python') {
     return lessons.filter(lesson => lesson.topic === topic && pythonLessonSets[lesson.id]?.length)
       .map(lesson => ({ title: lesson.title, difficulty: 'lesson', ids: pythonLessonSets[lesson.id], key: `lesson:${lesson.id}` }))
