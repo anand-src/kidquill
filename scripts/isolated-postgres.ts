@@ -1,7 +1,10 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readFile, readdir } from 'node:fs/promises'
+import { readTemplate, writeTemplate } from './pglite-template'
 
-export async function openIsolatedPostgres(upTo?: string) {
+const migrationFolder = 'supabase/migrations'
+
+async function migrateFresh(upTo?: string) {
   const postgres = new PGlite()
   try {
     // Model the Supabase auth objects referenced by the migrations. No HTTP server or production access.
@@ -31,10 +34,9 @@ export async function openIsolatedPostgres(upTo?: string) {
       grant select on storage.buckets to anon, authenticated;
       grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
     `)
-    const folder = 'supabase/migrations'
-    for (const migration of (await readdir(folder)).filter(file => file.endsWith('.sql')).sort()) {
+    for (const migration of (await readdir(migrationFolder)).filter(file => file.endsWith('.sql')).sort()) {
       if (upTo && migration > upTo) continue
-      await postgres.exec(await readFile(`${folder}/${migration}`, 'utf8'))
+      await postgres.exec(await readFile(`${migrationFolder}/${migration}`, 'utf8'))
     }
     return postgres
   } catch (error) {
@@ -43,11 +45,31 @@ export async function openIsolatedPostgres(upTo?: string) {
   }
 }
 
+/**
+ * Opens a disposable database. When the global setup template exists it is a
+ * fast copy of the fully migrated schema; otherwise (or for a historical
+ * cutoff) the real migrations run. Tests never share a live database.
+ */
+export async function openIsolatedPostgres(upTo?: string) {
+  if (!upTo) {
+    const template = await readTemplate()
+    if (template) {
+      try { return await PGlite.create({ loadDataDir: template }) } catch { /* rebuild below */ }
+    }
+  }
+  return migrateFresh(upTo)
+}
+
+/** Runs every migration once and stores the data directory for the other workers. */
+export async function createPgliteTemplate() {
+  const database = await migrateFresh()
+  try { await writeTemplate(database) } finally { await database.close() }
+}
+
 /** Applies migrations newer than a cutoff to an already-open isolated database. */
 export async function applyMigrationsAfter(postgres: Awaited<ReturnType<typeof openIsolatedPostgres>>, after: string) {
-  const folder = 'supabase/migrations'
-  for (const migration of (await readdir(folder)).filter(file => file.endsWith('.sql')).sort()) {
+  for (const migration of (await readdir(migrationFolder)).filter(file => file.endsWith('.sql')).sort()) {
     if (migration <= after) continue
-    await postgres.exec(await readFile(`${folder}/${migration}`, 'utf8'))
+    await postgres.exec(await readFile(`${migrationFolder}/${migration}`, 'utf8'))
   }
 }
