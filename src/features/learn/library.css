@@ -1,11 +1,12 @@
 /* Learner quiz library. Scoped to .library-page; reuses the shared design tokens. */
 
-.library-page { display: grid; gap: 18px; }
+.library-page { display: grid; gap: 14px; }
 .library-page .page-heading { margin-bottom: 0; }
 .library-art { border-radius: 30%; }
 
 .library-jump { display: flex; flex-wrap: wrap; gap: 8px; }
 .library-jump .mode-chip { cursor: pointer; }
+.library-jump .mode-chip:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
 .library-resume {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -16,7 +17,20 @@
 .library-resume strong { overflow-wrap: anywhere; }
 .library-resume small { color: var(--hero-muted); }
 
-.library-status { min-height: 22px; color: var(--subtle); font-size: 14px; }
+.library-status { min-height: 20px; line-height: 20px; color: var(--subtle); font-size: 13px; }
+
+/* Shared quiz state vocabulary: New / In progress / Completed. */
+.library-state {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 9px;
+  border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: .03em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.library-state.is-new { background: var(--surface-3); color: var(--subtle); }
+.library-state.is-active { background: var(--selected-bg); color: var(--primary); }
+.library-state.is-complete { background: var(--correct-bg); color: var(--correct-ink); }
+.daily-actions { align-items: center; }
+.daily-actions .library-state { margin-right: auto; }
+.library-quiz-meta .library-state { margin-left: auto; }
 
 .library-section {
   display: grid; gap: 12px;
@@ -34,7 +48,7 @@
   font-size: 13px; font-weight: 700; white-space: nowrap;
 }
 .course-label {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px;
+  display: inline-flex; align-items: center; justify-self: start; min-height: 26px; padding: 0 9px;
   border-radius: 999px; background: var(--accent-lavender); color: var(--accent-lavender-ink);
   font-size: 12px; font-weight: 700; letter-spacing: .02em;
 }
@@ -53,7 +67,8 @@
 .daily-actions .button { min-height: 40px; padding-inline: 14px; font-size: 14px; }
 
 /* Java course practice ----------------------------------------------------- */
-.lesson-picker { display: grid; gap: 6px; max-width: 460px; }
+.lesson-picker-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.lesson-picker { display: grid; gap: 6px; flex: 1 1 320px; max-width: 460px; }
 .lesson-picker label { font-size: 14px; font-weight: 700; color: var(--subtle); }
 .lesson-picker select {
   width: 100%; min-height: 46px; padding: 10px 44px 10px 14px;
@@ -62,12 +77,10 @@
   appearance: auto;
 }
 .lesson-picker select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.lesson-stepper { display: flex; align-items: center; gap: 6px; padding-bottom: 2px; }
+.lesson-stepper .muted { min-width: 52px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lesson-stepper .icon-button { width: 44px; height: 44px; min-height: 44px; }
 .lesson-title { margin: 6px 0 0; font-size: 20px; overflow-wrap: anywhere; }
-.lesson-number {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px; margin-inline-end: 6px;
-  border-radius: 999px; background: var(--primary-soft); color: var(--primary);
-  font-size: 12px; font-weight: 800; letter-spacing: .04em; vertical-align: middle;
-}
 .lesson-explanation { margin: 0; color: var(--subtle); }
 
 .worked-example { border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); overflow: hidden; }

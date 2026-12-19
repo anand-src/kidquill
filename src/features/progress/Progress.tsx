@@ -41,18 +41,28 @@ export default function Progress({ sessions, lessons }: LearningProps) {
     </div>}
     <div className="stats-grid progress-stats">
       {[
-        ['Quizzes completed', courseSessions.filter(session => session.status === 'complete').length],
-        ['Unique questions attempted', history.first.size], ['Unique questions answered correctly', history.correct.size],
-        ['Overall accuracy', stats.accuracy === null ? '—' : `${stats.accuracy}%`], ['First-attempt accuracy', accuracy], ['Personal practice XP', stats.xp],
-      ].map(([label, value]) => <div className="stat" key={label}><div><strong>{value}</strong><small>{label}</small></div></div>)}
+        { label: 'Quizzes completed', value: courseSessions.filter(session => session.status === 'complete').length },
+        { label: 'Unique questions attempted', value: history.first.size },
+        { label: 'Unique questions answered correctly', value: history.correct.size },
+        { label: 'Overall accuracy', value: stats.accuracy === null ? '—' : `${stats.accuracy}%` },
+        { label: 'First-attempt accuracy', value: accuracy },
+        { label: 'Personal practice XP', value: stats.xp, tone: 'personal' },
+      ].map(item => <div className={`stat${item.tone ? ` is-${item.tone}` : ''}`} key={item.label}>
+        <div><strong>{item.value}</strong><small>{item.label}</small></div></div>)}
     </div>
-    {summary && <section className="panel"><h2>Account rewards · all languages</h2>
-      <p>{summary.xp} verified lifetime XP · Level {summary.level} · {summary.streak.current}-day current streak · {summary.streak.longest}-day longest streak</p>
-      <Link className="button secondary" to="/achievements">Achievements · {summary.achievements.unlocked} unlocked</Link></section>}
-    {!recent.length && <section className="card empty"><ListChecks size={26} /><h2>No practice yet</h2><p>Answer your first question to start tracking your progress.</p><Link className="button primary" to="/practice">Start Practice <ArrowRight size={17} /></Link></section>}
+    <p className="progress-legend">
+      Personal practice XP is stored in this browser.
+      {summary ? ` Verified account XP (${summary.xp.toLocaleString()}) is tracked separately below.` : ' Sign in to earn verified XP.'}
+    </p>
     {/* A single next action for the active course; mastery, revision and
         concepts below are scoped per course so Overall stays consistent. */}
     <CourseInsights language={course.id} sessions={sessions} lessons={lessons} />
+    {summary && <section className="panel progress-verified" aria-labelledby="verified-rewards">
+      <div className="home-card-head"><h2 id="verified-rewards">Verified account rewards</h2>
+        <span className="status-badge ok">Verified</span></div>
+      <p>{summary.xp.toLocaleString()} verified lifetime XP · Level {summary.level} · {summary.streak.current}-day current streak · {summary.streak.longest}-day longest streak</p>
+      <Link className="button secondary" to="/achievements">Achievements · {summary.achievements.unlocked} unlocked</Link></section>}
+    {!recent.length && <section className="card empty"><ListChecks size={26} /><h2>No practice yet</h2><p>Answer your first question to start tracking your progress.</p><Link className="button primary" to="/practice">Start Practice <ArrowRight size={17} /></Link></section>}
     <section className="dashboard-section" aria-labelledby="mastery-heading">
       <div className="section-heading"><h2 id="mastery-heading">Estimated topic mastery</h2>
         <p>Uses up to 20 distinct first answers per topic. Five are needed for an estimate. Hint use changes the score; repeated answers do not.</p></div>
@@ -89,7 +99,9 @@ function CourseMastery({ language, sessions, lessons }: { language: string; sess
   if (failed || !model) return null
   const topics = course.topics
   const rows = model.topics.filter(item => item.distinct > 0)
-  if (!rows.length) return <p className="muted">{course.name}: answer questions to start an estimate.</p>
+  // No rows means no defensible estimate yet; the section description already
+  // explains the five-answer threshold, so do not repeat it per course.
+  if (!rows.length) return null
   return <div className="mastery-group">
     <h3>{course.name}</h3>
     <p className="muted mastery-revision">Revision due · {model.recommendation.due} questions · <Link className="text-link" to={`/practice/${course.id}?mode=revision`}>Open revision</Link></p>
@@ -114,10 +126,12 @@ function CourseConcepts({ language, sessions, lessons }: { language: string; ses
   const weak = model.topics.filter(item => item.score !== null && item.score < 0.7).sort((a, b) => a.score! - b.score!).slice(0, 5)
   const strong = model.concepts.filter(item => item.category === 'Strong understanding').slice(0, 5)
   return <section className="dashboard-section card reading-card" aria-label={`${course.name} concepts to revisit`}>
-    <h2>Topics to revisit · {course.name}</h2>
-    <p>{weak.length ? weak.map(item => topics.find(topic => topic.id === item.id)?.title ?? item.id).join(' · ') : 'No weak topics have enough first-answer evidence yet.'}</p>
-    <h2>Strong concepts</h2><p>{strong.length ? strong.map(item => item.id.replaceAll('-', ' ')).join(' · ') : 'No strong concepts have enough first-answer evidence yet.'}</p>
-    {model.misconceptions.length > 0 && <><h2>Patterns in recent mistakes</h2><p>A selected option can suggest what to revisit; it does not establish why it was chosen.</p>
+    <h2>Learning signals · {course.name}</h2>
+    {weak.length || strong.length ? <>
+      {weak.length > 0 && <><h3>Topics to revisit</h3><p>{weak.map(item => topics.find(topic => topic.id === item.id)?.title ?? item.id).join(' · ')}</p></>}
+      {strong.length > 0 && <><h3>Strong concepts</h3><p>{strong.map(item => item.id.replaceAll('-', ' ')).join(' · ')}</p></>}
+    </> : <p className="muted evidence-note">More first answers are needed before topics can be rated weak or strong. Five distinct answers per topic create a defensible estimate.</p>}
+    {model.misconceptions.length > 0 && <><h3>Patterns in recent mistakes</h3><p>A selected option can suggest what to revisit; it does not establish why it was chosen.</p>
       <ul className="reading-practice">{model.misconceptions.slice(0, 6).map(signal => <li key={`${signal.id}/${signal.confidence}`}>
         <strong>{signal.title}</strong><small>{signal.confidence} · {signal.count} {signal.count === 1 ? 'question' : 'questions'}</small>
         <p>{signal.explanation}</p>

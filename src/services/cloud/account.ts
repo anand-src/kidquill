@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createAccountStore, useAccount as studentStore, type PendingVerification, type VerificationPurpose } from './account-state'
 import type { Session } from '@supabase/supabase-js'
 import { setWorkspaceScope } from '../database/workspace'
 import { workspaceDatabase } from '../database'
@@ -7,20 +7,11 @@ import { isAdminPath } from '../../features/admin/routes'
 import { friendlyAuthError, type AuthErrorLike } from '../../features/auth/errors'
 import { authRedirect as redirectFor, cloudClient as clientFor, workspaceAuthKey } from './client'
 import { cloudConfig } from './config'
-import { startSync, type SyncState } from './sync'
+import { startSync } from './sync'
 import { normalizeDisplayName } from '../../lib/profile'
+import { markPendingWelcome } from '../../features/auth/session-flags'
 
-export type VerificationPurpose = 'signup' | 'recovery' | 'email'
-export interface PendingVerification { email: string; purpose: VerificationPurpose }
-
-interface AccountState {
-  ready: boolean
-  user: { id: string; email?: string; scope: string; displayName?: string; welcomeCompleted?: boolean; emailVerified?: boolean; createdAt?: string } | null
-  recovery: boolean
-  notice: string
-  sync?: SyncState
-  verification: PendingVerification | null
-}
+export type { PendingVerification, VerificationPurpose } from './account-state'
 
 async function requireSignupConfirmation() {
   if (cloudConfig.state !== 'configured') throw new Error('Cloud accounts are not configured.')
@@ -37,15 +28,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
   const authStorageKey = workspaceAuthKey(workspace)
   const cloudClient = () => clientFor(workspace)
   const authRedirect = (mode: Parameters<typeof redirectFor>[0]) => redirectFor(mode, workspace)
-  const useAccount = create<AccountState>(() => ({ ready: !hasStoredSession(), user: null, recovery: false, notice: '', verification: null }))
-
-  // A first-time guest has no stored session to restore, so the header can show
-  // its guest actions immediately. A returning learner keeps a stable placeholder
-  // until initializeCloud() has restored (or rejected) the stored session.
-  function hasStoredSession() {
-    if (cloudConfig.state !== 'configured') return false
-    try { return Boolean(localStorage.getItem(authStorageKey)) } catch { return false }
-  }
+  const useAccount = workspace === 'student' ? studentStore : createAccountStore(authStorageKey)
 
   // Only the pending email and purpose are kept across refreshes (never a code,
   // password or token). sessionStorage clears when the tab closes.
@@ -160,6 +143,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
             : await auth.getSession()
         if (response.error) throw response.error
         acceptSession(response.data.session)
+        if (callback === 'oauth' && response.data.session) markPendingWelcome()
         if ((code ? 'redirectType' in response.data && response.data.redirectType === 'recovery' : token && callback === 'recovery') &&
           response.data.session) useAccount.setState({ recovery: true })
         if (hasCallback && response.data.session) persistVerification(null)
@@ -211,6 +195,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
       if (response.error.code === 'email_not_confirmed') persistVerification({ email, purpose: 'signup' })
       throw response.error
     }
+    markPendingWelcome()
     acceptSession(response.data.session)
     return 'Signed in.'
   }
@@ -223,6 +208,7 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     const { data, error } = await (await cloudClient()).auth.verifyOtp({ email: pending.email, token, type })
     if (error) throw error
     if (!data.session) throw new Error('The code did not open a session. Request a new code.')
+    markPendingWelcome()
     acceptSession(data.session)
     if (pending.purpose === 'recovery') useAccount.setState({ recovery: true })
     persistVerification(null)

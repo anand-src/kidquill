@@ -8,6 +8,7 @@ test('replaces the roadmap with bank-backed topics, filters and canonical quiz a
   await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByText('Learn', { exact: true })).toHaveCount(0)
   await page.getByRole('link', { name: 'Practice C', exact: true }).click()
   await page.getByRole('link', { name: 'Practice Programming fundamentals' }).click()
+  await page.getByText('More filters', { exact: true }).click()
   await page.getByLabel('Question format').selectOption('output')
   await page.getByRole('combobox', { name: 'Questions', exact: true }).selectOption('20')
   await expect(page.getByText(/of 20 requested questions/)).toBeVisible()
@@ -36,6 +37,7 @@ test('redirects archived readings even when offline', async ({ page, context }) 
 
 test('filters for true/false questions and checks an explicit submission', async ({ page }) => {
   await page.goto('/#/practice/c')
+  await page.getByText('More filters', { exact: true }).click()
   await page.getByRole('combobox', { name: 'Question format' }).selectOption('true_false')
   await expect(page.getByText('7 available · 7 of 10 requested questions in this quiz.')).toBeVisible()
   await page.getByRole('button', { name: 'Start Practice', exact: true }).click()
@@ -57,7 +59,7 @@ test('daily and quick quizzes default to five, then resume without replacing a s
   const first = page.url()
   await page.getByRole('button', { name: 'Exit quiz' }).click()
   await page.getByRole('link', { name: 'Save and exit' }).click()
-  await page.getByLabel('Practice mode').selectOption('quick')
+  await page.locator('.mode-grid').getByRole('link', { name: /Quick/ }).click()
   await expect(page.getByText(/5 of 5 requested questions/)).toBeVisible()
   await page.getByRole('button', { name: 'Start Practice', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Start another quiz?' })).toBeVisible()
@@ -69,6 +71,7 @@ test('daily and quick quizzes default to five, then resume without replacing a s
 test('persists a timed mock test, hides grading and supports early submission', async ({ page }) => {
   await page.goto('/#/practice/python?mode=mock')
   await page.getByRole('combobox', { name: 'Questions', exact: true }).selectOption('5')
+  await page.getByText('More filters', { exact: true }).click()
   await page.getByLabel('Time limit').selectOption('10')
   await page.getByRole('button', { name: 'Start Mock Test' }).click()
   await expect(page.getByText(/Time remaining:/)).toBeVisible()

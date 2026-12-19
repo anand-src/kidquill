@@ -1,85 +1,103 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, CalendarClock, CircleAlert, ListChecks, SlidersHorizontal, Timer, Zap } from 'lucide-react'
+import { lazy, memo, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, CircleAlert, ListChecks, SlidersHorizontal, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CourseMark } from '../../components/CourseMark'
 import { Illustration } from '../../components/Illustration'
-import { ProgressBar } from '../../components/ui'
+import { PageSkeleton, ProgressBar } from '../../components/ui'
 import { languages, resolveCourse } from '../../data/curriculum'
 import { useCourse } from '../../stores/course'
 import { useGamification } from '../../stores/gamification'
-import { useAccount } from '../../services/cloud/account'
+import { useAccount } from '../../services/cloud/account-state'
 import { cloudConfig } from '../../services/cloud/config'
 import { BONUS_XP } from '../gamification/engine/rewards'
-import { istDate } from '../gamification/engine/time'
-import { summarize } from '../progress/metrics'
+import { istDate, istMidnight } from '../gamification/engine/time'
 import { useQuestionInventory } from '../shared/use-question-inventory'
 import { modes, sessionLabel, topicTitle } from '../practice/engine'
+import { activityStats, dailyQuestions } from './engine/activity'
 import type { Session } from '../quiz/engine'
 
 const WeeklyPreview = lazy(() => import('./WeeklyPreview'))
-const icons = [ListChecks, Zap, SlidersHorizontal, CircleAlert, CalendarClock, Timer]
+const icons = [ListChecks, Zap, SlidersHorizontal, CircleAlert]
+const courses = languages.map(({ id, name, topics }) => {
+  const available = topics.filter(topic => topic.questionCount > 0)
+  return {
+    id, name, total: topics.reduce((sum, topic) => sum + topic.questionCount, 0),
+    topics: available.length,
+    preview: available.slice(0, 4).map(topic => topic.title).join(' · ') + (available.length > 4 ? ' · and more' : ''),
+  }
+})
 
-export function Dashboard({ sessions }: { sessions: Session[] }) {
-  const selected = useCourse(state => state.course)
+export function Dashboard({ sessions, pending = false }: { sessions: Session[]; pending?: boolean }) {
   const select = useCourse(state => state.select)
-  const user = useAccount(state => state.user)
-  const summary = useGamification(state => state.scope === user?.scope ? state.summary : null)
-  const profile = useGamification(state => state.scope === user?.scope ? state.profile : null)
+  const firstName = useAccount(state => state.user?.displayName?.trim().split(/\s+/)[0])
   const inventory = useQuestionInventory()
-  const [showWeekly, setShowWeekly] = useState(false)
-  const weekly = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const target = weekly.current
-    if (!target) return
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) { setShowWeekly(true); observer.disconnect() }
-    }, { rootMargin: '150px' })
-    observer.observe(target)
-    return () => observer.disconnect()
-  }, [])
   // First answer per question, grouped by language. Derived from stored
   // sessions so Home never needs to load a question bank for its counts.
-  const firstByLanguage = useMemo(() => {
-    const grouped: Record<string, Map<string, { correct: boolean }>> = {}
+  const accuracy = useMemo(() => {
+    const grouped = new Map<string, { seen: Set<string>; correct: number }>()
     for (const session of sessions) {
-      const first = grouped[session.language] ??= new Map()
-      for (const attempt of session.attempts) if (!first.has(attempt.questionId)) first.set(attempt.questionId, attempt)
+      const first = grouped.get(session.language) ?? { seen: new Set<string>(), correct: 0 }
+      grouped.set(session.language, first)
+      for (const attempt of session.attempts) {
+        if (first.seen.has(attempt.questionId)) continue
+        first.seen.add(attempt.questionId)
+        if (attempt.correct) first.correct++
+      }
     }
-    return grouped
+    return new Map(Array.from(grouped, ([id, { seen, correct }]) =>
+      [id, seen.size >= 5 ? `${Math.round(100 * correct / seen.size)}% first-answer accuracy` : undefined]))
   }, [sessions])
-  const stats = summarize(sessions)
   const active = sessions.find(session => session.status === 'active')
-  const answered = active?.assessment ? Object.keys(active.assessment.picks).length : active?.attempts.length ?? 0
-  const coursePath = `/practice/${selected}`
-  const dailyPath = `${coursePath}?mode=daily`
-  const today = istDate()
-  const localToday = new Set(sessions.filter(session => !session.assessment)
-    .flatMap(session => session.attempts.filter(attempt => istDate(attempt.at) === today).map(attempt => attempt.questionId)))
-  const distinct = summary?.streak.distinct ?? localToday.size
-  const target = summary?.streak.target ?? 5
-  const completed = sessions.filter(session => session.status === 'complete').length
-  const recent = sessions
-    .filter(session => session.status === 'complete' && session.attempts.length > 0)
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 3)
-  const bundledCount = (id: string) => languages.find(language => language.id === id)?.topics.reduce((sum, topic) => sum + topic.questionCount, 0) ?? 0
-  // Unique question IDs across bundled practice and published Studio quizzes.
-  // The server inventory is authoritative; bundled metadata is the offline fallback.
-  const cCount = inventory?.byLanguage.c ?? bundledCount('c')
-  const pyCount = inventory?.byLanguage.python ?? bundledCount('python')
-  const totalCount = inventory?.total ?? languages.reduce((sum, language) => sum + language.topics.reduce((count, topic) => count + topic.questionCount, 0), 0)
-  const firstName = user?.displayName?.trim().split(/\s+/)[0]
+  const count = (course: typeof courses[number]) => inventory?.byLanguage[course.id] ?? course.total
+  const totalCount = inventory && courses.every(course => inventory.byLanguage[course.id] !== undefined)
+    ? inventory.total : courses.reduce((sum, course) => sum + count(course), 0)
+  const countList = courses.map(course => `${course.name} (${count(course)})`)
+  const countSummary = countList.length > 1 ? `${countList.slice(0, -1).join(', ')} and ${countList.at(-1)}` : countList[0]
   const greeting = firstName ? `Hi, ${firstName}` : 'Welcome to Kidquill'
-  const weeklyRank = summary?.ranks.weekly ? `#${summary.ranks.weekly}` : 'Unranked'
   return <div className="dashboard quiz-home">
     <header className="home-intro">
       <div className="home-greeting">
         <h1>{greeting}</h1>
-        <p>{totalCount} unique questions across C Programming ({cCount}) and Python Programming ({pyCount}).</p>
+        <p>{totalCount} unique questions across {countSummary}.</p>
       </div>
     </header>
 
-    <div className="home-hero-row">
+    {pending ? <PageSkeleton label="Opening learning data" /> : <>
+    <Hero sessions={sessions} active={active} />
+    <section aria-labelledby="home-languages">
+      <div className="section-title"><h2 id="home-languages">Question banks</h2><Link to="/practice">All topics <ArrowRight size={14} /></Link></div>
+      <div className="home-language-grid">{courses.map(course => {
+        const resume = active?.language === course.id
+        return <article className="panel home-language" key={course.id}>
+          <div className="home-language-title"><span className={`course-mark mark-${course.id}`}><CourseMark id={course.id} size={24} /></span>
+            <h3>{course.name}</h3></div>
+          <div className="home-language-meta">
+            <p>{count(course)} questions · {course.topics} topics</p>
+            <p className="muted home-language-topics">{course.preview}</p>
+            <p className="muted home-language-accuracy">{accuracy.get(course.id) ?? '\u00a0'}</p>
+          </div>
+          <Link className="button secondary" to={resume ? `/quiz/${active.id}` : `/practice/${course.id}`} onClick={() => select(course.id)}>
+            {resume ? 'Continue Practice' : `Practice ${course.name.replace(' Programming', '')}`} <ArrowRight size={16} /></Link>
+        </article>
+      })}</div>
+    </section>
+    <DeferredActivity sessions={sessions} />
+    </>}
+  </div>
+}
+
+const Hero = memo(function Hero({ sessions, active }: { sessions: Session[]; active?: Session }) {
+  const selected = useCourse(state => state.course)
+  const scope = useAccount(state => state.user?.scope)
+  const summary = useGamification(state => state.scope === scope ? state.summary : null)
+  const answered = active?.assessment ? Object.keys(active.assessment.picks).length : active?.attempts.length ?? 0
+  const coursePath = `/practice/${selected}`
+  const dailyPath = `${coursePath}?mode=daily`
+  const today = istDate()
+  const verified = summary?.streak.distinct
+  const distinct = useMemo(() => verified ?? dailyQuestions(sessions, istMidnight(today)), [sessions, today, verified])
+  const target = summary?.streak.target ?? 5
+  return <div className="home-hero-row">
       <section className="home-hero" aria-labelledby="home-resume">
         <div className="home-hero-copy">
           <p className="eyebrow">{active ? 'Continue where you left off' : 'Ready when you are'}</p>
@@ -110,28 +128,22 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
         <Link className="button secondary" to={dailyPath}>Start Challenge <ArrowRight size={16} /></Link>
       </section>
     </div>
+})
 
-    <section aria-labelledby="home-languages">
-      <div className="section-title"><h2 id="home-languages">Question banks</h2><Link to="/practice">All topics <ArrowRight size={14} /></Link></div>
-      <div className="home-language-grid">{languages.map(language => {
-        const count = inventory?.byLanguage[language.id] ?? language.topics.reduce((sum, topic) => sum + topic.questionCount, 0)
-        const topics = language.topics.filter(topic => topic.questionCount > 0)
-        const first = [...(firstByLanguage[language.id]?.values() ?? [])]
-        const resume = active?.language === language.id
-        return <article className="panel home-language" key={language.id}>
-          <div className="home-language-title"><span className={`course-mark mark-${language.id}`}><CourseMark id={language.id} size={24} /></span>
-            <h3>{language.name}</h3><span className="status-badge">{count ? `${count} Qs` : 'Empty'}</span></div>
-          <div className="home-language-meta">
-            <p>{count} questions · {topics.length} topics</p>
-            <p className="muted home-language-topics">{topics.slice(0, 4).map(topic => topic.title).join(' · ')}{topics.length > 4 ? ' · and more' : ''}</p>
-            <p className="muted home-language-accuracy">{first.length >= 5 ? `${Math.round(100 * first.filter(attempt => attempt.correct).length / first.length)}% first-answer accuracy` : '\u00a0'}</p>
-          </div>
-          <Link className="button secondary" to={resume ? `/quiz/${active.id}` : `/practice/${language.id}`} onClick={() => select(language.id)}>
-            {resume ? 'Continue Practice' : `Practice ${language.id === 'c' ? 'C' : 'Python'}`} <ArrowRight size={16} /></Link>
-        </article>
-      })}</div>
-    </section>
+// Yield to the initial practice controls without waiting for a scroll or a timer.
+function DeferredActivity({ sessions }: { sessions: Session[] }) {
+  const ready = useDeferredValue(true, false)
+  return ready ? <Activity sessions={sessions} /> : null
+}
 
+const Activity = memo(function Activity({ sessions }: { sessions: Session[] }) {
+  const coursePath = `/practice/${useCourse(state => state.course)}`
+  const user = useAccount(state => state.user)
+  const summary = useGamification(state => state.scope === user?.scope ? state.summary : null)
+  const profile = useGamification(state => state.scope === user?.scope ? state.profile : null)
+  const weeklyRank = summary?.ranks.weekly ? `#${summary.ranks.weekly}` : 'Unranked'
+  const { completed, accuracy, recent } = useMemo(() => activityStats(sessions), [sessions])
+  return <>
     <section aria-labelledby="home-modes">
       <div className="section-title"><h2 id="home-modes">Practice modes</h2><Link to="/practice">All modes <ArrowRight size={14} /></Link></div>
       <div className="practice-grid">{modes.slice(0, 4).map(({ id, title, description }, index) => {
@@ -142,13 +154,13 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
       })}</div>
     </section>
 
-    <div className="home-language-grid">
+    <div className="home-language-grid home-summary">
       <section className="panel home-goal" aria-labelledby="home-stats">
         <div className="home-card-head"><h2 id="home-stats">Your performance</h2><Link className="text-link" to="/progress">Details</Link></div>
         <div className="home-metrics">
           <div><span>Level</span><strong>{summary?.level ?? '1'}</strong></div>
           <div><span>Weekly rank</span><strong>{weeklyRank}</strong></div>
-          <div><span>Accuracy</span><strong>{stats.accuracy === null ? '—' : `${stats.accuracy}%`}</strong></div>
+          <div><span>Accuracy</span><strong>{accuracy === null ? '—' : `${accuracy}%`}</strong></div>
           <div><span>Quizzes</span><strong>{completed}</strong></div>
         </div>
         {!user && <p className="muted">Guest practice stays on this device. {cloudConfig.state === 'configured' &&
@@ -156,10 +168,7 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
         {user && summary && !profile && <p><Link className="text-link" to="/account">Set up your leaderboard profile</Link></p>}
         {user && !summary && <p className="muted">Verified rewards are unavailable right now.</p>}
       </section>
-      <section className="panel home-goal" aria-labelledby="weekly-preview" ref={weekly}>
-        <div className="home-card-head"><h2 id="weekly-preview">Weekly leaderboard</h2><Link className="text-link" to="/leaderboard">View all</Link></div>
-        {showWeekly && <Suspense fallback={<p role="status">Loading rankings…</p>}><WeeklyPreview /></Suspense>}
-      </section>
+      <WeeklyCard />
     </div>
 
     {recent.length > 0 && <section className="panel" aria-labelledby="home-recent">
@@ -171,5 +180,23 @@ export function Dashboard({ sessions }: { sessions: Session[] }) {
         <Link className="row-link" to={`/results/${session.id}`}>Review <ArrowRight size={13} /></Link>
       </li>)}</ul>
     </section>}
-  </div>
+  </>
+})
+
+function WeeklyCard() {
+  const [showWeekly, setShowWeekly] = useState(false)
+  const weekly = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const target = weekly.current
+    if (!target) return
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setShowWeekly(true); observer.disconnect() }
+    }, { rootMargin: '150px' })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
+  return <section className="panel home-goal" aria-labelledby="weekly-preview" ref={weekly}>
+    <div className="home-card-head"><h2 id="weekly-preview">Weekly leaderboard</h2><Link className="text-link" to="/leaderboard">View all</Link></div>
+    {showWeekly && <Suspense fallback={<p role="status">Loading rankings…</p>}><WeeklyPreview /></Suspense>}
+  </section>
 }

@@ -27,6 +27,7 @@ export function Illustration({ name, size = 120, className = '' }: {
   className?: string
 }) {
   return <span className={`kq-illustration ${className}`} style={{ width: size, height: size }} aria-hidden="true">
-    <img src={sources[name]} alt="" width={size} height={size} loading="lazy" decoding="async" />
+    <img src={sources[name]} alt="" width={size} height={size} loading="lazy" decoding="async"
+      fetchPriority={className === 'home-hero-art' ? 'high' : 'auto'} />
   </span>
 }

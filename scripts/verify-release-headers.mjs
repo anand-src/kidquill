@@ -96,7 +96,7 @@ try {
     ['/#/practice/c', 'Topics in C Programming'],
     ['/#/practice/python', 'Topics in Python Programming'],
     ['/#/settings', 'Settings'],
-    ['/#/library', 'Published quizzes'],
+    ['/#/library', 'Quiz library'],
     ['/sign-in', 'Welcome back'],
     ['/sign-up', 'Create your account'],
     ['/verify-email', 'Verify your email'],
@@ -108,6 +108,10 @@ try {
   for (const [path, heading] of routes) {
     await page.goto(`${base}${path}`)
     await page.getByRole('heading', { name: heading, exact: false }).first().waitFor({ timeout: 10_000 })
+    // The route heading can paint before its lazy imports finish. Navigating
+    // away then cancels those requests and masks real asset failures.
+    if (path === '/#/library') await page.getByText('No quizzes are currently published.').waitFor({ timeout: 10_000 })
+    if (path.startsWith('/auth/callback')) await page.waitForLoadState('networkidle', { timeout: 10_000 })
     checks[path] = true
   }
   await page.goto(`${base}/#/learn/c/lesson/program-structure`)

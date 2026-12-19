@@ -1,0 +1,168 @@
+/* ==========================================================================
+   Kidquill entrance: coding grid → logo → cutout → curtain → homepage.
+   Every moving layer uses transform, opacity or a mask; no video, no layout.
+   ========================================================================== */
+
+.kq-intro {
+  --kq-bg: #f8f9fd;
+  --kq-wash: #f4f1ff;
+  --kq-ink: #24213f;
+  --kq-primary: #6b45e6;
+  --kq-grid: #6842da;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  /* Layer 1 stays whole; layer 2 is the logo-shaped hole that grows. */
+  -webkit-mask-image: linear-gradient(#fff, #fff), url('/icon.svg');
+  mask-image: linear-gradient(#fff, #fff), url('/icon.svg');
+  -webkit-mask-position: 0 0, center;
+  mask-position: 0 0, center;
+  -webkit-mask-repeat: no-repeat, no-repeat;
+  mask-repeat: no-repeat, no-repeat;
+  -webkit-mask-size: 100% 100%, 0 0;
+  mask-size: 100% 100%, 0 0;
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: kq-mask .66s cubic-bezier(.4, 0, .2, 1) both;
+}
+[data-theme='dark'] .kq-intro {
+  --kq-bg: #14121f;
+  --kq-wash: #1d1830;
+  --kq-ink: #f2f0fa;
+  --kq-primary: #a98bff;
+  --kq-grid: #a98bff;
+}
+
+@keyframes kq-mask {
+  0%, 61% { -webkit-mask-size: 100% 100%, 0 0; mask-size: 100% 100%, 0 0; }
+  95%, 100% { -webkit-mask-size: 100% 100%, 68vmax 68vmax; mask-size: 100% 100%, 68vmax 68vmax; }
+}
+
+/* Curtain halves --------------------------------------------------------- */
+.kq-intro-curtain {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  background:
+    radial-gradient(60% 46% at 0% 0%, var(--kq-wash) 0%, transparent 62%),
+    var(--kq-bg);
+  will-change: transform;
+}
+.kq-intro-curtain.top { top: 0; animation: kq-curtain-top .3s cubic-bezier(.65, 0, .35, 1) .6s forwards; }
+.kq-intro-curtain.bottom { bottom: 0; animation: kq-curtain-bottom .3s cubic-bezier(.65, 0, .35, 1) .6s forwards; }
+@keyframes kq-curtain-top { to { transform: translate3d(0, -100%, 0); } }
+@keyframes kq-curtain-bottom { to { transform: translate3d(0, 100%, 0); } }
+
+/* Stage 1: the coding grid ------------------------------------------------ */
+.kq-intro-grid {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: kq-grid-out .32s ease-out .38s forwards;
+}
+.kq-intro-glyph {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  color: var(--kq-grid);
+  font: 500 var(--size)/1 'DM Mono', 'JetBrains Mono Variable', monospace;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(-50%, -50%, 0) scale(.94);
+  animation: kq-glyph var(--dur) ease-in-out var(--delay) both;
+}
+@keyframes kq-glyph {
+  0%, 100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(.94); }
+  35%, 65% { opacity: var(--o); transform: translate3d(-50%, -50%, 0) scale(1); }
+}
+@keyframes kq-grid-out { to { opacity: 0; } }
+
+/* Stage 2: logo formation ------------------------------------------------ */
+.kq-intro-brand {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--kq-ink);
+  animation: kq-brand 660ms cubic-bezier(.2, .7, .3, 1) 40ms both;
+}
+.kq-intro-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 19px;
+  box-shadow: 0 22px 48px -26px color-mix(in srgb, var(--kq-primary) 65%, transparent);
+}
+.kq-intro-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: 'DM Sans', 'Inter Variable', Inter, system-ui, sans-serif;
+  font-size: clamp(30px, 8.4vw, 44px);
+  font-weight: 700;
+  letter-spacing: -.055em;
+  line-height: 1;
+}
+.kq-intro-letter { display: inline-block; opacity: 0; animation: kq-letter 280ms cubic-bezier(.2, 0, 0, 1) calc(80ms + var(--i) * 16ms) both; }
+.kq-intro-dot { margin-left: -.08em; color: var(--kq-primary); }
+@keyframes kq-letter {
+  from { opacity: 0; transform: translate3d(0, .32em, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kq-brand {
+  0% { opacity: 0; transform: scale(.86); }
+  24% { opacity: 1; transform: scale(1); }
+  60% { opacity: 1; transform: scale(1); }
+  78%, 100% { opacity: 0; transform: scale(1.04); }
+}
+
+/* Stage 5: homepage entrance --------------------------------------------- */
+@keyframes kq-rise {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kq-rise-sm {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: none; }
+}
+html[data-kq-entrance='on'] .quiz-first-shell .appbar { animation: kq-rise-sm .42s var(--ease-out) both; }
+html[data-kq-entrance='on'] .quiz-first-shell .mobile-nav { animation: kq-rise-sm .42s var(--ease-out) .1s both; }
+/* Keep the heading and live inventory painted from the first frame. */
+/* The hero row sits inside the logo cutout and is already visible when the
+   mask opens, so it gets no opacity entrance (that would make it blink). */
+html[data-kq-entrance='on'] .dashboard section[aria-labelledby='home-languages'] { animation: kq-rise .42s var(--ease-out) .3s both; }
+html[data-kq-entrance='on'] .dashboard section[aria-labelledby='home-modes'] { animation: kq-rise .42s var(--ease-out) .36s both; }
+html[data-kq-entrance='on'] .dashboard .home-language-grid { animation: kq-rise .42s var(--ease-out) .42s both; }
+html[data-kq-entrance='on'] .dashboard .home-recent-list { animation: kq-rise .42s var(--ease-out) .48s both; }
+
+@media (max-width: 540px) {
+  /* Avoid rerasterizing a full-screen SVG mask on every mobile frame. */
+  .kq-intro { mask-image: none; animation: none; }
+  /* Animate the grid as a single layer rather than compositing each glyph. */
+  .kq-intro-grid { animation: kq-grid-pulse .62s ease-out both; }
+  .kq-intro-glyph { animation: none; opacity: var(--o); transform: translate(-50%, -50%); }
+  @keyframes kq-grid-pulse {
+    0% { opacity: 0; transform: scale(.96); }
+    38%, 60% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.02); }
+  }
+  .kq-intro-icon { animation: kq-expand .22s ease-in .4s forwards; }
+  @keyframes kq-expand { to { transform: scale(3); opacity: 0; } }
+}
+@media (max-width: 480px) {
+  .kq-intro-icon { width: 64px; height: 64px; border-radius: 16px; }
+  .kq-intro-brand { gap: 13px; }
+}
+
+/* The JavaScript gate already skips reduced motion; this is the CSS safety net. */
+@media (prefers-reduced-motion: reduce) {
+  .kq-intro { display: none; }
+  html[data-kq-entrance='on'] .quiz-first-shell .appbar,
+  html[data-kq-entrance='on'] .quiz-first-shell .mobile-nav,
+  html[data-kq-entrance='on'] .dashboard * { animation: none !important; }
+}
+[data-motion='reduced'] .kq-intro { display: none; }

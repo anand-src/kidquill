@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { useEffect } from 'react'
-import { useAccount } from '../services/cloud/account'
-import { readMyProfile, readSummary, type GamificationProfile, type GamificationSummary } from '../features/gamification/api'
+import { useAccount } from '../services/cloud/account-state'
+import type { GamificationProfile, GamificationSummary } from '../features/gamification/api'
 
 type Status = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -37,6 +37,8 @@ export const useGamification = create<GamificationState>((set, get) => ({
     inFlightScope = scope
     inFlight = (async () => {
       try {
+        const { readMyProfile, readSummary } = await import('../features/gamification/api')
+        if (get().scope !== scope) return
         const [profile, summary] = await Promise.all([readMyProfile(), readSummary()])
         if (get().scope !== scope) return
         const previousLevel = get().summary?.level

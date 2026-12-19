@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, CircleAlert, Clock3,
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Modal } from '../../components/ui'
 import { Illustration } from '../../components/Illustration'
+import { CourseMark } from '../../components/CourseMark'
 import { hasCourse, languages, resolveCourse } from '../../data/curriculum'
 import { lessonsFor } from '../../data/lesson-index'
 import { courseFinalAssessment, coursePracticeSets, courseRevisionSets } from '../../data/practice'
@@ -46,6 +47,7 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
   const [format, setFormat] = useState('all')
   const [status, setStatus] = useState(initialStatus)
   const [minutes, setMinutes] = useState<10 | 20 | 30 | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(initialStatus !== 'all')
   const [confirm, setConfirm] = useState<(() => void)>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -70,6 +72,7 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
     return Number(history.latest.has(a.id)) - Number(history.latest.has(b.id))
   })
   const planned = adaptive ? plan?.questions ?? [] : !scope && mode !== 'daily' ? spreadTopics(ordered, size) : ordered.slice(0, size)
+  const activeFilters = [difficulty !== 'mixed', format !== 'all', status !== 'all', mode === 'mock' && minutes !== null].filter(Boolean).length
   const path = (nextLanguage = course.id, nextTopic = scope, nextMode = mode) =>
     `/practice/${nextLanguage}${nextTopic ? `/${nextTopic}` : ''}${nextMode === 'topic' ? '' : `?mode=${nextMode}`}`
   async function run(job: () => Promise<{ id: string }>) {
@@ -139,7 +142,7 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
     <option value="">Untimed</option>{[10, 20, 30].map(value => <option key={value} value={value}>{value} minutes</option>)}
   </select></label>
   const fields = <div className="practice-fields">
-    {modeField}{topicField}{mode !== 'daily' && sizeField}
+    {scope && modeField}{topicField}{mode !== 'daily' && sizeField}
     {difficultyField}{formatField}{statusField}{mode === 'mock' && minutesField}
   </div>
 
@@ -155,7 +158,8 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
     {archived && <p className="panel" role="status">That lesson has been archived. Choose a language or topic to practice below.</p>}
     <nav className="course-filter" aria-label="Programming language">
       {languages.map(item => <Link className="button secondary" aria-current={item.id === course.id ? 'page' : undefined}
-        key={item.id} to={path(item.id, '')} onClick={() => select(item.id)}>{item.name}</Link>)}
+        key={item.id} to={path(item.id, '')} onClick={() => select(item.id)}>
+        <span className={`course-mark mark-${item.id}`} aria-hidden="true"><CourseMark id={item.id} size={16} /></span>{item.name}</Link>)}
     </nav>
 
     <div className="practice-layout">
@@ -165,18 +169,19 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
             <h2 id="quiz-config">{mode === 'daily' ? 'Daily Challenge' : modeTitle}</h2>
             <p>{modeDescription}</p>
           </div>
+          <p className="practice-availability" role="status">{failed ? 'Practice history could not be loaded.' : !bank || (adaptive && !model) ? 'Loading questions…' :
+            mode === 'revision' && !due.length ? 'No revision is due. The next due questions will appear here.' :
+              `${adaptive ? planned.length : available.length} available · ${planned.length} of ${size} requested questions in this quiz.`}</p>
           {!quickEntry && <>
-            <div className="practice-fields">{modeField}{topicField}{sizeField}</div>
-            <details className="filter-details" open>
-              <summary><SlidersHorizontal size={16} aria-hidden="true" /> More filters</summary>
+            <div className="practice-fields">{scope && modeField}{topicField}{sizeField}</div>
+            <details className="filter-details" open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}>
+              <summary><SlidersHorizontal size={16} aria-hidden="true" /> More filters
+                {activeFilters > 0 && <span className="filter-count" aria-label={`${activeFilters} active filters`}>{activeFilters}</span>}</summary>
               <div className="practice-fields">
                 {difficultyField}{formatField}{statusField}{mode === 'mock' && minutesField}
               </div>
             </details>
           </>}
-          <p role="status">{failed ? 'Practice history could not be loaded.' : !bank || (adaptive && !model) ? 'Loading questions…' :
-            mode === 'revision' && !due.length ? 'No revision is due. The next due questions will appear here.' :
-              `${adaptive ? planned.length : available.length} available · ${planned.length} of ${size} requested questions in this quiz.`}</p>
           {mode === 'mock' ? <p className="muted">Practice only · no verified XP. A timer keeps running if you leave. Feedback and explanations appear after you submit.</p> :
             <p className="muted">Practice works offline. Competitive XP requires a server-issued session{!evidenceEnabled ? '; extended evidence sync is unavailable in this build' : ''}.</p>}
           {mode === 'daily' && <p className="muted">Looking for the Daily Quiz? <Link className="text-link" to="/library">Find scheduled quizzes in the quiz library</Link>.</p>}

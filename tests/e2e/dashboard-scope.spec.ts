@@ -25,6 +25,7 @@ test('Home resumes the unfinished C quiz by ID even when Python is the selected 
 test('Practice keeps filter values, reports zero eligible questions and names the active language', async ({ page }) => {
   await page.goto('/#/practice/c')
   await page.getByRole('combobox', { name: 'Questions', exact: true }).selectOption('5')
+  await page.getByText('More filters', { exact: true }).click()
   await page.getByLabel('Question format').selectOption('multiple')
   await page.getByLabel('Practice status').selectOption('bookmarked')
   // A fresh guest has no bookmarked questions, so the pool is empty.

@@ -85,6 +85,8 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
   const [mapOpen, setMapOpen] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [bookmarkBusy, setBookmarkBusy] = useState(false)
+  const [bookmarkNotice, setBookmarkNotice] = useState('')
   const writing = useRef(false)
   const bookmarking = useRef(false)
   const title = useRef<HTMLHeadingElement>(null)
@@ -186,10 +188,15 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
   async function bookmark() {
     if (bookmarking.current) return
     bookmarking.current = true
+    setBookmarkBusy(true)
+    setBookmarkNotice('')
     play('click')
-    try { await toggleBookmark(question.id) }
-    catch { setError('Could not update saved questions.') }
-    finally { bookmarking.current = false }
+    try {
+      await toggleBookmark(question.id)
+      // Only announce success after the write actually completed.
+      setBookmarkNotice(saved ? 'Removed from saved questions.' : 'Saved for later.')
+    } catch { setError('Could not update saved questions.') }
+    finally { bookmarking.current = false; setBookmarkBusy(false) }
   }
   const QuestionLayout = studioPreview ? 'div' : 'main'
   return <div className="focused" ref={screen}>
@@ -245,7 +252,8 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
               }
               setHint(!hint)
             }}><Lightbulb size={17} aria-hidden="true" /> Hint</button>}
-            {!local && !published && <button className="button quiet" aria-pressed={saved} onClick={() => void bookmark()}><Bookmark size={17} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved' : 'Save'}</button>}
+            {!local && !published && <button className="button quiet" aria-pressed={saved} aria-busy={bookmarkBusy} disabled={bookmarkBusy} onClick={() => void bookmark()}><Bookmark size={17} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} /> {bookmarkBusy ? 'Saving…' : saved ? 'Saved' : 'Save'}</button>}
+            <span className="accessible-text" role="status">{bookmarkNotice}</span>
           </div>
           <button className="button primary" disabled={pending || (!attempt && !selected.length && !(expired && published?.finish))}
             onClick={() => { if (expired && published?.finish) setFinish(true); else void (attempt ? continueQuiz() : answer(selected)) }}>

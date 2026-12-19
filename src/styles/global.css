@@ -217,6 +217,12 @@ dialog p { margin: 10px 0 18px; }
 @keyframes check-in { from { opacity: .35; transform: scale(.78); } to { opacity: 1; transform: scale(1); } }
 @keyframes modal-in { from { opacity: 0; transform: scale(.98); } }
 @keyframes nudge { 32% { transform: translateX(-2px); } 68% { transform: translateX(2px); } }
+/* Native disclosures keep their semantics; the opened content gets one short,
+   non-blocking transition instead of an abrupt jump. */
+details > summary { transition: color var(--transition-ui); }
+details[open] > :not(summary) { animation: details-in var(--transition-ui) both; }
+@keyframes details-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { details[open] > :not(summary) { animation: none; } }
 .lesson-intro { display: flex; align-items: center; gap: 13px; margin-bottom: 16px; }
 .lesson-intro p { margin-top: 3px; }
 .practice-list { overflow: clip; }
@@ -731,6 +737,7 @@ dialog { background: color-mix(in srgb, var(--surface) 96%, transparent); }
 .course-mark { display: grid; place-items: center; width: 20px; height: 20px; flex: 0 0 auto; border-radius: 5px; background: var(--primary-button); color: #fff; font: 700 10px var(--mono); }
 .course-mark.mark-python { background: #3776ab; }
 .course-mark.mark-c { background: #283593; }
+.course-mark.mark-java { background: #e76f00; }
 .course-menu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 40; width: 240px; padding: 5px; border-radius: var(--radius); box-shadow: var(--shadow-md); }
 .course-menu button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 42px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; text-align: left; }
 .course-menu button:hover { background: var(--surface-2); }

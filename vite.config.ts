@@ -13,7 +13,7 @@ export default defineConfig({
     // text does not swap metrics after first paint.
     transformIndexHtml(html, context) {
       if (!context.bundle) return html
-      const fonts = Object.keys(context.bundle).filter(file => file.endsWith('.woff2'))
+      const fonts = Object.keys(context.bundle).filter(file => /\/dm-sans-variable-latin-.*\.woff2$/.test(file))
       return {
         html,
         tags: fonts.map(file => ({
