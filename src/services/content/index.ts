@@ -1,4 +1,5 @@
-import { javaQuestions } from '../../data/java-course'
+import { javaQuestions } from '../../data/java-questions'
+import { parseInventory } from './inventory'
 import { z } from 'zod'
 import { cloudClient } from '../cloud/client'
 import { cloudConfig } from '../cloud/config'
@@ -141,7 +142,14 @@ export async function gradePublishedAnswer(run: string, questionId: string, sele
   return z.object({ selected: z.array(z.string()).min(1), correct: z.boolean(), at: z.number().int().nonnegative() }).parse(data)
 }
 
+export const questionInventorySchema = z.unknown().transform((input, context) => {
+  const value = parseInventory(input)
+  if (value) return value
+  context.addIssue({ code: 'custom', message: 'Invalid question inventory' })
+  return z.NEVER
+})
+
 export {
-  cachedQuestionInventory, loadQuestionInventory, questionInventorySchema, resetQuestionInventoryCache,
+  cachedQuestionInventory, loadQuestionInventory, resetQuestionInventoryCache,
   type QuestionInventory,
 } from './inventory'

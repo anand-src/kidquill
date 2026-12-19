@@ -81,18 +81,26 @@ test('published quiz questions refresh the student counts without double countin
   try {
     await signInStudent(page, studentEmail)
     await page.goto('/#/')
-    await expect(page.getByText('440 unique questions across C Programming (340) and Python Programming (100).')).toBeVisible()
+    const original = '10440 unique questions across C Programming (340), Python Programming (100) and Java Programming (10000).'
+    const published = '10441 unique questions across C Programming (341), Python Programming (100) and Java Programming (10000).'
+    const reloadInventory = async () => {
+      const refreshed = page.waitForResponse(response => response.url().endsWith('/rpc/kidquill_question_inventory') &&
+        response.request().method() === 'POST' && response.ok())
+      await page.reload()
+      await refreshed
+    }
+    await expect(page.getByText(original)).toBeVisible()
     await fixture.database.query(`insert into public.kidquill_studio_versions(kind,content_id,version,state,payload,published_at)
       values('quiz','count-published',1,'published',$1,clock_timestamp())`, [quiz('count-published', 'c-count-new')])
-    await page.reload()
-    await expect(page.getByText('441 unique questions across C Programming (341) and Python Programming (100).')).toBeVisible()
+    await reloadInventory()
+    await expect(page.getByText(published)).toBeVisible()
     // A draft is not learner content and must not change the count.
     await fixture.database.query(`insert into public.kidquill_studio_versions(kind,content_id,version,state,payload)
       values('quiz','count-draft',1,'draft',$1)`, [quiz('count-draft', 'c-count-draft')])
-    await page.reload()
-    await expect(page.getByText('441 unique questions across C Programming (341) and Python Programming (100).')).toBeVisible()
+    await reloadInventory()
+    await expect(page.getByText(published)).toBeVisible()
     await fixture.database.query("update public.kidquill_studio_versions set state='archived' where content_id='count-published'")
-    await page.reload()
-    await expect(page.getByText('440 unique questions across C Programming (340) and Python Programming (100).')).toBeVisible()
+    await reloadInventory()
+    await expect(page.getByText(original)).toBeVisible()
   } finally { await fixture.close() }
 })
