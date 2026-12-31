@@ -279,11 +279,11 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
             const current = index === session.index
              const state = current ? 'is-current' : answered && !published?.assessment ? (answered.correct ? 'is-correct' : 'is-wrong') : ''
              return <li key={`${id}/${index}`}><span className={`map-cell ${state}`} aria-current={current ? 'step' : undefined}
-               aria-label={`Question ${index + 1}${current ? ', current' : answered ? published?.assessment ? ', answered' : answered.correct ? ', correct' : ', incorrect' : ', not answered'}`}>{index + 1}{answered && published?.assessment && ' ✓'}</span></li>
+               aria-label={`Question ${index + 1}${current ? ', current' : answered ? published?.assessment ? ', answered' : answered.correct ? ', correct' : ', incorrect' : ', not answered'}`}>{index + 1}{answered && published?.assessment && <Check size={14} aria-hidden="true" />}</span></li>
           })}</ol>
           <ul className="quiz-map-legend">
             <li><span className="is-current" /> Current</li>
-             {published?.assessment ? <li>✓ Answered</li> : <><li><span className="is-correct" /> Correct</li><li><span className="is-wrong" /> Incorrect</li></>}
+             {published?.assessment ? <li><Check size={14} aria-hidden="true" /> Answered</li> : <><li><span className="is-correct" /> Correct</li><li><span className="is-wrong" /> Incorrect</li></>}
             <li><span /> Not answered</li>
           </ul>
           <p>{timeLeft !== undefined ? 'This quiz is timed. Answers are locked once submitted.' : 'Questions stay in order. Exit to save and resume later.'}</p>

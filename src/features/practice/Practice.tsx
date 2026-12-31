@@ -15,7 +15,6 @@ import { useLearningModel, type LearningProps } from '../adaptive/use-learning-m
 import { startVerifiedAdaptiveSession, startVerifiedSession } from '../gamification/session'
 import { istDate } from '../gamification/engine/time'
 import { postponeRevision, startMockTest } from '../../services/database'
-import { evidenceEnabled } from '../../services/database/evidence'
 import { attemptHistory, difficulties, filterQuestions, modes, questionFormats, sessionLabel, spreadTopics, topicTitle } from './engine'
 import { useQuestionInventory } from '../shared/use-question-inventory'
 
@@ -170,8 +169,8 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
             <p>{modeDescription}</p>
           </div>
           <p className="practice-availability" role="status">{failed ? 'Practice history could not be loaded.' : !bank || (adaptive && !model) ? 'Loading questions…' :
-            mode === 'revision' && !due.length ? 'No revision is due. The next due questions will appear here.' :
-              `${adaptive ? planned.length : available.length} available · ${planned.length} of ${size} requested questions in this quiz.`}</p>
+            mode === 'revision' && !due.length ? 'No revision due right now.' :
+              `${adaptive ? planned.length : available.length} available · ${planned.length} in this quiz`}</p>
           {!quickEntry && <>
             <div className="practice-fields">{scope && modeField}{topicField}{sizeField}</div>
             <details className="filter-details" open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}>
@@ -182,9 +181,9 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
               </div>
             </details>
           </>}
-          {mode === 'mock' ? <p className="muted">Practice only · no verified XP. A timer keeps running if you leave. Feedback and explanations appear after you submit.</p> :
-            <p className="muted">Practice works offline. Competitive XP requires a server-issued session{!evidenceEnabled ? '; extended evidence sync is unavailable in this build' : ''}.</p>}
-          {mode === 'daily' && <p className="muted">Looking for the Daily Quiz? <Link className="text-link" to="/library">Find scheduled quizzes in the quiz library</Link>.</p>}
+          {mode === 'mock' ? <p className="muted">Practice only · no verified XP. The timer keeps running if you leave.</p> :
+            <p className="muted">Works offline. Progress saves on this device.</p>}
+          {mode === 'daily' && <p className="muted">Looking for the Daily Quiz? <Link className="text-link" to="/library">Open the quiz library</Link>.</p>}
           <div className="start-row"><button className="button primary" disabled={busy || !planned.length} onClick={startPlan}>
             {busy ? 'Opening quiz…' : mode === 'daily' ? 'Start Challenge' : mode === 'mock' ? 'Start Mock Test' : 'Start Practice'} <ArrowRight size={17} />
           </button>
@@ -222,7 +221,7 @@ function PracticePlanner({ sessions, lessons, language, saved, scope, mode, init
         </section>}
 
         {bank && !scope && <section aria-labelledby="practice-modes-heading">
-          <div className="section-title"><h2 id="practice-modes-heading">How do you want to practise?</h2></div>
+          <div className="section-title"><h2 id="practice-modes-heading">Practice modes</h2></div>
           <div className="mode-grid">{modes.map((item, index) => {
             const Icon = modeIcons[index]
             return <Link className="mode-card" key={item.id} to={path(course.id, '', item.id)}>

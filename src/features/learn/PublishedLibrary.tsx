@@ -236,7 +236,7 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
   return <div className="roadmap library-page">
     <header className="page-heading with-art">
       <div><Link className="text-link" to="/practice">Back to Practice</Link>
-        <h1>Quiz library</h1><p>Daily quizzes, Java exercises and every practice set in one place.</p></div>
+        <h1>Quiz library</h1><p>Daily quizzes and practice sets.</p></div>
       <Illustration name="books" size={96} className="library-art" />
     </header>
 

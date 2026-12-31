@@ -81,8 +81,8 @@ test('published quiz questions refresh the student counts without double countin
   try {
     await signInStudent(page, studentEmail)
     await page.goto('/#/')
-    const original = '10440 unique questions across C Programming (340), Python Programming (100) and Java Programming (10000).'
-    const published = '10441 unique questions across C Programming (341), Python Programming (100) and Java Programming (10000).'
+    const original = '10,440 questions · C (340) · Python (100) · Java (10,000)'
+    const published = '10,441 questions · C (341) · Python (100) · Java (10,000)'
     const reloadInventory = async () => {
       const refreshed = page.waitForResponse(response => response.url().endsWith('/rpc/kidquill_question_inventory') &&
         response.request().method() === 'POST' && response.ok())

@@ -23,7 +23,7 @@ export function GuestAccountPrompt() {
   return <section className="guest-prompt" aria-label="Account">
     <div>
       <strong>Keep your learning progress</strong>
-      <p>Create a free account to synchronize supported activity across devices. Guest practice stays available without one.</p>
+      <p>Sync your progress across devices. Practice works without an account, too.</p>
     </div>
     <div className="guest-prompt-actions">
       <Link className="button primary" to="/sign-up">Create account</Link>

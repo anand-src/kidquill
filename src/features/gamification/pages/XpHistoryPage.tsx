@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, History, Zap } from 'lucide-react'
 import { Illustration } from '../../../components/Illustration'
 import { useAccount } from '../../../services/cloud/account'
+import { resolveCourse } from '../../../data/curriculum'
 import { readXpHistory, type XpHistory } from '../api'
 import { rewardLabel } from '../engine/rewards'
 import { Avatar } from '../components/Bits'
@@ -13,12 +14,23 @@ function istTime(value: string) {
   return new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
 }
 
+function courseShort(id?: string | null) {
+  if (!id || id === 'all') return ''
+  return resolveCourse(id).name.replace(' Programming', '')
+}
+
 export default function XpHistoryPage() {
   const user = useAccount(state => state.user)
   const profile = useGamification(state => state.profile)
   const [history, setHistory] = useState<XpHistory>()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [language, setLanguage] = useState('all')
+  // Options come from the entries that actually exist, so Java appears as soon
+  // as a Java reward is loaded instead of being a hard-coded guess.
+  const availableLanguages = useMemo(() => [...new Set((history?.entries ?? [])
+    .flatMap(entry => entry.type === 'question' && entry.language ? [entry.language] : []))], [history])
+  const visibleEntries = history?.entries.filter(entry => language === 'all' || entry.language === language) ?? []
 
   useEffect(() => {
     if (!user) return
@@ -62,12 +74,18 @@ export default function XpHistoryPage() {
       <p>Answer questions in a registered course while signed in. Rewards are verified by the server and appear here.</p>
       <Link className="button primary" to="/learn">Start learning</Link>
     </section> : <>
+      {availableLanguages.length > 1 && <div className="segmented xp-language-filter" role="group" aria-label="Filter XP history by programming language">
+        <button type="button" aria-pressed={language === 'all'} onClick={() => setLanguage('all')}>All</button>
+        {availableLanguages.map(id => <button key={id} type="button" aria-pressed={language === id} onClick={() => setLanguage(id)}>{courseShort(id)}</button>)}
+      </div>}
+      {language !== 'all' && <p className="muted xp-filter-note">Showing {courseShort(language)} rewards in the history loaded so far{history.hasMore ? '. Load more to include older entries.' : '.'}</p>}
+      {!visibleEntries.length && <p className="muted" role="status">No {courseShort(language)} rewards are loaded on this page. Load more history or choose All.</p>}
       <ul className="data-list" aria-label="XP transactions">
-        {history.entries.map(entry => <li key={entry.id}>
+        {visibleEntries.map(entry => <li key={entry.id}>
           <Avatar name={profile?.username ?? 'You'} avatarKey={profile?.avatarKey}
             avatarPath={profile?.avatarPath} avatarUpdatedAt={profile?.avatarUpdatedAt} />
           <span className="grow">
-            <strong>{entry.type === 'question' ? `${entry.language === 'python' ? 'Python' : 'C'} correct answer` : entry.detail || rewardLabel(entry.type, entry.points)}</strong>
+            <strong>{entry.type === 'question' ? `${courseShort(entry.language)} correct answer` : entry.detail || rewardLabel(entry.type, entry.points)}</strong>
             <span className="muted">{istTime(entry.at)}{entry.questionId ? ` · ${entry.questionId}` : ''}</span>
           </span>
           <span className={`status-badge ${entry.points >= 0 ? 'ok' : 'bad'}`}>{entry.points >= 0 ? '+' : ''}{entry.points} XP</span>

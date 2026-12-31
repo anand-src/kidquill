@@ -9,6 +9,7 @@ import { authRedirect as redirectFor, cloudClient as clientFor, workspaceAuthKey
 import { cloudConfig } from './config'
 import { startSync } from './sync'
 import { normalizeDisplayName } from '../../lib/profile'
+import { suppressOneTap } from '../../features/auth/one-tap'
 import { markPendingWelcome } from '../../features/auth/session-flags'
 
 export type { PendingVerification, VerificationPurpose } from './account-state'
@@ -285,6 +286,8 @@ function createAccountWorkspace(workspace: AuthWorkspace) {
     const auth = (await cloudClient()).auth
     signingOut = true
     persistVerification(null)
+    // An explicit sign-out must not be followed by an automatic One Tap login.
+    suppressOneTap()
     acceptSession(null)
     useAccount.setState({ ready: false })
     try {

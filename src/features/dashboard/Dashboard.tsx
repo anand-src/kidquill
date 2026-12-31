@@ -51,14 +51,14 @@ export function Dashboard({ sessions, pending = false }: { sessions: Session[]; 
   const count = (course: typeof courses[number]) => inventory?.byLanguage[course.id] ?? course.total
   const totalCount = inventory && courses.every(course => inventory.byLanguage[course.id] !== undefined)
     ? inventory.total : courses.reduce((sum, course) => sum + count(course), 0)
-  const countList = courses.map(course => `${course.name} (${count(course)})`)
-  const countSummary = countList.length > 1 ? `${countList.slice(0, -1).join(', ')} and ${countList.at(-1)}` : countList[0]
+  const fmt = (n: number) => n.toLocaleString('en-IN')
+  const countSummary = courses.map(course => `${course.name.replace(' Programming', '')} (${fmt(count(course))})`).join(' · ')
   const greeting = firstName ? `Hi, ${firstName}` : 'Welcome to Kidquill'
   return <div className="dashboard quiz-home">
     <header className="home-intro">
       <div className="home-greeting">
         <h1>{greeting}</h1>
-        <p>{totalCount} unique questions across {countSummary}.</p>
+        <p>{fmt(totalCount)} questions · {countSummary}</p>
       </div>
     </header>
 

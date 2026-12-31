@@ -18,6 +18,17 @@ const periods: { id: LeaderboardPeriod; label: string }[] = [
 const languages: { id: LeaderboardLanguage; label: string }[] = [
   { id: 'overall', label: 'Overall' }, { id: 'c', label: 'C' }, { id: 'python', label: 'Python' },
 ]
+// Java appears only when the deployed RPC accepts it and real Java XP exists.
+// The competitive allowlist and Java question seeds may not be deployed yet,
+// so probe once and hide the option rather than offering an always-empty board.
+let javaSupported: boolean | undefined
+let javaProbe: Promise<boolean> | undefined
+function probeJavaLeaderboard(): Promise<boolean> {
+  if (javaSupported !== undefined) return Promise.resolve(javaSupported)
+  javaProbe ??= readLeaderboard('all', 'java', 1, 0)
+    .then(page => { javaSupported = page.total > 0; return javaSupported }, () => { javaSupported = false; return false })
+  return javaProbe
+}
 const pageSize = 25
 
 export default function LeaderboardPage() {
@@ -34,6 +45,14 @@ export default function LeaderboardPage() {
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [now, setNow] = useState(Date.now())
+  const [javaAvailable, setJavaAvailable] = useState(() => javaSupported === true)
+
+  useEffect(() => {
+    let active = true
+    void probeJavaLeaderboard().then(value => { if (active) setJavaAvailable(value) })
+    return () => { active = false }
+  }, [])
+  const languageOptions = javaAvailable ? [...languages, { id: 'java' as const, label: 'Java' }] : languages
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000)
@@ -79,7 +98,7 @@ export default function LeaderboardPage() {
       <div>
         <span className="eyebrow accent-text"><Trophy size={13} aria-hidden="true" /> LEADERBOARD</span>
         <h1>Learn, earn and compete</h1>
-        <p>Rankings use verified XP earned through server-checked practice. Weekly and monthly boards reset by time period; lifetime XP is never removed.</p>
+        <p>Verified XP rankings. Weekly boards reset; all-time never does.</p>
       </div>
       <Illustration name="trophy" size={112} />
     </header>
@@ -88,12 +107,12 @@ export default function LeaderboardPage() {
         {periods.map(item => <button key={item.id} type="button" aria-pressed={period === item.id} onClick={() => setPeriod(item.id)}>{item.label}</button>)}
       </div>
       <div className="segmented" role="group" aria-label="Programming language">
-        {languages.map(item => <button key={item.id} type="button" aria-pressed={language === item.id} onClick={() => setLanguage(item.id)}>{item.label}</button>)}
+        {languageOptions.map(item => <button key={item.id} type="button" aria-pressed={language === item.id} onClick={() => setLanguage(item.id)}>{item.label}</button>)}
       </div>
     </div>
     <div className="leaderboard-toolbar">
       <span className="leaderboard-note"><CalendarClock size={13} aria-hidden="true" /> {heading}{remaining ? ` · ends in ${remaining.label}` : ' · no reset'}</span>
-      <span className="leaderboard-note"><Globe2 size={13} aria-hidden="true" /> Competition time: {COMPETITION_TIME_ZONE_LABEL}. Weeks start Monday 00:00 IST.</span>
+      <span className="leaderboard-note"><Globe2 size={13} aria-hidden="true" /> {COMPETITION_TIME_ZONE_LABEL} · weeks start Monday</span>
     </div>
     {error && <p role="alert" className="error-text">{error} <button className="button quiet" onClick={() => setReload(value => value + 1)}>Retry</button></p>}
     {loading && !board ? <p role="status">Loading rankings…</p> : board && <>

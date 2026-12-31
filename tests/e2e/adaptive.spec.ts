@@ -6,7 +6,7 @@ import { checkAnswer, openCoreQuiz } from './quiz-fixtures'
 test('starts a diagnostic, retains an offline answer and reports first-answer evidence', async ({ page, context }) => {
   await page.goto('/#/adaptive?mode=mixed')
   await page.getByRole('combobox', { name: 'Questions', exact: true }).selectOption('10')
-  await expect(page.getByText('10 of 10 requested questions', { exact: false })).toBeVisible()
+  await expect(page.getByText('10 in this quiz', { exact: false })).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))

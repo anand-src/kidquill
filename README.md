@@ -32,9 +32,9 @@ Guest learning data belongs to the current browser profile and site origin. The 
 
 Copy [`.env.example`](.env.example) to `.env.local` and supply the verified project's URL and **publishable** key. Leave both blank for guest-only operation. Never put a service-role key in `VITE_*`. Account setup, migration commands, and rollback are in [Database](docs/DATABASE.md) and [Security](docs/SECURITY.md). Hosted Supabase was not linked or changed in this workspace.
 
-Sign in through **Account**. Supported guest practice and bookmarks are copied only after explicit transfer confirmation. A transfer never removes the guest copy. Published quizzes use a separate, version-pinned grading protocol; see [Content versioning](docs/CONTENT_VERSIONING.md).
+Sign in through **Account**. Supported guest practice and bookmarks are copied only after explicit transfer confirmation. A transfer never removes the guest copy. Published quizzes use a separate, version-pinned grading protocol.
 
-Open **Practice → Published quizzes** to see Studio releases. Owners use [Kidquill Studio](docs/STUDIO_ADMIN_GUIDE.md) to import, review and publish. The 34 authored lessons are archived; old lesson links open the corresponding topic in Practice, and historical records remain compatible with older backups. See [Quiz First release notes](docs/RELEASE_V1_5_0.md).
+Open **Practice → Published quizzes** to see Studio releases. Owners use [Kidquill Studio](docs/STUDIO_ADMIN_GUIDE.md) to import, review and publish. The 34 authored lessons are archived; old lesson links open the corresponding topic in Practice, and historical records remain compatible with older backups.
 
 ## Release preparation
 
@@ -42,7 +42,7 @@ The repository (`anand-src/kidquill`, branch `master`) and the proposed Vercel p
 
 Production must be built with the public Supabase URL and publishable key so dynamic publishing and accounts work. A guest-only build is intentional only for previews or offline demos. Never put a service-role key, secret key or database password in a `VITE_*` variable.
 
-Public email registration still needs an approved custom SMTP provider and a verified sending domain. See [Email delivery](docs/EMAIL_DELIVERY.md). Do not disable email confirmation as a workaround.
+Public email registration still needs an approved custom SMTP provider and a verified sending domain. Do not disable email confirmation as a workaround.
 
 ## Verification
 
@@ -66,10 +66,5 @@ Set `CC` to a GCC-compatible C compiler if `gcc` is not on PATH. If no compiler 
 
 ## Project documents
 
-- [PRD](docs/PRD.md) · [Roadmap](docs/ROADMAP.md) · [Architecture](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN_SYSTEM.md)
-- [Database](docs/DATABASE.md) · [Security](docs/SECURITY.md) · [Curriculum](docs/CURRICULUM.md) · [Changelog](docs/CHANGELOG.md)
-- [Studio guide](docs/STUDIO_ADMIN_GUIDE.md) · [Question imports](docs/QUESTION_IMPORT_SCHEMA.md) · [Phase 7 report](docs/PHASE_7_REPORT.md) · [Phase 7.1 release preparation](docs/PHASE_7_1_REPORT.md)
-- [Deployment](docs/DEPLOYMENT.md) · [Email delivery](docs/EMAIL_DELIVERY.md) · [Studio security](docs/STUDIO_SECURITY.md)
-- [Question bank validation](docs/QUESTION_BANK.md) · [QA report and limitations](docs/QA_REPORT.md) · [Performance report](docs/PERFORMANCE.md)
-- [Screenshots](artifacts/screenshots/) · [Vitest results](artifacts/test-reports/vitest.json) · [Playwright results](artifacts/test-reports/playwright.json)
-- [Previous CodeQuiz visual and browser verification](docs/PHASE_2_QA.md) · [Previous animation and performance report](docs/PHASE_2_PERFORMANCE.md)
+- [Database](docs/DATABASE.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Curriculum](docs/CURRICULUM.md)
+- [Studio guide](docs/STUDIO_ADMIN_GUIDE.md) · [Question imports](docs/QUESTION_IMPORT_SCHEMA.md) · [Publishing](docs/QUIZ_PUBLISHING_GUIDE.md) · [Changelog](docs/CHANGELOG.md)

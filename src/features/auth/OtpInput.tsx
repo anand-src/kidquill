@@ -39,6 +39,7 @@ export function OtpInput({ value, onChange, disabled, label }: {
       key={index}
       ref={element => { refs.current[index] = element }}
       inputMode="numeric"
+      spellCheck={false}
       pattern="[0-9]*"
       autoComplete={index === 0 ? 'one-time-code' : 'off'}
       value={digit}

@@ -50,7 +50,7 @@ describe('question inventory on Home and Practice', () => {
       .topics.reduce((sum, topic) => sum + topic.questionCount, 0)
     render(<MemoryRouter><Dashboard sessions={[]} /></MemoryRouter>)
     expect(screen.getByText(
-      `${1234 + bundledJava} unique questions across C Programming (1000), Python Programming (234) and Java Programming (${bundledJava}).`)).toBeTruthy()
+      `${(1234 + bundledJava).toLocaleString('en-IN')} questions · C (1,000) · Python (234) · Java (${bundledJava.toLocaleString('en-IN')})`)).toBeTruthy()
     expect(screen.getByText(/^1000 questions · \d+ topics$/)).toBeTruthy()
     expect(screen.getByText(/^234 questions · \d+ topics$/)).toBeTruthy()
   })
@@ -61,10 +61,10 @@ describe('question inventory on Home and Practice', () => {
       .topics.reduce((sum, topic) => sum + topic.questionCount, 0)
     const total = languages.reduce((sum, language) =>
       sum + language.topics.reduce((count, topic) => count + topic.questionCount, 0), 0)
-    const summary = languages.map(language => `${language.name} (${bundled(language.id)})`)
+    const summary = languages.map(language => `${language.name.replace(' Programming', '')} (${bundled(language.id).toLocaleString('en-IN')})`)
     render(<MemoryRouter><Dashboard sessions={[]} /></MemoryRouter>)
     expect(screen.getByText(
-      `${total} unique questions across ${summary.slice(0, -1).join(', ')} and ${summary.at(-1)}.`)).toBeTruthy()
+      `${total.toLocaleString('en-IN')} questions · ${summary.join(' · ')}`)).toBeTruthy()
   })
 
   it('Practice reports published quiz questions for the scoped topic', async () => {

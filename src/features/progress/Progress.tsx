@@ -42,8 +42,8 @@ export default function Progress({ sessions, lessons }: LearningProps) {
     <div className="stats-grid progress-stats">
       {[
         { label: 'Quizzes completed', value: courseSessions.filter(session => session.status === 'complete').length },
-        { label: 'Unique questions attempted', value: history.first.size },
-        { label: 'Unique questions answered correctly', value: history.correct.size },
+        { label: 'Questions attempted', value: history.first.size },
+        { label: 'Answered correctly', value: history.correct.size },
         { label: 'Overall accuracy', value: stats.accuracy === null ? '—' : `${stats.accuracy}%` },
         { label: 'First-attempt accuracy', value: accuracy },
         { label: 'Personal practice XP', value: stats.xp, tone: 'personal' },
@@ -51,8 +51,8 @@ export default function Progress({ sessions, lessons }: LearningProps) {
         <div><strong>{item.value}</strong><small>{item.label}</small></div></div>)}
     </div>
     <p className="progress-legend">
-      Personal practice XP is stored in this browser.
-      {summary ? ` Verified account XP (${summary.xp.toLocaleString()}) is tracked separately below.` : ' Sign in to earn verified XP.'}
+      Personal XP is stored on this device.
+      {summary ? ` Verified XP (${summary.xp.toLocaleString('en-IN')}) is tracked below.` : ' Sign in to earn verified XP.'}
     </p>
     {/* A single next action for the active course; mastery, revision and
         concepts below are scoped per course so Overall stays consistent. */}
@@ -65,7 +65,7 @@ export default function Progress({ sessions, lessons }: LearningProps) {
     {!recent.length && <section className="card empty"><ListChecks size={26} /><h2>No practice yet</h2><p>Answer your first question to start tracking your progress.</p><Link className="button primary" to="/practice">Start Practice <ArrowRight size={17} /></Link></section>}
     <section className="dashboard-section" aria-labelledby="mastery-heading">
       <div className="section-heading"><h2 id="mastery-heading">Estimated topic mastery</h2>
-        <p>Uses up to 20 distinct first answers per topic. Five are needed for an estimate. Hint use changes the score; repeated answers do not.</p></div>
+        <p>From your first answers · five per topic needed.</p></div>
       {scopedLanguages.map(item => <CourseMastery key={`mastery-${item.id}`} language={item.id} sessions={sessions} lessons={lessons} />)}
     </section>
     {scopedLanguages.map(item => <CourseConcepts key={`concepts-${item.id}`} language={item.id} sessions={sessions} lessons={lessons} />)}
@@ -89,7 +89,7 @@ function CourseInsights({ language, sessions, lessons }: { language: string; ses
   if (failed) return <p role="alert">Learning estimates for {course.name} could not be loaded.</p>
   if (!model) return <p role="status">Reading {course.name} learning evidence…</p>
   return <section className="card reading-card adaptive-summary" aria-label={`${course.name} next actions`}>
-    <div><h2>Recommended next action · {course.name}</h2><p>Use your first answers to decide where to practice next.</p><Link className="text-link" to={`/practice/${course.id}?mode=mixed`}>Personalized Practice</Link></div>
+    <div><h2>Next step · {course.name}</h2><Link className="text-link" to={`/practice/${course.id}?mode=mixed`}>Start personalized practice <ArrowRight size={15} aria-hidden="true" /></Link></div>
   </section>
 }
 

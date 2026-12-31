@@ -5,12 +5,13 @@ import { AppShell } from '../components/layout/AppShell'
 import { Dashboard } from '../features/dashboard/Dashboard'
 import { readDashboardSessions, readLearning } from '../services/database'
 import { useWorkspace } from '../services/database/workspace'
-import { authStorageKey } from '../services/cloud/config'
+import { authStorageKey, oneTapEnabled } from '../services/cloud/config'
 import { isAdminPath, isDeprecatedAdminPath, adminPaths, adminRoute } from '../features/admin/routes'
 import { callbackWorkspace, isAuthPath, readAuthFragment, studentAuthPaths } from '../features/auth/routing'
 import { IntroExperience } from '../features/intro/IntroExperience'
 const AuthSuccessToast = lazy(() => import('../features/auth/AuthSuccessToast').then(module => ({ default: module.AuthSuccessToast })))
 
+const OneTapSignIn = lazy(() => import('../features/auth/OneTapSignIn').then(module => ({ default: module.OneTapSignIn })))
 const LegacyPracticeRedirect = lazy(() => import('../features/practice/routes').then(module => ({ default: module.LegacyPracticeRedirect })))
 const Practice = lazy(() => import('../features/practice/Practice'))
 const Quiz = lazy(() => import('../features/quiz/Quiz'))
@@ -64,6 +65,7 @@ export function App() {
   return <>
     <IntroExperience />
     <Workspace key={scope ?? 'guest'} />
+    {oneTapEnabled && <Suspense fallback={null}><OneTapSignIn /></Suspense>}
     {scope && <Suspense fallback={null}><AuthSuccessToast /></Suspense>}
   </>
 }
@@ -119,7 +121,7 @@ function Home() {
 }
 
 function StorageRecovery() {
-  return <><h1>Learning data could not be opened</h1><p>Check that browser storage is available, then reload. If you have a backup, you can try restoring it from Settings.</p>
+  return <><h1>Data unavailable</h1><p>Check that browser storage is available, then reload. If you have a backup, you can try restoring it from Settings.</p>
     <div className="quiz-actions"><button className="button primary" onClick={() => location.reload()}>Reload</button><Link className="button secondary" to="/settings">Open recovery settings</Link></div></>
 }
 

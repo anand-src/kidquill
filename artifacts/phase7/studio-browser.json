@@ -2,13 +2,13 @@
   "config": {
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
-      "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\node_modules\\@playwright\\test\\cli.js",
+      "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\node_modules\\@playwright\\test\\cli.js",
       "test",
       "--config",
       "playwright.studio.config.ts"
     ],
-    "configFile": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\playwright.studio.config.ts",
-    "rootDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
+    "configFile": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\playwright.studio.config.ts",
+    "rootDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -24,7 +24,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/artifacts/phase7/studio-test-results",
+        "outputDir": "C:/Users/anand/OneDrive/Desktop/Quiz/artifacts/phase7/studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -32,7 +32,7 @@
         },
         "id": "Chrome",
         "name": "Chrome",
-        "testDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
+        "testDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -40,7 +40,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/artifacts/phase7/studio-test-results",
+        "outputDir": "C:/Users/anand/OneDrive/Desktop/Quiz/artifacts/phase7/studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -48,7 +48,7 @@
         },
         "id": "Edge",
         "name": "Edge",
-        "testDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
+        "testDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -56,7 +56,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/artifacts/phase7/studio-test-results",
+        "outputDir": "C:/Users/anand/OneDrive/Desktop/Quiz/artifacts/phase7/studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -64,7 +64,7 @@
         },
         "id": "Firefox",
         "name": "Firefox",
-        "testDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
+        "testDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -72,7 +72,7 @@
         "timeout": 30000
       },
       {
-        "outputDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/artifacts/phase7/studio-test-results",
+        "outputDir": "C:/Users/anand/OneDrive/Desktop/Quiz/artifacts/phase7/studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -80,7 +80,7 @@
         },
         "id": "WebKit",
         "name": "WebKit",
-        "testDir": "C:/Users/anand/AppData/Local/Temp/opencode/kidquill-v140/tests/studio-browser",
+        "testDir": "C:/Users/anand/OneDrive/Desktop/Quiz/tests/studio-browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -92,15 +92,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\artifacts\\phase7\\studio-test-results",
+        "outputDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\artifacts\\phase7\\studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "Chrome",
-        "testDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
-        "snapshotDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "testDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
+        "snapshotDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
@@ -118,15 +118,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\artifacts\\phase7\\studio-test-results",
+        "outputDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\artifacts\\phase7\\studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "Edge",
-        "testDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
-        "snapshotDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "testDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
+        "snapshotDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
@@ -144,15 +144,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\artifacts\\phase7\\studio-test-results",
+        "outputDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\artifacts\\phase7\\studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "Firefox",
-        "testDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
-        "snapshotDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "testDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
+        "snapshotDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
@@ -169,15 +169,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\artifacts\\phase7\\studio-test-results",
+        "outputDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\artifacts\\phase7\\studio-test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "WebKit",
-        "testDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
-        "snapshotDir": "C:\\Users\\anand\\AppData\\Local\\Temp\\opencode\\kidquill-v140\\tests\\studio-browser",
+        "testDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
+        "snapshotDir": "C:\\Users\\anand\\OneDrive\\Desktop\\Quiz\\tests\\studio-browser",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
@@ -216,12 +216,12 @@
     "version": "1.65.2",
     "workers": 1,
     "webServer": {
-      "command": "npm run dev -- --host 127.0.0.1 --port 4182 --strictPort",
+      "command": "vite build --outDir artifacts/phase7/studio-build && vite preview --outDir artifacts/phase7/studio-build --host 127.0.0.1 --port 4182 --strictPort",
       "url": "http://127.0.0.1:4182",
       "env": {
         "VITE_SUPABASE_URL": "http://127.0.0.1:54322",
         "VITE_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_isolated-studio-only",
-        "VITE_SUPABASE_GOOGLE_ENABLED": "false",
+        "VITE_SUPABASE_GOOGLE_ENABLED": "true",
         "VITE_KIDQUILL_EVIDENCE_SYNC": "true"
       }
     }
@@ -233,6 +233,109 @@
       "column": 0,
       "line": 0,
       "specs": [
+        {
+          "title": "Google PKCE callbacks are bound to the initiating workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9821,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:07:13.031Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10223,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:11:35.731Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14536,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:17:33.536Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11012,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:23:04.521Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "83d3bc5e855af2f93a19-f7cb8830dd16868303fb",
+          "file": "auth-isolation.spec.ts",
+          "line": 5,
+          "column": 1
+        },
         {
           "title": "Studio credentials do not open a student session in another tab",
           "ok": true,
@@ -249,12 +352,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10378,
+                  "duration": 8501,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:23:57.729Z",
+                  "startTime": "2026-12-15T13:07:23.426Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -272,12 +375,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 12033,
+                  "duration": 9113,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:26:22.630Z",
+                  "startTime": "2026-12-15T13:11:47.020Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -295,12 +398,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 17480,
+                  "duration": 10403,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:29:01.531Z",
+                  "startTime": "2026-12-15T13:17:51.440Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -318,12 +421,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 11735,
+                  "duration": 11087,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:33:32.186Z",
+                  "startTime": "2026-12-15T13:23:15.753Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -333,7 +436,7 @@
           ],
           "id": "83d3bc5e855af2f93a19-7b184b523088b9408e14",
           "file": "auth-isolation.spec.ts",
-          "line": 5,
+          "line": 33,
           "column": 1
         },
         {
@@ -352,12 +455,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7864,
+                  "duration": 6325,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:24:08.358Z",
+                  "startTime": "2026-12-15T13:07:31.963Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -375,12 +478,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7948,
+                  "duration": 7247,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:26:35.002Z",
+                  "startTime": "2026-12-15T13:11:56.176Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -398,12 +501,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 11952,
+                  "duration": 9619,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:29:19.670Z",
+                  "startTime": "2026-12-15T13:18:01.862Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -421,12 +524,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7529,
+                  "duration": 7248,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:33:44.021Z",
+                  "startTime": "2026-12-15T13:23:26.856Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -436,7 +539,548 @@
           ],
           "id": "83d3bc5e855af2f93a19-4a46fd37c266d03efbea",
           "file": "auth-isolation.spec.ts",
-          "line": 35,
+          "line": 63,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "course-daily.spec.ts",
+      "file": "course-daily.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "manages course versions and keeps the Java course manageable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14255,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:07:38.535Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11851,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:12:03.796Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18189,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:18:11.964Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15432,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:23:34.399Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e7923ddd90b1f7392724-7f78fe0fe893a2f695ae",
+          "file": "course-daily.spec.ts",
+          "line": 41,
+          "column": 1
+        },
+        {
+          "title": "publishes a daily slot, gates it by server date and completes the linked quiz",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12371,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:07:52.855Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11055,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:12:15.678Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15328,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:18:30.177Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14994,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:23:49.897Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e7923ddd90b1f7392724-c9f6947ec95c41258fe2",
+          "file": "course-daily.spec.ts",
+          "line": 99,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "profile-onboarding.spec.ts",
+      "file": "profile-onboarding.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "requires profile completion once and enrolls the learner automatically",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7257,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:08:05.379Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6586,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:12:26.900Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "accessibility",
+                  "description": "axe audit skipped: Firefox renderer crash"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6977,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:18:45.640Z",
+                  "annotations": [
+                    {
+                      "type": "accessibility",
+                      "description": "axe audit skipped: Firefox renderer crash"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6852,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:24:05.014Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "56301b1f91b89432932a-2112a370ae6b6201e808",
+          "file": "profile-onboarding.spec.ts",
+          "line": 6,
+          "column": 1
+        },
+        {
+          "title": "profile setup never blocks account management or password recovery",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4773,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:08:12.656Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4285,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:12:33.496Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5485,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:18:52.628Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5107,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:24:11.877Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "56301b1f91b89432932a-e0a1d9c3816297546892",
+          "file": "profile-onboarding.spec.ts",
+          "line": 57,
+          "column": 1
+        },
+        {
+          "title": "published quiz questions refresh the student counts without double counting",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Chrome",
+              "projectName": "Chrome",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4982,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:08:17.464Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Edge",
+              "projectName": "Edge",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4637,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:12:37.800Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "Firefox",
+              "projectName": "Firefox",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6539,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:18:58.128Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "WebKit",
+              "projectName": "WebKit",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5542,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-15T13:24:16.996Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "56301b1f91b89432932a-33f958fbbd90e92b33e5",
+          "file": "profile-onboarding.spec.ts",
+          "line": 72,
           "column": 1
         }
       ]
@@ -453,7 +1097,7 @@
           "tags": [],
           "tests": [
             {
-              "timeout": 110000,
+              "timeout": 240000,
               "annotations": [],
               "expectedStatus": "passed",
               "projectId": "Chrome",
@@ -463,12 +1107,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 26629,
+                  "duration": 121510,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:24:16.316Z",
+                  "startTime": "2026-12-15T13:08:22.511Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -476,7 +1120,7 @@
               "status": "expected"
             },
             {
-              "timeout": 110000,
+              "timeout": 240000,
               "annotations": [],
               "expectedStatus": "passed",
               "projectId": "Edge",
@@ -486,12 +1130,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 27257,
+                  "duration": 174579,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:26:43.053Z",
+                  "startTime": "2026-12-15T13:12:42.497Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -499,7 +1143,7 @@
               "status": "expected"
             },
             {
-              "timeout": 110000,
+              "timeout": 240000,
               "annotations": [],
               "expectedStatus": "passed",
               "projectId": "Firefox",
@@ -509,12 +1153,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 42215,
+                  "duration": 158608,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:29:31.729Z",
+                  "startTime": "2026-12-15T13:19:04.744Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -522,7 +1166,7 @@
               "status": "expected"
             },
             {
-              "timeout": 110000,
+              "timeout": 240000,
               "annotations": [],
               "expectedStatus": "passed",
               "projectId": "WebKit",
@@ -532,12 +1176,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 30700,
+                  "duration": 128715,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:33:51.630Z",
+                  "startTime": "2026-12-15T13:24:22.605Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -547,7 +1191,7 @@
           ],
           "id": "7670597a110c90863cfc-03989be956b696888cde",
           "file": "publishing.spec.ts",
-          "line": 14,
+          "line": 15,
           "column": 1
         }
       ]
@@ -574,12 +1218,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 9530,
+                  "duration": 7179,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:24:42.985Z",
+                  "startTime": "2026-12-15T13:10:24.063Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -597,12 +1241,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10073,
+                  "duration": 11801,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:27:10.368Z",
+                  "startTime": "2026-12-15T13:15:37.169Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -620,12 +1264,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 22669,
+                  "duration": 8780,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:30:14.000Z",
+                  "startTime": "2026-12-15T13:21:43.404Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -643,12 +1287,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 8354,
+                  "duration": 7502,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:34:22.376Z",
+                  "startTime": "2026-12-15T13:26:31.403Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -685,12 +1329,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10820,
+                  "duration": 8473,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:24:52.662Z",
+                  "startTime": "2026-12-15T13:10:31.301Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -708,12 +1352,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 11018,
+                  "duration": 13057,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:27:20.590Z",
+                  "startTime": "2026-12-15T13:15:49.066Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -731,12 +1375,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 25824,
+                  "duration": 10221,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:30:36.823Z",
+                  "startTime": "2026-12-15T13:21:52.256Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -754,12 +1398,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 9580,
+                  "duration": 9072,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:34:30.857Z",
+                  "startTime": "2026-12-15T13:26:38.950Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -788,18 +1432,18 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10661,
+                  "duration": 7500,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:25:03.512Z",
+                  "startTime": "2026-12-15T13:10:39.791Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "Excel upload-to-preview milliseconds",
                       "contentType": "application/json",
-                      "body": "eyIxMCI6MTcwLCI1MCI6MTc4LCIxMDAiOjM2OH0="
+                      "body": "eyIxMCI6MTE4LCI1MCI6MTk4LCIxMDAiOjUwNn0="
                     }
                   ]
                 }
@@ -817,18 +1461,18 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10883,
+                  "duration": 12986,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:27:31.619Z",
+                  "startTime": "2026-12-15T13:16:02.149Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "Excel upload-to-preview milliseconds",
                       "contentType": "application/json",
-                      "body": "eyIxMCI6MTcwLCI1MCI6MjMwLCIxMDAiOjQwMX0="
+                      "body": "eyIxMCI6MjA1LCI1MCI6MzY4LCIxMDAiOjYwMH0="
                     }
                   ]
                 }
@@ -846,18 +1490,18 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 30780,
+                  "duration": 9340,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:31:02.691Z",
+                  "startTime": "2026-12-15T13:22:02.488Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "Excel upload-to-preview milliseconds",
                       "contentType": "application/json",
-                      "body": "eyIxMCI6MzEzLCI1MCI6MzgwLCIxMDAiOjk0M30="
+                      "body": "eyIxMCI6MjEyLCI1MCI6NDA0LCIxMDAiOjU0Nn0="
                     }
                   ]
                 }
@@ -875,18 +1519,18 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 8770,
+                  "duration": 7827,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:34:40.457Z",
+                  "startTime": "2026-12-15T13:26:48.034Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "Excel upload-to-preview milliseconds",
                       "contentType": "application/json",
-                      "body": "eyIxMCI6MjQ5LCI1MCI6MzIxLCIxMDAiOjM5Mn0="
+                      "body": "eyIxMCI6MjQ5LCI1MCI6NDA5LCIxMDAiOjQ2OH0="
                     }
                   ]
                 }
@@ -896,7 +1540,7 @@
           ],
           "id": "5b2659e0555fb56cf346-a2a1956ad7bc653fada9",
           "file": "release-workflows.spec.ts",
-          "line": 51,
+          "line": 53,
           "column": 1
         },
         {
@@ -915,12 +1559,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 9765,
+                  "duration": 6494,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:25:14.192Z",
+                  "startTime": "2026-12-15T13:10:47.314Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -938,12 +1582,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 9918,
+                  "duration": 10591,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:27:42.518Z",
+                  "startTime": "2026-12-15T13:16:15.178Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -961,12 +1605,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 32166,
+                  "duration": 6918,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:31:33.514Z",
+                  "startTime": "2026-12-15T13:22:11.845Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -984,12 +1628,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7280,
+                  "duration": 6640,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:34:49.240Z",
+                  "startTime": "2026-12-15T13:26:55.875Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -999,7 +1643,7 @@
           ],
           "id": "5b2659e0555fb56cf346-0e6be521831b24ecd7a6",
           "file": "release-workflows.spec.ts",
-          "line": 107,
+          "line": 109,
           "column": 1
         },
         {
@@ -1018,12 +1662,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5167,
+                  "duration": 3615,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:25:23.972Z",
+                  "startTime": "2026-12-15T13:10:53.824Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1041,12 +1685,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5882,
+                  "duration": 8109,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:27:52.455Z",
+                  "startTime": "2026-12-15T13:16:25.797Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1064,12 +1708,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 13172,
+                  "duration": 3437,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:32:05.717Z",
+                  "startTime": "2026-12-15T13:22:18.779Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1087,12 +1731,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3896,
+                  "duration": 3460,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:34:56.532Z",
+                  "startTime": "2026-12-15T13:27:02.527Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1102,7 +1746,7 @@
           ],
           "id": "5b2659e0555fb56cf346-180c977689a10c244754",
           "file": "release-workflows.spec.ts",
-          "line": 167,
+          "line": 169,
           "column": 1
         },
         {
@@ -1121,18 +1765,18 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 13786,
+                  "duration": 9401,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:25:29.162Z",
+                  "startTime": "2026-12-15T13:10:57.454Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "Studio test fixture timing in milliseconds",
                       "contentType": "application/json",
-                      "body": "eyJzdHVkaW9SZWFkeSI6MjM3NiwiZWRpdG9yUmVhZHkiOjIyMzYsImVkaXRSb3VuZFRyaXAiOjg4fQ=="
+                      "body": "eyJzdHVkaW9SZWFkeSI6MTE3NywiZWRpdG9yUmVhZHkiOjEyOTYsImVkaXRSb3VuZFRyaXAiOjE2MX0="
                     }
                   ]
                 }
@@ -1150,18 +1794,18 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 14259,
+                  "duration": 15967,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:27:58.365Z",
+                  "startTime": "2026-12-15T13:16:33.935Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "Studio test fixture timing in milliseconds",
                       "contentType": "application/json",
-                      "body": "eyJzdHVkaW9SZWFkeSI6MjM3MywiZWRpdG9yUmVhZHkiOjIxOTUsImVkaXRSb3VuZFRyaXAiOjEyMH0="
+                      "body": "eyJzdHVkaW9SZWFkeSI6MTQ3MCwiZWRpdG9yUmVhZHkiOjE0NTYsImVkaXRSb3VuZFRyaXAiOjI1Mn0="
                     }
                   ]
                 }
@@ -1179,18 +1823,18 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 21748,
+                  "duration": 10411,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:32:18.923Z",
+                  "startTime": "2026-12-15T13:22:22.229Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "Studio test fixture timing in milliseconds",
                       "contentType": "application/json",
-                      "body": "eyJzdHVkaW9SZWFkeSI6NDA2MCwiZWRpdG9yUmVhZHkiOjQ1MTQsImVkaXRSb3VuZFRyaXAiOjExMn0="
+                      "body": "eyJzdHVkaW9SZWFkeSI6MTUwNiwiZWRpdG9yUmVhZHkiOjE0MDcsImVkaXRSb3VuZFRyaXAiOjEyNX0="
                     }
                   ]
                 }
@@ -1208,18 +1852,18 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10614,
+                  "duration": 9391,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:35:00.443Z",
+                  "startTime": "2026-12-15T13:27:06.008Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "Studio test fixture timing in milliseconds",
                       "contentType": "application/json",
-                      "body": "eyJzdHVkaW9SZWFkeSI6MTUwNiwiZWRpdG9yUmVhZHkiOjE2NTIsImVkaXRSb3VuZFRyaXAiOjk4fQ=="
+                      "body": "eyJzdHVkaW9SZWFkeSI6MTI2NCwiZWRpdG9yUmVhZHkiOjEzMTgsImVkaXRSb3VuZFRyaXAiOjk4fQ=="
                     }
                   ]
                 }
@@ -1229,7 +1873,7 @@
           ],
           "id": "5b2659e0555fb56cf346-f45ec9c9f8a0b2ea1c9e",
           "file": "release-workflows.spec.ts",
-          "line": 190,
+          "line": 192,
           "column": 1
         }
       ]
@@ -1256,12 +1900,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 21716,
+                  "duration": 15564,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:25:42.990Z",
+                  "startTime": "2026-12-15T13:11:06.948Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1279,12 +1923,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 22657,
+                  "duration": 27138,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:28:12.741Z",
+                  "startTime": "2026-12-15T13:16:50.048Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1302,12 +1946,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 28722,
+                  "duration": 16162,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:32:40.720Z",
+                  "startTime": "2026-12-15T13:22:32.697Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1325,12 +1969,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 17277,
+                  "duration": 17458,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:35:11.104Z",
+                  "startTime": "2026-12-15T13:27:15.447Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1340,11 +1984,11 @@
           ],
           "id": "64bdea7002f9c9cea9f4-2c1dbb4c0157ffc38e76",
           "file": "studio.spec.ts",
-          "line": 8,
+          "line": 9,
           "column": 1
         },
         {
-          "title": "syncs lesson progress, hints and an offline adaptive attempt across isolated profiles",
+          "title": "retains archived objectives, syncs hints and preserves an offline adaptive attempt",
           "ok": true,
           "tags": [],
           "tests": [
@@ -1359,12 +2003,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 16185,
+                  "duration": 8793,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:26:04.728Z",
+                  "startTime": "2026-12-15T13:11:22.534Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1382,12 +2026,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 23501,
+                  "duration": 11672,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:28:35.414Z",
+                  "startTime": "2026-12-15T13:17:17.219Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1405,12 +2049,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 20610,
+                  "duration": 8998,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:33:09.461Z",
+                  "startTime": "2026-12-15T13:22:48.872Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1428,12 +2072,12 @@
                   "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 13838,
+                  "duration": 11861,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-11T10:35:28.402Z",
+                  "startTime": "2026-12-15T13:27:32.920Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1441,9 +2085,9 @@
               "status": "expected"
             }
           ],
-          "id": "64bdea7002f9c9cea9f4-2332c9847c13c95a5d9e",
+          "id": "64bdea7002f9c9cea9f4-8c29b89f5c0a218c13bb",
           "file": "studio.spec.ts",
-          "line": 111,
+          "line": 121,
           "column": 1
         }
       ]
@@ -1451,9 +2095,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-11T10:23:56.356Z",
-    "duration": 706626.811,
-    "expected": 44,
+    "startTime": "2026-12-15T13:06:59.436Z",
+    "duration": 1247561.7389999998,
+    "expected": 68,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

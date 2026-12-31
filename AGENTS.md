@@ -24,6 +24,7 @@ Tests: Vitest + Testing Library + fake-indexeddb + Playwright.
 - Do not add a question unless the answer can be defended.
 
 ## UI rules
+- Apply the `anti-ai-ui-design` skill (`.opencode/skill/anti-ai-ui-design/SKILL.md`) to all UI build/redesign/review work and audit against its 10 rules before delivery. Where it conflicts with the Kidquill rules below (48px targets, tokens-only, reduced motion, icon+text feedback), the Kidquill rules win.
 - Design tokens only (CSS variables); no ad-hoc hex values in components.
 - Inter for UI, JetBrains Mono for code. Code blocks scroll horizontally inside their own container.
 - One question per screen. Never auto-advance; the learner controls Continue.
