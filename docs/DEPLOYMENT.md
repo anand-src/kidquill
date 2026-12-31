@@ -70,6 +70,8 @@ Vite inlines every `VITE_*` value into the browser bundle. These values are publ
 | `VITE_SUPABASE_URL` | `https://xjnjusihusezvrkskvle.supabase.co` | Required for accounts and dynamic publishing. |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | The project publishable key (`sb_publishable_…`) | Public by design. Never use a secret key. |
 | `VITE_SUPABASE_GOOGLE_ENABLED` | `false` | Set `true` only after Google OAuth is configured and verified for the production redirect URLs. |
+| `VITE_GOOGLE_CLIENT_ID` | The public Google Web client ID | Enables One Tap when Supabase Auth is configured. Blank keeps One Tap off. See [Google One Tap](GOOGLE_ONE_TAP.md). |
+| `VITE_GOOGLE_ONE_TAP_ENABLED` | `true` (default) | Optional pause switch for One Tap. |
 | `VITE_KIDQUILL_EVIDENCE_SYNC` | `false` until Phase 5 hosted acceptance; then `true` | Enables signed-in evidence sync. Do not enable before acceptance. |
 | `VITE_KIDQUILL_PUBLICATION_TIMEZONE` | `Asia/Kolkata` | IANA timezone used for daily-quiz eligibility. |
 
@@ -98,7 +100,7 @@ Confirm the expected public Supabase configuration in the built bundle. The proj
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy`: camera, microphone, geolocation, payment and USB disabled.
 
-If the Supabase project changes, update the `connect-src` host in `vercel.json`. If Google OAuth is enabled, no extra `connect-src` entry is needed for the top-level redirect, but the Supabase redirect allowlist must be updated.
+If the Supabase project changes, update the `connect-src` host in `vercel.json`. The Google OAuth redirect needs no extra `connect-src` entry, but Google One Tap loads the official SDK from `accounts.google.com`, so `script-src`, `frame-src`, `img-src`, `style-src` and `connect-src` include that origin and `font-src` includes `fonts.gstatic.com`. The Supabase redirect allowlist must be updated separately.
 
 ## Authentication redirects
 

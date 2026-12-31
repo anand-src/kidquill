@@ -85,6 +85,8 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
   const [mapOpen, setMapOpen] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [bookmarkBusy, setBookmarkBusy] = useState(false)
+  const [bookmarkNotice, setBookmarkNotice] = useState('')
   const writing = useRef(false)
   const bookmarking = useRef(false)
   const title = useRef<HTMLHeadingElement>(null)
@@ -186,10 +188,15 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
   async function bookmark() {
     if (bookmarking.current) return
     bookmarking.current = true
+    setBookmarkBusy(true)
+    setBookmarkNotice('')
     play('click')
-    try { await toggleBookmark(question.id) }
-    catch { setError('Could not update saved questions.') }
-    finally { bookmarking.current = false }
+    try {
+      await toggleBookmark(question.id)
+      // Only announce success after the write actually completed.
+      setBookmarkNotice(saved ? 'Removed from saved questions.' : 'Saved for later.')
+    } catch { setError('Could not update saved questions.') }
+    finally { bookmarking.current = false; setBookmarkBusy(false) }
   }
   const QuestionLayout = studioPreview ? 'div' : 'main'
   return <div className="focused" ref={screen}>
@@ -245,7 +252,8 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
               }
               setHint(!hint)
             }}><Lightbulb size={17} aria-hidden="true" /> Hint</button>}
-            {!local && !published && <button className="button quiet" aria-pressed={saved} onClick={() => void bookmark()}><Bookmark size={17} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved' : 'Save'}</button>}
+            {!local && !published && <button className="button quiet" aria-pressed={saved} aria-busy={bookmarkBusy} disabled={bookmarkBusy} onClick={() => void bookmark()}><Bookmark size={17} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} /> {bookmarkBusy ? 'Saving…' : saved ? 'Saved' : 'Save'}</button>}
+            <span className="accessible-text" role="status">{bookmarkNotice}</span>
           </div>
           <button className="button primary" disabled={pending || (!attempt && !selected.length && !(expired && published?.finish))}
             onClick={() => { if (expired && published?.finish) setFinish(true); else void (attempt ? continueQuiz() : answer(selected)) }}>
@@ -271,11 +279,11 @@ export function QuestionScreen({ session, question, saved, finishesTopic, local,
             const current = index === session.index
              const state = current ? 'is-current' : answered && !published?.assessment ? (answered.correct ? 'is-correct' : 'is-wrong') : ''
              return <li key={`${id}/${index}`}><span className={`map-cell ${state}`} aria-current={current ? 'step' : undefined}
-               aria-label={`Question ${index + 1}${current ? ', current' : answered ? published?.assessment ? ', answered' : answered.correct ? ', correct' : ', incorrect' : ', not answered'}`}>{index + 1}{answered && published?.assessment && ' ✓'}</span></li>
+               aria-label={`Question ${index + 1}${current ? ', current' : answered ? published?.assessment ? ', answered' : answered.correct ? ', correct' : ', incorrect' : ', not answered'}`}>{index + 1}{answered && published?.assessment && <Check size={14} aria-hidden="true" />}</span></li>
           })}</ol>
           <ul className="quiz-map-legend">
             <li><span className="is-current" /> Current</li>
-             {published?.assessment ? <li>✓ Answered</li> : <><li><span className="is-correct" /> Correct</li><li><span className="is-wrong" /> Incorrect</li></>}
+             {published?.assessment ? <li><Check size={14} aria-hidden="true" /> Answered</li> : <><li><span className="is-correct" /> Correct</li><li><span className="is-wrong" /> Incorrect</li></>}
             <li><span /> Not answered</li>
           </ul>
           <p>{timeLeft !== undefined ? 'This quiz is timed. Answers are locked once submitted.' : 'Questions stay in order. Exit to save and resume later.'}</p>

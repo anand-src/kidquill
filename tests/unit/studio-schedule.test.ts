@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { validateDocument, type Document } from '../../src/features/studio/engine/content'
+import { hasArchiveDependents, validateDocument, type Document } from '../../src/features/studio/engine/content'
 
 const schedule: Extract<Document, { kind: 'daily' }> = {
   id: 'daily-one', kind: 'daily', title: 'Daily schedule', provenance: { source: 'manual' },
@@ -16,6 +16,11 @@ const publishedQuiz: Extract<Document, { kind: 'quiz' }> = {
     }],
   },
 }
+
+it('blocks archiving a scheduled quiz and distinguishes IDs with a shared prefix', () => {
+  expect(hasArchiveDependents(publishedQuiz, [publishedQuiz, schedule])).toBe(true)
+  expect(hasArchiveDependents(publishedQuiz, [publishedQuiz, { ...schedule, data: { ...schedule.data, quizId: 'quiz-one-more' } }])).toBe(false)
+})
 
 it('requires an eligible quiz, accepts real dates and timezones, and detects conflicting schedules', () => {
   expect(validateDocument(schedule, []).errors).toContain('Unknown quiz quiz-one. Create and publish the quiz before scheduling it.')

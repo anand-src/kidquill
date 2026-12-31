@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { cachedQuestionInventory, loadQuestionInventory, type QuestionInventory } from '../../services/content'
+import { cachedQuestionInventory, loadQuestionInventory, type QuestionInventory } from '../../services/content/inventory'
 
 /** Shared, cached question counts. Refreshes on focus/online, never per render. */
 export function useQuestionInventory(): QuestionInventory | null {
@@ -7,16 +7,15 @@ export function useQuestionInventory(): QuestionInventory | null {
   useEffect(() => {
     let active = true
     const apply = (value: QuestionInventory | null) => { if (active && value) setInventory(value) }
-    // Show the cached counts immediately, then revalidate once per mount and
-    // again when the tab regains focus or the network returns.
-    const refresh = () => { void loadQuestionInventory(true).then(apply) }
+    const refresh = () => { void loadQuestionInventory().then(apply) }
+    const reconnect = () => { void loadQuestionInventory(true).then(apply) }
     refresh()
     window.addEventListener('focus', refresh)
-    window.addEventListener('online', refresh)
+    window.addEventListener('online', reconnect)
     return () => {
       active = false
       window.removeEventListener('focus', refresh)
-      window.removeEventListener('online', refresh)
+      window.removeEventListener('online', reconnect)
     }
   }, [])
   return inventory

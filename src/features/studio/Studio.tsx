@@ -15,7 +15,7 @@ import { useSettings } from '../../stores/settings'
 import { hasCourse } from '../../data/curriculum'
 import { bundledCatalog } from './engine/catalog'
 import {
-  decodeStudioRow, identity, validateDocument, type Catalog, type ContentKind, type Document, type StudioRow,
+  decodeStudioRow, hasArchiveDependents, identity, validateDocument, type Catalog, type ContentKind, type Document, type StudioRow,
 } from './engine/content'
 import { friendlyIssue } from './engine/messages'
 import { changeVersion, importDocuments, loadStudio, resolveReport } from './repository'
@@ -781,8 +781,7 @@ function ContentList({ owner, scope, kinds, library, rows, catalog, published, b
         throw new Error('Record controlled GCC C17 evidence before reviewing this output question.')
       }
       if (action === 'archive' && row.state === 'published' && !library.some(item => identity(item) === identity(active.doc))) {
-        const remaining = catalog.filter(doc => identity(doc) !== identity(active.doc))
-        if (remaining.some(doc => validateDocument(doc, remaining).errors.some(error => error.includes(active.doc.id)))) {
+        if (hasArchiveDependents(active.doc, catalog)) {
           throw new Error('Remove dependent content before archiving this item.')
         }
       }

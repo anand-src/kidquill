@@ -46,11 +46,13 @@ afterEach(() => { cleanup(); inventory.current = null; vi.unstubAllGlobals() })
 
 describe('question inventory on Home and Practice', () => {
   it('Home shows the server totals instead of the bundled counts', () => {
+    const bundledJava = languages.find(language => language.id === 'java')!
+      .topics.reduce((sum, topic) => sum + topic.questionCount, 0)
     render(<MemoryRouter><Dashboard sessions={[]} /></MemoryRouter>)
     expect(screen.getByText(
-      `1234 unique questions across C Programming (1000) and Python Programming (234).`)).toBeTruthy()
-    expect(screen.getByText('1000 Qs')).toBeTruthy()
-    expect(screen.getByText('234 Qs')).toBeTruthy()
+      `${(1234 + bundledJava).toLocaleString('en-IN')} questions · C (1,000) · Python (234) · Java (${bundledJava.toLocaleString('en-IN')})`)).toBeTruthy()
+    expect(screen.getByText(/^1000 questions · \d+ topics$/)).toBeTruthy()
+    expect(screen.getByText(/^234 questions · \d+ topics$/)).toBeTruthy()
   })
 
   it('Home falls back to bundled metadata when the inventory is unavailable', () => {
@@ -59,9 +61,10 @@ describe('question inventory on Home and Practice', () => {
       .topics.reduce((sum, topic) => sum + topic.questionCount, 0)
     const total = languages.reduce((sum, language) =>
       sum + language.topics.reduce((count, topic) => count + topic.questionCount, 0), 0)
+    const summary = languages.map(language => `${language.name.replace(' Programming', '')} (${bundled(language.id).toLocaleString('en-IN')})`)
     render(<MemoryRouter><Dashboard sessions={[]} /></MemoryRouter>)
     expect(screen.getByText(
-      `${total} unique questions across C Programming (${bundled('c')}) and Python Programming (${bundled('python')}).`)).toBeTruthy()
+      `${total.toLocaleString('en-IN')} questions · ${summary.join(' · ')}`)).toBeTruthy()
   })
 
   it('Practice reports published quiz questions for the scoped topic', async () => {

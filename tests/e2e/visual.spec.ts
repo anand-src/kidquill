@@ -50,6 +50,7 @@ for (const width of widths) for (const scheme of ['light', 'dark'] as const) {
     for (const { path, name, heading } of views) {
       await page.goto(path)
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+      if (name === 'home') await expect(page.getByRole('heading', { name: 'Question banks' })).toBeVisible()
       if (name === 'personalized') await expect(page.getByRole('button', { name: 'Start Practice' })).toBeEnabled()
       await check(name)
     }
@@ -144,6 +145,7 @@ test('home, quiz configuration and a code question pass the axe WCAG checks in b
       } else {
         await page.goto(screen === 'home' ? '/' : '/#/practice/c')
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        if (screen === 'home') await expect(page.getByRole('heading', { name: 'Question banks' })).toBeVisible()
       }
       await page.addScriptTag({ content: axe.source })
       const violations = await page.evaluate(async () => (await (window as Window & { axe?: typeof axe }).axe!.run(document, {

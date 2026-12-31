@@ -4,7 +4,7 @@ import type { Json } from '../../services/cloud/database.types'
 
 /** Narrow typed access to the gamification RPCs. Nothing here writes XP directly. */
 export type LeaderboardPeriod = 'weekly' | 'monthly' | 'all'
-export type LeaderboardLanguage = 'overall' | 'c' | 'python'
+export type LeaderboardLanguage = 'overall' | 'c' | 'python' | 'java'
 
 export type {
   AdminLeaderboardEntry, AchievementState, GamificationProfile, GamificationSummary, Leaderboard,

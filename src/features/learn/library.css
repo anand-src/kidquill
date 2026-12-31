@@ -1,22 +1,36 @@
 /* Learner quiz library. Scoped to .library-page; reuses the shared design tokens. */
 
-.library-page { display: grid; gap: 18px; }
+.library-page { display: grid; gap: 16px; }
 .library-page .page-heading { margin-bottom: 0; }
-.library-art { border-radius: 30%; }
+.library-art { border-radius: 16px; }
 
 .library-jump { display: flex; flex-wrap: wrap; gap: 8px; }
 .library-jump .mode-chip { cursor: pointer; }
+.library-jump .mode-chip:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
 .library-resume {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 16px 20px; border: 1px solid var(--hero-border); border-radius: 18px;
+  padding: 16px; border: 1px solid var(--hero-border); border-radius: 16px;
   background: var(--hero); color: var(--hero-ink);
 }
 .library-resume > div { display: grid; gap: 2px; min-width: 0; }
 .library-resume strong { overflow-wrap: anywhere; }
 .library-resume small { color: var(--hero-muted); }
 
-.library-status { min-height: 22px; color: var(--subtle); font-size: 14px; }
+.library-status { min-height: 20px; line-height: 20px; color: var(--subtle); font-size: 13px; }
+
+/* Shared quiz state vocabulary: New / In progress / Completed. */
+.library-state {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 9px;
+  border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: .03em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.library-state.is-new { background: var(--surface-3); color: var(--subtle); }
+.library-state.is-active { background: var(--selected-bg); color: var(--primary); }
+.library-state.is-complete { background: var(--correct-bg); color: var(--correct-ink); }
+.daily-actions { align-items: center; }
+.daily-actions .library-state { margin-right: auto; }
+.library-quiz-meta .library-state { margin-left: auto; }
 
 .library-section {
   display: grid; gap: 12px;
@@ -25,7 +39,7 @@
 }
 .library-section:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .library-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.library-section-head h2 { margin: 0; font-size: 24px; }
+.library-section-head h2 { margin: 0; font-size: 20px; }
 .library-section-head p { margin: 2px 0 0; }
 .section-subtitle { margin: -6px 0 0; font-size: 14px; }
 .library-count {
@@ -34,7 +48,7 @@
   font-size: 13px; font-weight: 700; white-space: nowrap;
 }
 .course-label {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px;
+  display: inline-flex; align-items: center; justify-self: start; min-height: 26px; padding: 0 9px;
   border-radius: 999px; background: var(--accent-lavender); color: var(--accent-lavender-ink);
   font-size: 12px; font-weight: 700; letter-spacing: .02em;
 }
@@ -44,16 +58,18 @@
 .daily-date { margin: 0; color: var(--subtle); font-size: 14px; font-weight: 650; }
 .daily-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
 .daily-card {
-  display: grid; gap: 6px; align-content: start; min-width: 0;
-  padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-2);
+  display: grid; gap: 8px; align-content: start; min-width: 0;
+  padding: 16px 0 0; border-top: 1px solid var(--border);
 }
+.daily-group .daily-card:first-of-type { padding-top: 0; border-top: 0; }
 .daily-card h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
 .daily-meta { margin: 0; color: var(--subtle); font-size: 13px; }
 .daily-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .daily-actions .button { min-height: 40px; padding-inline: 14px; font-size: 14px; }
 
 /* Java course practice ----------------------------------------------------- */
-.lesson-picker { display: grid; gap: 6px; max-width: 460px; }
+.lesson-picker-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.lesson-picker { display: grid; gap: 6px; flex: 1 1 320px; max-width: 460px; }
 .lesson-picker label { font-size: 14px; font-weight: 700; color: var(--subtle); }
 .lesson-picker select {
   width: 100%; min-height: 46px; padding: 10px 44px 10px 14px;
@@ -62,12 +78,10 @@
   appearance: auto;
 }
 .lesson-picker select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.lesson-stepper { display: flex; align-items: center; gap: 6px; padding-bottom: 2px; }
+.lesson-stepper .muted { min-width: 52px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lesson-stepper .icon-button { width: 44px; height: 44px; min-height: 44px; }
 .lesson-title { margin: 6px 0 0; font-size: 20px; overflow-wrap: anywhere; }
-.lesson-number {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px; margin-inline-end: 6px;
-  border-radius: 999px; background: var(--primary-soft); color: var(--primary);
-  font-size: 12px; font-weight: 800; letter-spacing: .04em; vertical-align: middle;
-}
 .lesson-explanation { margin: 0; color: var(--subtle); }
 
 .worked-example { border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); overflow: hidden; }
@@ -113,8 +127,12 @@
 .show-all { justify-self: start; }
 
 /* Other quizzes and attempts ------------------------------------------------ */
-.quiz-list { display: grid; gap: 12px; }
-.library-quiz { display: grid; gap: 6px; padding: 18px; }
+.quiz-list { display: grid; }
+.library-section .library-quiz.card {
+  display: grid; gap: 8px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--border);
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+.library-section .library-quiz.card:first-child { padding-top: 0; border-top: 0; }
 .library-quiz h3 { margin: 0; overflow-wrap: anywhere; }
 .library-quiz p { margin: 0; }
 .library-quiz-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
@@ -122,9 +140,10 @@
 
 .attempt-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .attempt-list li {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2);
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 0; border-top: 1px solid var(--border);
 }
+.attempt-list li:first-child { padding-top: 0; border-top: 0; }
 .attempt-title { flex: 1 1 220px; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
 
 /* Narrow phones ------------------------------------------------------------ */

@@ -4,6 +4,7 @@ import { Bookmark, LogOut, Medal, Settings2, Trophy, UserRound, X } from 'lucide
 import { signOut } from '../../services/cloud/account'
 import { useGamification } from '../../stores/gamification'
 import { Avatar } from '../../features/gamification/components/Bits'
+import '../../features/gamification/gamification.css'
 import type { GamificationProfile, GamificationSummary } from '../../features/gamification/api'
 
 /**

@@ -502,7 +502,7 @@
 .studio-builder-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .studio-builder-head h3 { margin: 0; }
 .studio-badge { padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--subtle); font: 600 12px var(--mono); }
-.studio-builder-empty { margin-block: 10px; padding: 14px; border: 1px dashed var(--border-strong); border-radius: 7px; color: var(--subtle); text-align: center; }
+.studio-builder-empty { margin-block: 10px; padding: 14px; border: 1px dashed var(--border-strong); border-radius: 7px; color: var(--subtle); text-align: left; }
 .studio-builder-empty p { margin: 0; }
 .studio-question-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
 .studio-question-item { padding: 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }

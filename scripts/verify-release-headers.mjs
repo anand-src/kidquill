@@ -12,7 +12,7 @@ const expected = {
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
-  'content-security-policy': "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://xjnjusihusezvrkskvle.supabase.co wss://xjnjusihusezvrkskvle.supabase.co; worker-src 'self'; manifest-src 'self'",
+  'content-security-policy': "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; frame-src https://accounts.google.com; connect-src 'self' https://xjnjusihusezvrkskvle.supabase.co wss://xjnjusihusezvrkskvle.supabase.co https://accounts.google.com; worker-src 'self'; manifest-src 'self'",
 }
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -96,7 +96,7 @@ try {
     ['/#/practice/c', 'Topics in C Programming'],
     ['/#/practice/python', 'Topics in Python Programming'],
     ['/#/settings', 'Settings'],
-    ['/#/library', 'Published quizzes'],
+    ['/#/library', 'Quiz library'],
     ['/sign-in', 'Welcome back'],
     ['/sign-up', 'Create your account'],
     ['/verify-email', 'Verify your email'],
@@ -108,6 +108,10 @@ try {
   for (const [path, heading] of routes) {
     await page.goto(`${base}${path}`)
     await page.getByRole('heading', { name: heading, exact: false }).first().waitFor({ timeout: 10_000 })
+    // The route heading can paint before its lazy imports finish. Navigating
+    // away then cancels those requests and masks real asset failures.
+    if (path === '/#/library') await page.getByText('No quizzes are currently published.').waitFor({ timeout: 10_000 })
+    if (path.startsWith('/auth/callback')) await page.waitForLoadState('networkidle', { timeout: 10_000 })
     checks[path] = true
   }
   await page.goto(`${base}/#/learn/c/lesson/program-structure`)

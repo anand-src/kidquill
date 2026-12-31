@@ -54,6 +54,14 @@ export type ContentKind = Document['kind']
 export type Catalog = Document[]
 export const identity = (doc: Pick<Document, 'kind' | 'id'>) => `${doc.kind}/${doc.id}`
 
+export function hasArchiveDependents(target: Document, catalog: Catalog) {
+  // Only daily schedules reference a quiz. Revalidating every unrelated
+  // question here would run the bank-wide duplicate scan once per question.
+  if (target.kind === 'quiz') return catalog.some(doc => doc.kind === 'daily' && doc.data.quizId === target.id)
+  const remaining = catalog.filter(doc => identity(doc) !== identity(target))
+  return remaining.some(doc => validateDocument(doc, remaining).errors.some(error => error.includes(target.id)))
+}
+
 /** Decodes a stored Studio version, keeping the question's own version in sync. */
 export function decodeStudioRow(row: StudioRow): Document | undefined {
   const result = documentSchema.safeParse(row.payload)

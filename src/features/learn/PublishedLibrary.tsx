@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, ChevronUp } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CalendarDays, BookOpen, History, Library } from 'lucide-react'
 import {
   assignPublishedQuiz, availableDailies, loadPublishedCatalogue, publishedQuizzes,
   type DailyAssignment, type PublishedCatalogue, type PublishedQuiz,
@@ -24,6 +24,8 @@ const displayTitle = (title: string) => title
   .replace(/^daily\s*quiz[\s:·-]+/i, '')
   .replace(/\s*[·-]\s*v\d+$/i, '')
   .trim() || title
+/** Lesson titles sometimes carry their own number; the picker already adds one. */
+const lessonTitle = (title: string) => title.replace(/^\d{1,2}\s*[·.:-]\s*/, '').trim() || title
 
 /** The server date is already local to its timezone: never convert or shift it. */
 function friendlyDate(date: string, timezone: string) {
@@ -219,25 +221,30 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
     const completed = attempts.completed.get(quizKey(daily.quiz))
     const name = displayTitle(daily.quiz.title)
     return <div className="daily-actions">
+      <span className={`library-state ${active ? 'is-active' : completed ? 'is-complete' : 'is-new'}`}>
+        {active ? 'In progress' : completed ? 'Completed' : 'New'}
+      </span>
       {active ? <Link className="button primary" to={`/quiz/${active.id}`} aria-label={`Resume ${name}`}>Resume</Link>
-        : <button type="button" className="button primary" disabled={busy} onClick={() => launch(daily.quiz, daily)} aria-label={`Start ${name}`}>Start</button>}
-      {completed && <Link className="button secondary" to={`/results/${completed.id}`} aria-label={`View results for ${name}`}>View results</Link>}
-      {completed && <button type="button" className="button quiet" disabled={busy} onClick={() => launch(daily.quiz, daily)} aria-label={`Retry ${name}`}>Retry</button>}
+        : completed ? <>
+          <Link className="button primary" to={`/results/${completed.id}`} aria-label={`View results for ${name}`}>Review results</Link>
+          <button type="button" className="button secondary" disabled={busy} onClick={() => launch(daily.quiz, daily)} aria-label={`Retry ${name}`}>Retry</button>
+        </>
+          : <button type="button" className="button primary" disabled={busy} onClick={() => launch(daily.quiz, daily)} aria-label={`Start ${name}`}>Start</button>}
     </div>
   }
 
   return <div className="roadmap library-page">
     <header className="page-heading with-art">
       <div><Link className="text-link" to="/practice">Back to Practice</Link>
-        <h1>Quiz library</h1><p>Daily quizzes, Java exercises and every practice set in one place.</p></div>
+        <h1>Quiz library</h1><p>Daily quizzes and practice sets.</p></div>
       <Illustration name="books" size={96} className="library-art" />
     </header>
 
     <nav className="library-jump" aria-label="Library sections">
-      <button type="button" className="mode-chip" onClick={() => jump(dailyRef.current)}>Daily quiz</button>
-      <button type="button" className="mode-chip" onClick={() => jump(courseRef.current)}>Course practice</button>
-      <button type="button" className="mode-chip" onClick={() => jump(quizzesRef.current)}>Other quizzes</button>
-      <button type="button" className="mode-chip" onClick={() => jump(attemptsRef.current)}>My attempts</button>
+      <button type="button" className="mode-chip" onClick={() => jump(dailyRef.current)}><CalendarDays size={15} aria-hidden="true" /> Daily quiz</button>
+      <button type="button" className="mode-chip" onClick={() => jump(courseRef.current)}><BookOpen size={15} aria-hidden="true" /> Course practice</button>
+      <button type="button" className="mode-chip" onClick={() => jump(quizzesRef.current)}><Library size={15} aria-hidden="true" /> Other quizzes</button>
+      <button type="button" className="mode-chip" onClick={() => jump(attemptsRef.current)}><History size={15} aria-hidden="true" /> My attempts</button>
     </nav>
 
     {activeSession && <section className="library-resume" aria-label="Quiz in progress">
@@ -279,15 +286,24 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
         <div><h2 id="java-title">{courseLabel('java')}</h2>
           <p className="muted">Starter course · {lessons.length} lessons · {javaQuizzes.length} exercises</p></div>
       </div>
-      <div className="lesson-picker">
-        <label htmlFor="lesson-select">Choose a lesson</label>
-        <select id="lesson-select" value={lesson.id} onChange={event => selectLesson(event.target.value)}>
-          {lessons.map((item, index) => <option key={item.id} value={item.id}>
-            {`Lesson ${String(index + 1).padStart(2, '0')} · ${item.title}`}
-          </option>)}
-        </select>
+      <div className="lesson-picker-row">
+        <div className="lesson-picker">
+          <label htmlFor="lesson-select">Choose a lesson</label>
+          <select id="lesson-select" value={lesson.id} onChange={event => selectLesson(event.target.value)}>
+            {lessons.map((item, index) => <option key={item.id} value={item.id}>
+              {`Lesson ${String(index + 1).padStart(2, '0')} · ${lessonTitle(item.title)}`}
+            </option>)}
+          </select>
+        </div>
+        <div className="lesson-stepper" role="group" aria-label="Lesson navigation">
+          <button type="button" className="icon-button" aria-label="Previous lesson" disabled={lessonIndex <= 0}
+            onClick={() => selectLesson(lessons[lessonIndex - 1].id)}><ChevronLeft size={18} aria-hidden="true" /></button>
+          <span className="muted">{lessonIndex + 1} / {lessons.length}</span>
+          <button type="button" className="icon-button" aria-label="Next lesson" disabled={lessonIndex >= lessons.length - 1}
+            onClick={() => selectLesson(lessons[lessonIndex + 1].id)}><ChevronRight size={18} aria-hidden="true" /></button>
+        </div>
       </div>
-      <h3 className="lesson-title"><span className="lesson-number">Lesson {String(lessonIndex + 1).padStart(2, '0')}</span> {lesson.title}</h3>
+      <h3 className="lesson-title">{lessonTitle(lesson.title)}</h3>
       <p className="lesson-explanation">{lesson.data.explanation}</p>
       <details className="worked-example">
         <summary>Worked example</summary>
@@ -319,7 +335,7 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
               aria-label={`Quiz ${String(number).padStart(2, '0')} of ${lessonQuizzes.length}: ${done ? 'completed, review or retry' : active ? 'resume' : 'start'}`}
               onClick={() => active ? navigate(`/quiz/${active.id}`) : launch(quiz)}>
               <span>Quiz {String(number).padStart(2, '0')}</span>
-              {done ? <Check size={14} aria-hidden="true" /> : active ? <span className="quiz-state">Resume</span> : null}
+              {done ? <span className="quiz-state"><Check size={13} aria-hidden="true" /> Done</span> : active ? <span className="quiz-state">Resume</span> : null}
             </button>
           })}
         </div>
@@ -340,13 +356,15 @@ export default function PublishedLibrary({ sessions }: { sessions: Session[] }) 
             <span className="course-label">{courseLabel(quiz.data.language)}</span>
             <span className="difficulty-chip">{quiz.data.difficulty}</span>
             <span className="muted">{quiz.data.questions.length} {quiz.data.questions.length === 1 ? 'question' : 'questions'}</span>
+            <span className={`library-state ${active ? 'is-active' : done ? 'is-complete' : 'is-new'}`}>{active ? 'In progress' : done ? 'Completed' : 'New'}</span>
           </div>
           <h3>{displayTitle(quiz.title)}</h3>
           <p className="muted">{quiz.data.description}</p>
           <div className="library-quiz-actions">
             {active ? <Link className="button primary" to={`/quiz/${active.id}`} aria-label={`Resume ${displayTitle(quiz.title)}`}>Resume</Link>
-              : <button type="button" className="button primary" disabled={busy} onClick={() => launch(quiz)} aria-label={`Start ${displayTitle(quiz.title)}`}>{done ? 'Retry' : 'Start'}</button>}
-            {done && <Link className="button secondary" to={`/results/${done.id}`} aria-label={`View results for ${displayTitle(quiz.title)}`}>View results</Link>}
+              : done ? <Link className="button primary" to={`/results/${done.id}`} aria-label={`View results for ${displayTitle(quiz.title)}`}>Review results</Link>
+                : <button type="button" className="button primary" disabled={busy} onClick={() => launch(quiz)} aria-label={`Start ${displayTitle(quiz.title)}`}>Start</button>}
+            {done && !active && <button type="button" className="button secondary" disabled={busy} onClick={() => launch(quiz)} aria-label={`Retry ${displayTitle(quiz.title)}`}>Retry</button>}
           </div>
         </article>
       })}</div>

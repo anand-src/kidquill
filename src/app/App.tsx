@@ -3,13 +3,16 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AppShell } from '../components/layout/AppShell'
 import { Dashboard } from '../features/dashboard/Dashboard'
-import { readLearning } from '../services/database'
+import { readDashboardSessions, readLearning } from '../services/database'
 import { useWorkspace } from '../services/database/workspace'
-import { authStorageKey } from '../services/cloud/config'
+import { authStorageKey, oneTapEnabled } from '../services/cloud/config'
 import { isAdminPath, isDeprecatedAdminPath, adminPaths, adminRoute } from '../features/admin/routes'
 import { callbackWorkspace, isAuthPath, readAuthFragment, studentAuthPaths } from '../features/auth/routing'
-import { LegacyPracticeRedirect } from '../features/practice/routes'
+import { IntroExperience } from '../features/intro/IntroExperience'
+const AuthSuccessToast = lazy(() => import('../features/auth/AuthSuccessToast').then(module => ({ default: module.AuthSuccessToast })))
 
+const OneTapSignIn = lazy(() => import('../features/auth/OneTapSignIn').then(module => ({ default: module.OneTapSignIn })))
+const LegacyPracticeRedirect = lazy(() => import('../features/practice/routes').then(module => ({ default: module.LegacyPracticeRedirect })))
 const Practice = lazy(() => import('../features/practice/Practice'))
 const Quiz = lazy(() => import('../features/quiz/Quiz'))
 const Results = lazy(() => import('../features/results/Results'))
@@ -59,7 +62,12 @@ export function App() {
     }
     return () => window.removeEventListener('storage', onStorage)
   }, [])
-  return <Workspace key={scope ?? 'guest'} />
+  return <>
+    <IntroExperience />
+    <Workspace key={scope ?? 'guest'} />
+    {oneTapEnabled && <Suspense fallback={null}><OneTapSignIn /></Suspense>}
+    {scope && <Suspense fallback={null}><AuthSuccessToast /></Suspense>}
+  </>
 }
 function Workspace() {
   const { pathname, search } = useLocation()
@@ -70,7 +78,6 @@ function Workspace() {
       previous.current = pathname
     }
   }, [pathname])
-  const data = useLiveQuery(() => readLearning().then(data => ({ data })).catch(() => ({ data: null })), [])
   // v1.3 previews are development-only and removed before release.
   if (import.meta.env.DEV && PreviewV13 && pathname.startsWith('/__v13')) return <Suspense fallback={status}>
     <Routes><Route path="__v13/:surface?" element={<PreviewV13 />} /></Routes>
@@ -101,18 +108,35 @@ function Workspace() {
     <Route path="profile-setup" element={<ProfileSetup />} />
     <Route path="*" element={<section className="card empty"><h1>Page not found</h1><Link to="/" className="button primary">Back to overview</Link></section>} />
   </Routes></Suspense>
+  if (pathname === '/') return <Routes><Route element={<AppShell />}>
+    <Route index element={<Home />} />
+  </Route></Routes>
+  return <LearnerRoutes pathname={pathname} search={search} />
+}
+
+function Home() {
+  const sessions = useLiveQuery(() => readDashboardSessions().catch(() => null), [])
+  if (sessions === null) return <StorageRecovery />
+  return <Dashboard sessions={sessions ?? []} pending={!sessions} />
+}
+
+function StorageRecovery() {
+  return <><h1>Data unavailable</h1><p>Check that browser storage is available, then reload. If you have a backup, you can try restoring it from Settings.</p>
+    <div className="quiz-actions"><button className="button primary" onClick={() => location.reload()}>Reload</button><Link className="button secondary" to="/settings">Open recovery settings</Link></div></>
+}
+
+function LearnerRoutes({ pathname, search }: { pathname: string; search: string }) {
+  const data = useLiveQuery(() => readLearning().then(data => ({ data })).catch(() => ({ data: null })), [])
   if (!data) return status
   if (!data.data) return <main className="quiz-main">
     {pathname === '/settings' || pathname === '/account' ? <Suspense fallback={status}>{pathname === '/settings' ? <Settings /> : <Account />}</Suspense> :
-      <><h1>Learning data could not be opened</h1><p>Check that browser storage is available, then reload. If you have a backup, you can try restoring it from Settings.</p>
-        <div className="quiz-actions"><button className="button primary" onClick={() => location.reload()}>Reload</button><Link className="button secondary" to="/settings">Open recovery settings</Link></div></>}
+      <StorageRecovery />}
   </main>
   const { sessions, bookmarks, lessons } = data.data
   const saved = new Set(bookmarks.map(b => b.questionId))
   return <>
     <Suspense fallback={status}><Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Dashboard sessions={sessions} />} />
         <Route path="practice/:language?/:topic?" element={<Practice sessions={sessions} lessons={lessons} saved={saved} />} />
         <Route path="learn/*" element={<LegacyPracticeRedirect />} />
         <Route path="library" element={<PublishedLibrary sessions={sessions} />} />

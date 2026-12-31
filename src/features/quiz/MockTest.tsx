@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, Clock3, Flag } from 'lucide-react'
+import { Bookmark, Check, Clock3, Flag } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CodeBlock } from '../../components/CodeBlock'
 import { Modal, ProgressBar } from '../../components/ui'
@@ -79,7 +79,7 @@ export default function MockTest({ session, bank, question, saved }: {
         <button className={`button ${index === session.index ? 'primary' : 'secondary'}`} key={id} disabled={busy || expired}
           aria-current={index === session.index ? 'step' : undefined}
           aria-label={`Question ${index + 1}, ${picks[id] ? 'answered' : 'unanswered'}${flagged.includes(id) ? ', marked for review' : ''}`}
-          onClick={() => void perform({ index })}>{index + 1}{picks[id] && ' ✓'}{flagged.includes(id) && ' ⚑'}</button>)}</div>
+          onClick={() => void perform({ index })}>{index + 1}{picks[id] && <Check size={14} aria-hidden="true" />}{flagged.includes(id) && <Flag size={14} aria-hidden="true" />}</button>)}</div>
     </section>
     {error && <p role="alert" className="error-text">{error}</p>}
     <div className="panel-actions">

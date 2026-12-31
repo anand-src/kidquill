@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, EyeOff } from 'lucide-react'
+import { Check, Eye, EyeOff } from 'lucide-react'
 import { Brand } from '../../components/ui'
 import { adminPaths } from '../admin/routes'
 import { initializeCloud, studioAccount, updatePassword, useAccount } from '../../services/cloud/account'
@@ -81,7 +81,7 @@ export default function ResetPassword({ workspace = 'student' }: { workspace?: '
             </span>
           </label>
           <ul className="auth-checks" aria-label="Password guidance">
-            {checks.map(check => <li key={check.id} data-met={check.met}>{check.met ? '✓' : '•'} {check.label}</li>)}
+            {checks.map(check => <li key={check.id} data-met={check.met}>{check.met ? <Check size={14} aria-hidden="true" /> : '•'} {check.label}</li>)}
           </ul>
           {confirmation && problem && <p className="error-text" role="alert">{problem}</p>}
           {error && <p className="error-text" role="alert">{error}</p>}

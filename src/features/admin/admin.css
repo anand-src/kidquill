@@ -9,7 +9,6 @@
   gap: 24px;
   padding: clamp(20px, 5vw, 56px);
   background:
-    radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 70%),
     var(--bg);
 }
 .admin-login-brand {
@@ -57,7 +56,7 @@
   align-items: center;
   gap: 10px;
 }
-.admin-login-footer { color: var(--subtle); font-size: 12px; text-align: center; }
+.admin-login-footer { color: var(--subtle); font-size: 12px; text-align: left; }
 .admin-spin { animation: admin-spin 900ms linear infinite; }
 @keyframes admin-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {

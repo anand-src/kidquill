@@ -81,17 +81,26 @@ export function workspaceDatabase(scope = workspaceScope()) {
   }
   return database
 }
+async function validatedSessions(sessions: Session[]) {
+  if (sessions.length) {
+    const { sessionSchema } = await import('../../features/quiz/engine')
+    for (const row of sessions) sessionSchema.parse(row)
+  }
+  return sessions
+}
+
+/** Home subscribes only to sessions. Bookmark and lesson writes don't invalidate it. */
+export async function readDashboardSessions(database = workspaceDatabase()) {
+  return validatedSessions(await database.sessions.orderBy('updatedAt').reverse().toArray())
+}
+
 export async function readLearning(database = workspaceDatabase()) {
   const [sessions, bookmarks, lessons] = await database.transaction('r', database.sessions, database.bookmarks, database.lessons, () => Promise.all([
     database.sessions.orderBy('updatedAt').reverse().toArray(),
     database.bookmarks.orderBy('savedAt').reverse().toArray(),
     database.lessons.orderBy('viewedAt').reverse().toArray(),
   ]))
-  if (sessions.length) {
-    const { sessionSchema } = await import('../../features/quiz/engine')
-    for (const row of sessions) sessionSchema.parse(row)
-  }
-  return { sessions, bookmarks, lessons }
+  return { sessions: await validatedSessions(sessions), bookmarks, lessons }
 }
 function writableTables(database: LearningDatabase) {
   const tables = [database.sessions, database.bookmarks]

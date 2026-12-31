@@ -11,5 +11,10 @@ export function CourseMark({ id, size = 20, label }: { id: string; size?: number
     <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#283593" />
     <path fill="#fff" d="M15.8 15.6a5.6 5.6 0 0 1-8.4-4.8 5.6 5.6 0 0 1 8.4-4.8l-1.5 2.4a2.9 2.9 0 1 0 0 4.8l1.5 2.4Z" />
   </svg>
+  if (id === 'java') return <svg width={size} height={size} viewBox="0 0 24 24" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} focusable="false">
+    <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#e76f00" />
+    <path fill="#fff" d="M7 10.5h8.2v4.7a4.1 4.1 0 0 1-8.2 0v-4.7Zm8.2 1h1.3a2.1 2.1 0 0 1 0 4.2h-1.3" />
+    <path fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" d="M8.7 8.2c-.9-.9.7-1.5 0-2.8M11.9 8.2c-.9-.9.7-1.5 0-2.8" />
+  </svg>
   return <span aria-hidden="true">{id.slice(0, 2).toUpperCase()}</span>
 }

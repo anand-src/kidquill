@@ -6,7 +6,7 @@ import { checkAnswer, openCoreQuiz } from './quiz-fixtures'
 test('starts a diagnostic, retains an offline answer and reports first-answer evidence', async ({ page, context }) => {
   await page.goto('/#/adaptive?mode=mixed')
   await page.getByRole('combobox', { name: 'Questions', exact: true }).selectOption('10')
-  await expect(page.getByText('10 of 10 requested questions', { exact: false })).toBeVisible()
+  await expect(page.getByText('10 in this quiz', { exact: false })).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
@@ -53,7 +53,8 @@ test('shows explainable weak practice and misconception evidence from a complete
     await page.screenshot({ path: `${dir}/populated-progress-${scheme}.png`, fullPage: true, animations: 'disabled' })
   }
   await page.getByRole('link', { name: 'Personalized Practice' }).click()
-  await expect(page.getByLabel('Practice mode')).toHaveValue('mixed')
+  await expect(page.getByRole('heading', { name: 'Personalized Practice', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/mode=mixed/)
   await expect(page.getByRole('button', { name: 'Start Practice' })).toBeEnabled()
 })
 

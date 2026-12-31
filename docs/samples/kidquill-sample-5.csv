@@ -1,0 +1,20 @@
+id,language,topic,objective,difficulty,type,question,code,option_a,option_b,option_c,option_d,option_e,option_f,correct,explanation,hint,tags
+"sample-c-operators-remainder","c","operators","","beginner","single_choice","Which operator gives the remainder after dividing two integers in C?","","%","/","*","//","","","a","The % operator computes the remainder: 17 % 5 is 2, because 5 goes into 17 three times and 2 is left over. The / operator gives the quotient (3). In C, // starts a comment; it is not a division operator.","Think about what is left over after the division.",""
+"sample-c-operators-division-output","c","operators","","beginner","single_choice","What does this program print?","#include <stdio.h>
+
+int main(void) {
+    int a = 23, b = 4;
+    printf(""%d %d\n"", a / b, a % b);
+    return 0;
+}","5 3","5 4","6 3","5 0","","","a","Both operands are int, so 23 / 4 is integer division: 4 goes into 23 five times, so the quotient is 5. The remainder 23 % 4 is 3. printf prints them separated by a space.","Integer division drops the fractional part.",""
+"sample-c-variables-const","c","variables","","beginner","true_false","After const int limit = 10; you can still assign a new value to limit later in the same program.","","True","False","","","","","b","const makes limit read-only through its name, so limit = 20; is a compile-time error. You must initialize a const object where it is declared.","const is a promise to the compiler that the value will not change.",""
+"sample-c-arrays-index-sum","c","arrays","","beginner","single_choice","What does this program print?","#include <stdio.h>
+
+int main(void) {
+    int values[3] = {4, 8, 12};
+    printf(""%d\n"", values[1] + values[2]);
+    return 0;
+}","20","12","16","24","","","a","Array indices start at 0, so values[1] is 8 and values[2] is 12. Their sum is 20. values[0] (4) is not used.","The first element is values[0].",""
+"sample-c-loops-for-condition","c","loops","","beginner","fill","Complete the condition so this loop prints 0 1 2 and then stops.","for (int i = 0; i ___ 3; i++) {
+    printf(""%d "", i);
+}","<","<=",">","!=","","","a","With i < 3 the body runs for i = 0, 1 and 2, then stops when i becomes 3. With i <= 3 it would also print 3, and with i > 3 or i != 3 it would not print the expected sequence.","The loop must stop as soon as i reaches 3.",""

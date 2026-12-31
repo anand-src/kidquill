@@ -11,7 +11,7 @@ test.describe('learner quiz library', () => {
     const select = page.getByLabel('Choose a lesson')
     await expect(select).toHaveValue('java-lesson-01')
     await select.selectOption('java-lesson-25')
-    await expect(page.getByRole('heading', { name: /Lesson 25/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Java lesson 25/ })).toBeVisible()
     await expect(page).toHaveURL(/lesson=java-lesson-25/)
     await page.reload()
     await expect(page.getByLabel('Choose a lesson')).toHaveValue('java-lesson-25', { timeout: 15_000 })

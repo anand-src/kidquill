@@ -94,13 +94,28 @@ function ResultSummary({ session, saved, active }: { session: Session; saved: Se
     }
     return [...groups].filter(([, tally]) => tally.total >= 3)
   }
-  return <main className="quiz-main quiz-results page-enter">
+  return <div className="quiz-first-shell quiz-results-shell">
+    <main className="quiz-main quiz-results page-enter">
     <header className="page-heading"><div><p className="eyebrow accent-text">{language.name} · {topic ?? 'Mixed topics'}</p>
       <h1>Quiz results</h1><p>{sessionLabel(session)}{session.quiz && ` · v${session.quiz.version}`}</p></div>
       <Link className="button secondary" to="/practice">Return to Practice</Link></header>
     <section className="panel score-panel" aria-label="Session results">
-      <Illustration name="owl-celebration" size={104} className="results-owl" />
-      <div><h2>Score</h2><p className="score-number">{correct}<span>/{total}</span></p></div>
+      <div className="result-summary-main">
+        <div className="result-score">
+          <p className="eyebrow">Session score</p>
+          <p className="score-number">{correct}<span>/{total}</span></p>
+          <p className="result-accuracy">{accuracy} accuracy</p>
+        </div>
+        <div className="result-visual">
+          <div className="result-bar" role="img" aria-label={`${correct} correct, ${wrong.length} incorrect and ${unanswered} unanswered out of ${total}`}>
+            <span className="is-correct" style={{ flexGrow: correct }} />
+            <span className="is-wrong" style={{ flexGrow: wrong.length }} />
+            <span className="is-unanswered" style={{ flexGrow: unanswered }} />
+          </div>
+          <p>Correct · incorrect · unanswered</p>
+        </div>
+        <Illustration name="owl-celebration" size={72} className="results-owl" />
+      </div>
       <dl className="result-metrics">
         <div><dt>Accuracy</dt><dd>{accuracy}</dd></div><div><dt>Correct</dt><dd>{correct}</dd></div>
         <div><dt>Incorrect</dt><dd>{wrong.length}</dd></div><div><dt>Unanswered</dt><dd>{unanswered}</dd></div>
@@ -167,5 +182,6 @@ function ResultSummary({ session, saved, active }: { session: Session; saved: Se
       <div className="dialog-actions"><button className="button secondary" onClick={() => setConfirmation(undefined)}>Cancel</button>
         <button className="button primary" onClick={() => { setConfirmation(undefined); void start(confirmation) }}>Start new quiz</button></div>
     </Modal>}
-  </main>
+    </main>
+  </div>
 }

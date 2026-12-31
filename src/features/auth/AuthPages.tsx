@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, MailCheck, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Eye, EyeOff, Lock, Mail, MailCheck, ShieldCheck, UserRound } from 'lucide-react'
 import { Brand } from '../../components/ui'
 import { cloudConfig, googleEnabled } from '../../services/cloud/config'
 import { completeWelcome, emailAction, googleSignIn, updateDisplayName, useAccount } from '../../services/cloud/account'
@@ -69,6 +69,7 @@ function AuthField({ id, label, icon, type = 'text', value, onChange, autoComple
       <span className="auth-field-icon" aria-hidden="true">{icon}</span>
       <input id={id} name={id} type={type} value={value} maxLength={maxLength} disabled={disabled}
         autoComplete={autoComplete} inputMode={inputMode} placeholder={placeholder} aria-describedby={describedBy}
+        spellCheck={type === 'email' || inputMode === 'email' ? false : undefined}
         onChange={event => onChange(event.target.value)} />
       {trailing}
     </div>
@@ -91,7 +92,7 @@ function PasswordField({ id, label, value, onChange, autoComplete, action, disab
 function Checks({ password }: { password: string }) {
   if (!password) return null
   return <ul className="auth-checks" aria-label="Password guidance">
-    {passwordChecks(password).map(check => <li key={check.id} data-met={check.met}>{check.met ? '✓' : '•'} {check.label}</li>)}
+    {passwordChecks(password).map(check => <li key={check.id} data-met={check.met}>{check.met ? <Check size={14} aria-hidden="true" /> : '•'} {check.label}</li>)}
   </ul>
 }
 

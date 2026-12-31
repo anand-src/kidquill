@@ -1,0 +1,2 @@
+id,language,topic,objective,difficulty,type,question,code,option_a,option_b,option_c,option_d,option_e,option_f,correct,explanation,hint,tags
+c-example-return-type,c,fundamentals,entry,beginner,single_choice,"In int main(void), which word gives the return type?",,int,main,void,,,,a,The int before main is the return type. The void inside the parentheses means this form takes no arguments.,Look at the word before the function name.,

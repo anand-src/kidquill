@@ -8,6 +8,10 @@ import { ACHIEVEMENT_BY_ID } from '../engine/achievements'
 import { AchievementIcon } from './Bits'
 import '../gamification.css'
 
+export default function RewardNotices() {
+  return <><LevelUpToast /><AchievementToast /></>
+}
+
 /** Small, non-blocking level-up notice. Never covers the question or the page. */
 export function LevelUpToast() {
   const level = useGamification(state => state.levelUp)

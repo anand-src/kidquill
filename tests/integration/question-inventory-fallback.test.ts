@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const rpc = vi.hoisted(() => vi.fn())
 vi.mock('../../src/services/cloud/config', () => ({
+  authStorageKey: 'test.auth',
   cloudConfig: { state: 'configured', url: 'https://inventory.test', key: 'sb_publishable_inventory_test' },
 }))
 vi.mock('../../src/services/cloud/client', () => ({ cloudClient: async () => ({ rpc }) }))
@@ -29,10 +30,34 @@ beforeEach(async () => {
     removeItem: (key: string) => { storage.delete(key) },
   })
   rpc.mockReset()
+  localStorage.setItem('test.auth', 'stored')
   ;(await inventoryService()).resetQuestionInventoryCache()
 })
 
 describe('question inventory RPC', () => {
+  it('shares a public guest request and reuses the validated result until expiry', async () => {
+    localStorage.removeItem('test.auth')
+    const request = vi.fn(async () => Response.json(optimized))
+    vi.stubGlobal('fetch', request)
+    vi.useFakeTimers()
+    try {
+      const service = await inventoryService()
+      const first = service.loadQuestionInventory()
+      expect(service.loadQuestionInventory()).toBe(first)
+      await expect(first).resolves.toEqual(optimized)
+      vi.advanceTimersByTime(10_000)
+      await expect(service.loadQuestionInventory()).resolves.toEqual(optimized)
+      expect(request).toHaveBeenCalledTimes(1)
+      expect(rpc).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(21_000)
+      await service.loadQuestionInventory()
+      expect(request).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('parses the optimized response and caches it for offline use', async () => {
     rpc.mockResolvedValue({ data: optimized, error: null })
     const service = await inventoryService()
